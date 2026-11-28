@@ -158,7 +158,9 @@
       if (j === 'recent') return ctx.keepAway ? 'Your recent workhorse (other houses; untested here)' : 'Your recent ball here (backup)';
       // Change-ups are named for what they fix, not a game number: change for a reason, not a frame count.
       const early = (p.t.x ?? 50) < x0, side = picked.filter(q => q !== picked[0] && ((q.t.x ?? 50) < x0) === early).sort((a, z) => Math.abs((a.t.x ?? 50) - x0) - Math.abs((z.t.x ?? 50) - x0)), k = side.indexOf(p);
-      if (k > 0) { const last = k === side.length - 1 && k >= 2; return early ? (last ? 'Strongest' : 'Stronger still') : (last ? 'Cleanest' : 'Cleaner still'); }
+      // A ball picked for game 2 / game 3 here with a clearly better record in that game is named for that job.
+      { const jj = String(job.get(p) || '').replace('?', ''), cc = p.cond && p.cond[jj]; if ((jj === 'transition' || jj === 'burn') && cc && cc.n >= 4 && cBase[jj] != null && cc.avg >= cBase[jj] + 10) return jj === 'transition' ? 'Game 2 ball here (when it changes)' : 'Game 3 ball here (when it changes)'; }
+      if (k > 0) { const last = k === side.length - 1 && k >= 2; return early ? (last ? 'Strongest' : k === 1 ? 'Stronger still' : 'Even stronger') : (last ? 'Cleanest' : k === 1 ? 'Cleaner still' : 'Even cleaner'); }
       return early ? 'If it goes long / light' : 'If it reads early / carry drops'; };
     const roleTag = (p) => role(p) + (p.os ? '' : p.ownN ? ` · only ${gm(p.ownN)} here` : ctx.gdHere && ctx.gdHere[p.n] && ctx.gdHere[p.n].n >= 3 ? ` · Game Day here ${ctx.gdHere[p.n].x}/${ctx.gdHere[p.n].n}` : ' · untested here');
     const gm = (n) => `${n} game${n === 1 ? '' : 's'}`;
@@ -169,7 +171,11 @@
     const GN = { fresh: 'G1s', transition: 'G2s', burn: 'G3s' };
     const shortWhy = (p) => { const j = String(job.get(p) || '').replace('?', ''), c = p.cond && p.cond[j];
       const gd = ctx.gdHere && ctx.gdHere[p.n];
-      return [c ? `${GN[j]} here ${c.avg} (${c.n}) vs your ${cBase[j]}` : p.os ? `${p.os.avg} over ${gm(p.os.n)} here` : gd && gd.n >= 3 ? `Game Day here: ${gd.x} strikes in ${gd.n} (${Math.round(gd.x / gd.n * 100)}%)` : p.predK ? 'untested here; picked for its specs' : 'no record here', p.po ? `pair ${p.po.avg} (${p.po.n})` : ''].filter(Boolean).join(' · '); };
+      // 🧽 The record here is from before your last resurface (or a different logged surface): flag it.
+      const rsN = (() => { try { const L = BT().resurfaceLog(p.n), last = L[L.length - 1], row = byName[p.n] && byName[p.n].row, now = row ? BT().ballSurface(row) : '';
+        if (last && gd && gd.n >= 3 && gd.last && last.at > gd.last && (!c || !p.os)) return `🧽 resurfaced since this record${last.surface ? ` (now ${last.surface})` : now ? ` (now ${now})` : ''}`;
+        if (gd && gd.surfs && gd.surfs.size && now && ![...gd.surfs].includes(now)) return `🧽 surface changed since this record (now ${now})`; } catch (_e) {} return ''; })();
+      return [rsN, c ? `${GN[j]} here ${c.avg} (${c.n}) vs your ${cBase[j]}` : p.os ? `${p.os.avg} over ${gm(p.os.n)} here` : gd && gd.n >= 3 ? `Game Day here: ${gd.x} strikes in ${gd.n} (${Math.round(gd.x / gd.n * 100)}%)` : p.predK ? 'untested here; picked for its specs' : 'no record here', p.po ? `pair ${p.po.avg} (${p.po.n})` : ''].filter(Boolean).join(' · '); };
     ordered.forEach(p => items.push(`<b>${role(p)}: ${esc(p.n)}</b> <span class="dim">${[p.t.cover, p.t.core && p.t.core.replace(/metric(al)?/i, '').trim(), (() => { let d = null; try { d = BT().ballPAP(byName[p.n].row); } catch (_e) {} return p.t.layout ? p.t.layout + (Number.isFinite(d) && d > 0 ? ` ${d}″` : '') : 'layout not entered'; })()].filter(Boolean).map(esc).join(' · ')}</span><br>${shortWhy(p)}`));
     items.push('<span class="dim">Keep the start ball while it\'s working. Change balls for a reason (reads early, goes long, carry drops), not a game number.</span>');
     if (picked.length < count) items.push(`Only ${picked.length} of your balls read far enough apart to be worth bringing; more would overlap.`);
@@ -389,10 +395,11 @@
         const spread = Math.max(...gm.map(r => r.avg)) - Math.min(...gm.map(r => r.avg));
         const d31 = r1(gm[gm.length - 1].avg - gm[0].avg);
         if (spread < 4) items.push(`${gmWho}Games 1–3 all about ${Math.round(gm.reduce((t, r) => t + r.avg, 0) / gm.length)}: <b>get the right ball and line from frame 1.</b>`);
+        else if (gm.length >= 3 && gm[1].avg <= gm[0].avg - 5 && gm[1].avg < gm[2].avg) items.push(`${gmWho}Game 2 is your low game here, <b>${r1(gm[0].avg - gm[1].avg)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): the lanes change early here. Decide your game 2 change before you bowl. One change, then 2 good shots. Not deeper.`);
         else if (d31 <= -5) items.push(`${gmWho}Game 3 is <b>${Math.abs(d31)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): decide your game 3 change before you bowl. One change, then 2 good shots. Not deeper.`);
         else if (d31 >= 5) items.push(`${gmWho}You finish stronger (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): find the line faster in practice.`);
         else items.push(`${gmWho}By game: ${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}.`);
-        out.flat = spread < 4; out.drop = d31 <= -5;
+        out.flat = spread < 4; out.drop = d31 <= -5; out.lowG = gm.length >= 3 && gm[1].avg <= gm[0].avg - 5 && gm[1].avg < gm[2].avg ? 2 : d31 <= -5 ? 3 : 0;
       }
       sec('📊', 'Where you stand', items);
     }
@@ -528,10 +535,10 @@
         // Game Day record here per ball (so a ball you've thrown here isn't called "untested"), and the ball your switch record says to go to from the start ball.
         let gdHere = {}, switchBall = null;
         try { const k = (x) => String(x || '').toLowerCase().replace(/\s+lanes?$/, '').trim(), ALL = BT().lsGet(BT().KEYS.GAME_SESSIONS, []) || [];
-          ALL.filter(s => s && Array.isArray(s.shots) && k(s.house) && (k(s.house) === k(opts.house) || k(s.house).startsWith(k(opts.house)) || k(opts.house).startsWith(k(s.house)))).forEach(s => s.shots.forEach(z => { if (!z || z.type === 'gameStart' || !z.ball || z.isFill || Number(z.shotNo) >= 2) return; const o = gdHere[z.ball] = gdHere[z.ball] || { n: 0, x: 0 }; o.n++; if (!BT().standingPins(z).length) o.x++; }));
+          ALL.filter(s => s && Array.isArray(s.shots) && k(s.house) && (k(s.house) === k(opts.house) || k(s.house).startsWith(k(opts.house)) || k(opts.house).startsWith(k(s.house)))).forEach(s => s.shots.forEach(z => { if (!z || z.type === 'gameStart' || !z.ball || z.isFill || Number(z.shotNo) >= 2) return; const o = gdHere[z.ball] = gdHere[z.ball] || { n: 0, x: 0, last: 0, surfs: new Set() }; o.n++; if (!BT().standingPins(z).length) o.x++; o.last = Math.max(o.last, Number(s.savedAt) || Number(z.at) || 0); if (z.surf) o.surfs.add(z.surf); }));
           if (root.BTCoach && root.BTCoach.switchRecord && out.firstBall) { const R = root.BTCoach.switchRecord(ALL, b).filter(o => o.from === out.firstBall && o.n >= 3 && o.ok / o.n >= 0.6 && !BT().isRetired(o.to)).sort((a, z) => z.ok - a.ok); if (R[0]) switchBall = R[0]; } } catch (_e) {}
         const rb = recommendBag({ hist, G, lanes, S, b, count: Math.max(1, Math.min(6, Number(opts.count) || 3)), lean, today, firstBall: out.firstBall, keepBalls, keepAway, gdHere, switchBall });
-        if (rb) { out.darkHorse = rb.dark; out.recWhy = rb.why; out.recTraits = rb.traits; out.recRoles = rb.roles; out.recFirst = rb.first; out.recBest = rb.best; out.recBestPair = rb.bestPair; out.recPairBase = rb.pairBase; out.recShort = rb.short; sec('🎒', `Your ${Math.max(1, Math.min(6, Number(opts.count) || 3))}-ball bag for ${lanes ? 'lanes ' + lanes : 'this house'}`, rb.items); out.recBag = rb.picked;
+        if (rb) { out.darkHorse = rb.dark; out.recWhy = rb.why; out.recTraits = rb.traits; out.recRoles = rb.roles; out.recFirst = rb.first; out.recBest = rb.best; out.recBestPair = rb.bestPair; out.recPairBase = rb.pairBase; out.recShort = rb.short; sec('🎒', `Your ball history ${lanes ? 'on lanes ' + lanes + ' and ' : ''}at this house`, rb.items); out.recBag = rb.picked;
           try { const bagN = new Set(rb.picked), ballSec = out.sections.find(x => x.h === 'Ball'); const bi = ballSec ? ballSec.items.findIndex(t => /data-backup/.test(t)) : -1;
             if (bi >= 0 && out._ballPool) { const cur = out._ballPool[1]; if (cur && !bagN.has(cur.name)) { const alt = out._ballPool.slice(2).find(x => bagN.has(x.name));
               ballSec.items[bi] = alt ? `<b data-backup>Backup: ${esc(alt.name)}</b> (${alt.avg} over ${alt.n} games here; ${esc(cur.name)} scores a little higher here but isn't in tonight's bag).` : ballSec.items[bi] + ` <span class="dim">Not in tonight's bag.</span>`; } } } catch (_e) {} }
@@ -706,7 +713,8 @@
       items.push('<b>Missed your mark</b>: repeat the shot.');
       const mv = sess.map(s => s.summary && s.summary.moves && s.summary.moves.text).filter(Boolean)[0];
       if (mv) items.push(`Last Game Day night here: ${esc(mv)}`);
-      if (out.drop) items.push('Scores drop late here: move a frame early, not late.');
+      if (out.lowG === 2) items.push('Game 2 drops here: have your game 2 change decided before you bowl. One change, then 2 good shots.');
+      else if (out.lowG === 3) items.push('Game 3 drops here: decide your game 3 change before you bowl. One change, then 2 good shots. Not deeper.');
       sec('🔀', 'If / then', items);
     }
 

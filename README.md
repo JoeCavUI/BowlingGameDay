@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v179-beta116
+- 📊 Plan: names the real low game. "Game 2 is your low game here (G1 188, G2 165.8, G3 177): the lanes change early here. Decide your game 2 change before you bowl." IF / THEN matches; the old "move a frame early, not late" line is gone.
+- 🎒 Bag roles: a ball picked for game 2 / game 3 with a record 10+ above your average in that game here is labelled "Game 2 ball here (when it changes)". Strength steps read Stronger still → Even stronger → Strongest (no repeats).
+- 🧽 A ball whose Game Day record here came before its last resurface (or a different logged surface) says so: "resurfaced since this record (now 4000)".
+- The history list is titled "Your ball history on lanes … and at this house" (the bag is the Early → Late section).
+
 ## Changes in v178-beta115
 - 🎳 Arsenal ball list: retired balls are grayed out with a "Retired" tag; Tune, Compare and Remove still work.
 
