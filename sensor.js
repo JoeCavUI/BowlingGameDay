@@ -177,7 +177,7 @@
   // Writes the match onto the night: each matched shot gets .sensor, the night gets .sensorData.
   function attach(session, parsed, ball, fileName) {
     const r = match(session, parsed.throws, ball);
-    (session.shots || []).forEach(sh => { if (!sh) return; delete sh.sensor; if (sh.second) delete sh.second.sensor; });
+    (session.shots || []).forEach(sh => { if (!sh) return; if (sh.ball === ball) delete sh.sensor; if (sh.second && sh.second.ball === ball) delete sh.second.sensor; }); // re-import clears only this ball's matches
     r.pairs.forEach(p => { p.e.ref.sensor = pick(p.x); });
     session.sensorData = Object.assign({}, session.sensorData || {}, {
       ball, file: fileName || '', importedAt: Date.now(), sensorName: parsed.sensorName || '', sensorBall: parsed.ballName || '',

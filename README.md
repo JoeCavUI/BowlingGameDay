@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v181-beta118 (held)
+- 📡 Sensor: importing a second ball's file no longer clears the first ball's matched throws.
+
 ## Changes in v180-beta117
 - 🖐️ Night review, Late-night signs (game 1 vs your last game, from your taps): thumb hanging more (swelling: tape out), dropping it (fit loose / grip tiring: tape in), squeezing, more pulls / chicken wings, slower speed, falling off the shot, poor-shot rate up 15+ points; plus "night N in 7 days" when it's a heavy week. Game Day: 2+ thumb-hung or dropped in your last 6 → fit check.
 - 🛌 Season review, Rest and load: your average (last 12 months, all games) by days of rest before the night and by nights bowled in the 7 days up to it, with a one-line verdict and this week's count.
