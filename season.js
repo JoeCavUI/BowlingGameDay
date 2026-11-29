@@ -134,6 +134,25 @@
     return { enough: true, nights: S.length, games: three, first: S[0].savedAt, last: S[S.length - 1].savedAt, n, strike: pc(xN, n), pocket: pkP, carry: cy, gA, right, wrong, habits, work: work.slice(0, 3), stageRows, early, carryLead: leaves.high > leaves.light * 1.25 ? 'high' : leaves.light > leaves.high * 1.25 ? 'light' : '' };
   }
 
+  // 🛌 Rest and load: your average by days of rest before the night and by nights bowled in the 7 days up to it (last 12 months).
+  function restLoad() {
+    let G = []; try { G = (root.BTStats ? root.BTStats.allGames() : []).filter(g => g && g.d && Number(g.s) > 0); } catch (_e) { return null; }
+    const toD = (x) => new Date(String(x).slice(0, 10) + 'T12:00:00'), now = Date.now(), Y = 365 * 864e5;
+    const byDay = {}; G.forEach(g => { const k = String(g.d).slice(0, 10); (byDay[k] = byDay[k] || []).push(Number(g.s)); });
+    const days = Object.keys(byDay).sort(), D = days.map(toD);
+    const rest = { '1 day': [], '2 days': [], '3+ days': [] }, load = { '1–2 nights': [], '3 nights': [], '4+ nights': [] };
+    for (let i = 1; i < days.length; i++) { if (now - D[i] > Y) continue; const gap = Math.round((D[i] - D[i - 1]) / 864e5); if (gap > 14 || gap < 1) continue;
+      rest[gap === 1 ? '1 day' : gap === 2 ? '2 days' : '3+ days'].push(...byDay[days[i]]);
+      const n7 = D.filter(y => (D[i] - y) / 864e5 >= 0 && (D[i] - y) / 864e5 < 7).length; load[n7 <= 2 ? '1–2 nights' : n7 === 3 ? '3 nights' : '4+ nights'].push(...byDay[days[i]]); }
+    const av = (a) => a.length ? Math.round(a.reduce((t, x) => t + x, 0) / a.length * 10) / 10 : null;
+    const line = (M) => Object.entries(M).filter(([, a]) => a.length >= 12).map(([k, a]) => ({ k, avg: av(a), n: a.length }));
+    const R = line(rest), L = line(load); if (R.length < 2 && L.length < 2) return null;
+    const gapOf = (A) => A.length >= 2 ? Math.round((A[A.length - 1].avg - A[0].avg) * 10) / 10 : null, gL = L.length >= 2 ? Math.round((L[0].avg - L[L.length - 1].avg) * 10) / 10 : null, gR = gapOf(R);
+    const last = D.length ? Math.round((now - D[D.length - 1]) / 864e5) : null, wk = D.filter(y => (now - y) / 864e5 < 7).length;
+    const big = Math.max(gR || 0, gL || 0);
+    const verdict = big >= 4 ? `You score about <b>${Math.round(big)} pins a game better</b> rested or on a lighter week.` : big <= -4 ? 'More bowling hasn\'t hurt your scores this year.' : 'Rest and load make little difference to your scores this year.';
+    return { R, L, verdict, last, wk };
+  }
   function render(box, opts) {
     if (!box) return;
     const bw = BT().lsGet(BT().KEYS.BOWLER, {}) || {};
@@ -149,6 +168,12 @@
       ${(() => { try { return root.BTTrends ? root.BTTrends.changesHtml(root.BTTrends.nights(), { carryLead: R.carryLead }) : ''; } catch (e) { console.error(e); return ''; } })()}
       ${R.work.length ? `<div class="panel"><b>🎯 Top ${R.work.length} to work on</b> <span class="small dim">(biggest cost first)</span><ol class="sr-l">${R.work.map(w => `<li>${esc(w.t)}${w.cost ? ` <span class="small dim">(${esc(w.cost)})</span>` : ''}</li>`).join('')}</ol><button type="button" class="btn secondary no-print" id="srGoal">Make #1 my next goal</button></div>` : ''}
       <div class="panel"><b>✅ Going right</b>${ul(R.right)}${R.early && R.early.length ? `<div class="small dim" style="margin-top:6px">Too early to call (1–2 nights): ${R.early.join(' · ')}.</div>` : ''}</div>
+      ${(() => { const X = restLoad(); if (!X) return ''; const row = (A) => A.map(o => `${esc(o.k)} <b>${o.avg}</b> <span class="dim">(${o.n})</span>`).join(' · ');
+        return `<div class="panel"><b>🛌 Rest and load</b> <span class="small dim">· last 12 months, all your games (games in brackets)</span>
+          ${X.R.length >= 2 ? `<div class="small" style="margin-top:6px;opacity:1">Rest before the night: ${row(X.R)}</div>` : ''}
+          ${X.L.length >= 2 ? `<div class="small" style="margin-top:4px;opacity:1">Nights in the 7 days up to it: ${row(X.L)}</div>` : ''}
+          <div class="small" style="margin-top:6px;opacity:1">${X.verdict}${X.last != null ? ` This week: ${X.wk} night${X.wk === 1 ? '' : 's'} so far · last bowled ${X.last === 0 ? 'today' : X.last === 1 ? 'yesterday' : X.last + ' days ago'}.` : ''}</div>
+          <div class="small dim" style="margin-top:4px">What already happened, not a prediction. Rest counts days since the previous night you bowled.</div></div>`; })()}
       ${R.stageRows && R.stageRows.length ? `<div class="panel"><b>🎳 Ball by stage</b> <span class="small dim">· best strike rate in each game at each house (8+ shots)</span><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">House</th><th style="text-align:left">Start (G1)</th><th style="text-align:left">Transition (G2)</th><th style="text-align:left">Late (G3)</th></tr>${R.stageRows.map(r => `<tr><td style="padding:3px 4px 3px 0">${esc(r.h)}</td>${r.g.map(o => `<td style="padding:3px 4px">${o ? `${esc(o.ball)} <span class="dim">${pc(o.x, o.n)}% (${o.n})</span>` : '<span class="dim">—</span>'}</td>`).join('')}</tr>`).join('')}</table></div><div class="small dim" style="margin-top:4px">Thin samples: a ball you only threw late can look like the late ball. Your record, not a rule.</div></div>` : ''}
       <div class="panel"><b>❌ Going wrong (repeats)</b>${ul(R.wrong)}</div>
       <div class="panel"><b>🔁 Habits</b>${ul(R.habits)}</div>`;
