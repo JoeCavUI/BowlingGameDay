@@ -287,6 +287,10 @@
       if (inGame <= 1) { let pm = []; try { pm = window.BTCoach && BTCoach.pairMotions ? BTCoach.pairMotions(real.filter(s => (Number(s.gameNo) || 1) < game), ctx.bowler || {}) : []; } catch (_e) {}
         out.push({ id: `tpair:${game}`, text: `🏆 New pair${ctx.pairNow ? ` (${ctx.pairNow})` : ''}: start from your last line, then let your first 2 good shots on this pair tell you. Nothing from the last pair counts against this one.${pm.length ? ` So far: ${pm.slice(0, 3).map(o => o.text).join(' · ')}.` : ''}`, why: 'Tournament, moving pairs: each pair has its own breakdown. The ball\'s motion carries over from pair to pair; your line and move count don\'t.' }); }
     }
+    // 🖐️ Fit check live: 2+ "thumb hung" or "dropped it" in your last 6 shots.
+    { const L6 = real.slice(-6), th = L6.filter(s => s.fault === 'thumb').length, dr = L6.filter(s => s.fault === 'dropped').length;
+      if (th >= 2) out.push({ id: `fit:thumb:${game}`, text: `🖐️ Thumb hung ${th} of your last 6: check the fit before you move. Take a piece of tape out.`, why: 'A swelling thumb makes the ball hang and pull left; that looks like the lane but it isn\'t.' });
+      else if (dr >= 2) out.push({ id: `fit:drop:${game}`, text: `🖐️ Dropped it ${dr} of your last 6: the fit has gone loose or your grip is tiring. Add a piece of tape.`, why: 'Hands shrink and tire late; tape fixes the fit before you start squeezing.' }); }
     // 🧭 Game 3 plan: the decision you made in the Plan, shown before the late-night spiral can start.
     // Your bag's roles (If it reads early / carry drops → X; If it goes long / light → Y), one change at a time, not deeper.
     if (game >= 3 && ctx.setRoles) {
