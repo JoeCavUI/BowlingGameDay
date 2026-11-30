@@ -334,6 +334,7 @@
   <script src="coach.js?v=180"></script>
   <script src="pinpal.js?v=180"></script>
   <script src="history.js?v=180"></script>
+  <script src="profile.js?v=180"></script>
   <script src="chart.js?v=180"></script>
   <script src="plan.js?v=180"></script>
   <script src="insight.js?v=180"></script>
@@ -3281,9 +3282,10 @@ function sessionSummary(shots) {
     function renderHouseBook() {
       const f = BT.$('#hbFold'); if (!f || !window.BTEyes || !BTEyes.houseBook) return;
       let hb = null; try { hb = BTEyes.houseBook(el.house.value, BT.formatLanes ? BT.formatLanes(el.lanes.value) : el.lanes.value, BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], isLeftyBowler()); } catch (_e) {}
-      if (!hb) { f.style.display = 'none'; return; }
-      f.style.display = ''; BT.$('#hbSum').textContent = `${hb.nights.length} night${hb.nights.length === 1 ? '' : 's'} ${hb.pair ? 'on this pair' : 'here'}`;
-      BT.$('#hbBody').innerHTML = BTEyes.houseBookHtml(hb, isLeftyBowler(), { surface: false }).replace(/^<div class="hb"><div class="hb-h">[^<]*<\/div>/, '<div class="hb">');
+      let hp = ''; try { hp = window.BTHouseProfile ? BTHouseProfile.html(BTHouseProfile.forHouse(el.house.value), { title: false }) : ''; } catch (_e) {}
+      if (!hb && !hp) { f.style.display = 'none'; return; }
+      f.style.display = ''; BT.$('#hbSum').textContent = hb ? `${hb.nights.length} night${hb.nights.length === 1 ? '' : 's'} ${hb.pair ? 'on this pair' : 'here'}` : 'house profile';
+      BT.$('#hbBody').innerHTML = (hp ? `<div style="margin-bottom:8px">${hp}</div>` : '') + (hb ? BTEyes.houseBookHtml(hb, isLeftyBowler(), { surface: false }).replace(/^<div class="hb"><div class="hb-h">[^<]*<\/div>/, '<div class="hb">') : '');
     }
     function updateSetupSummary() {
       const box = BT.$('#setupSummary'), fold = BT.$('#setupFold');

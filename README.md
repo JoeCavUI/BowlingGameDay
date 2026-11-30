@@ -59,6 +59,7 @@ Then open http://localhost:3000
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
 ## Changes in v181-beta118 (held)
+- 🏠 House profile: what kind of friction each house has, from your own games: pearls vs solids / hybrids and short pins vs the rest (PinPal, last 3 years, vs that house's average), where you play vs your other houses and light vs high misses on good shots (Game Day), game 3 vs game 1, best balls there, and a verdict (Low friction: clean, smooth · Wants traction: solid · More friction: cleaner / later · Balanced). On the Game Day house fold, in the Plan, and a table of all houses in the season review. Nothing stored; worked out each time.
 - 📡 Sensor: importing a second ball's file no longer clears the first ball's matched throws.
 
 ## Changes in v180-beta117
