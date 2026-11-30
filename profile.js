@@ -14,6 +14,12 @@
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const sgn = (x) => (x >= 0 ? '+' : '−') + Math.abs(r1(x));
 
+  // House facts you enter once per house (lane surface, oil, league format…). Stored by house name.
+  const FACTS_KEY = 'bt_house_facts_v1';
+  const factsAll = () => { try { return BT().lsGet(FACTS_KEY, {}) || {}; } catch (_e) { return {}; } };
+  function factsFor(house) { const A = factsAll(), key = Object.keys(A).find(x => same(x, house)); return key ? A[key] || {} : {}; }
+  function setFact(house, f, v) { const A = factsAll(), key = Object.keys(A).find(x => same(x, house)) || String(house || '').replace(/\s+lanes?$/i, '').trim(); A[key] = Object.assign({}, A[key] || {}, { [f]: v }); if (v === '' || v == null) delete A[key][f]; BT().lsSet(FACTS_KEY, A); }
+
   // Ball type from your arsenal: cover (pearl vs solid / hybrid) and short pin.
   function ballInfo() {
     const m = new Map();
@@ -23,7 +29,8 @@
       const cov = String((row && BT().ballCover(row)) || '') + ' ' + String(name || '');
       const cover = /urethane|plastic|polyester/i.test(cov) ? '' : /pearl/i.test(cov) ? 'pearl' : /solid|hybrid|reactive|sanded/i.test(cov) || row ? 'solid' : '';
       let sp = /\bSP\d*\b|pin ?down/i.test(String(name || '')); try { if (!sp && row) sp = BT().layoutTypeFromRow(row) === 'short'; } catch (_e) {}
-      return { cover, sp, known: !!row };
+      let sym = null; try { const core = String((row && BT().ballCore ? BT().ballCore(row) : '') || ''); if (core) sym = /^sym/i.test(core); } catch (_e) {}
+      return { cover, sp, sym, known: !!row };
     };
     return { info, names: [...m.keys()] };
   }
@@ -62,6 +69,16 @@
       P.light = S.filter(x => /light/i.test(String(x.pocket || ''))).length; P.high = S.filter(x => /high/i.test(String(x.pocket || ''))).length;
       const obs = (re) => S.filter(x => (x.obs || []).some(o2 => re.test(o2))).length; P.early = obs(/early/i); P.long = obs(/long|late|held|skid/i);
     }
+    // Score tiers: what your better games here (210+) had in common, against your low games (under 195).
+    if (G.length >= 20) {
+      const best = G.filter(g => g.s >= 210), low = G.filter(g => g.s < 195), tier = (s) => s >= 225 ? 'excellent' : s >= 210 ? 'good' : s >= 195 ? 'matched' : 'low';
+      P.tiers = { low: 0, matched: 0, good: 0, excellent: 0 }; G.forEach(g => { P.tiers[tier(g.s)]++; });
+      const share = (A, f) => { const v = A.map(g => f(B.info(g.ball))).filter(x => x != null); return v.length >= 6 ? Math.round(v.filter(Boolean).length / v.length * 100) : null; };
+      const T = { pearl: (i) => i.cover ? i.cover === 'pearl' : null, sp: (i) => i.cover || i.sp ? i.sp : null, sym: (i) => i.sym };
+      P.lean = {}; if (best.length >= 6 && low.length >= 6) Object.entries(T).forEach(([key, f]) => { const a = share(best, f), b = share(low, f); if (a != null && b != null) P.lean[key] = { best: a, low: b, d: a - b }; });
+      const bb = {}; best.forEach(g => { if (g.ball && !(BT().isRetired && BT().isRetired(g.ball))) bb[g.ball] = (bb[g.ball] || 0) + 1; });
+      P.bestBalls = Object.entries(bb).sort((a, z) => z[1] - a[1]).slice(0, 3).filter(x => x[1] >= 2).map(x => x[0]); P.nBest = best.length;
+    }
     // Verdict, from the strongest signal
     const pa = P.pearl && P.solid ? r1(P.pearl.d - P.solid.d) : null; P.pearlAdv = pa;
     const right = P.lineVs != null && P.lineVs <= -2, deep = P.lineVs != null && P.lineVs >= 2;
@@ -71,7 +88,7 @@
     else if (deep && early) P.verdict = { k: 'friction', t: 'More friction: you play deeper and still miss high. Cleaner / later ball, or move left.' };
     else if (pa != null || P.lineVs != null) P.verdict = { k: 'balanced', t: 'Balanced: cover type makes little difference here.' };
     P.late = P.g31 == null ? '' : P.g31 >= 3 ? 'holds up late' : P.g31 <= -3 ? 'breaks down late' : 'steady through the night';
-    P.ok = !!(P.verdict || P.late);
+    P.ok = !!(P.verdict || P.late || (P.lean && Object.keys(P.lean).length));
     return P;
   }
 
@@ -93,21 +110,70 @@
     if (P.best && P.best.length) L.push(`Best here: ${P.best.map(b => `${esc(b.ball)} ${sgn(b.d)} (${b.n})`).join(' · ')}`);
     return L;
   }
+  // Plain-words read: what your better games had in common, what that says about the house, what to bring.
+  function story(P, F) {
+    const L = P.lean || {}, have = [], says = [], bring = [];
+    const big = (o, up) => o && (up ? o.d >= 12 : o.d <= -12) && (up ? o.best >= 50 : true);
+    if (big(L.pearl, true)) have.push('mostly pearls'); else if (big(L.pearl, false)) have.push('solids / hybrids more than pearls');
+    if (big(L.sp, true)) have.push('more short pins'); else if (L.sp && L.sp.best <= 5 && L.sp.low >= 8) have.push('no short pins');
+    if (L.sym && L.sym.best >= 70) have.push('symmetric cores'); else if (big(L.sym, true)) have.push('more symmetric cores'); else if (big(L.sym, false)) have.push('more asymmetric cores');
+    if (P.bestBalls && P.bestBalls.length) have.push(`${have.length ? 'led by' : 'led by'} ${P.bestBalls.slice(0, 2).map(esc).join(' and ')}`);
+    const k = P.verdict && P.verdict.k, cleanish = big(L.pearl, true) || big(L.sp, true) || k === 'clean' || (P.light != null && P.light >= 2 * Math.max(1, P.high) && P.light >= 5);
+    if (cleanish) { says.push('The ball holds and skids long here: a slick front or more oil on your line. It wants a ball that gets through the front clean and starts rolling early, so it arrives rolling instead of still skidding.'); bring.push('a pearl short pin to start'); }
+    else if (k === 'traction' || big(L.pearl, false)) { says.push('It takes traction to make the ball turn here: more oil volume. Pearls and short pins skid through and arrive weak.'); bring.push('your grippiest solid / hybrid'); }
+    else if (k === 'friction') { says.push('Friction comes early here: you play deeper and still miss high.'); bring.push('a cleaner / later ball, or move left'); }
+    if (L.sym && (L.sym.best >= 70 || big(L.sym, true))) says.push('Smooth, predictable motion wins: the backends or the lane shape punish an angular reaction.');
+    if (P.late === 'breaks down late') says.push('It breaks down as the night goes on: have your second ball and your move ready by game 2.'); else if (P.late === 'holds up late') says.push('It holds up late: your opening look usually lasts.');
+    // House facts
+    const yr = parseInt(String(F.year || '').replace(/[^0-9]/g, ''), 10), old = F.surface === 'synthetic' && (Number.isFinite(yr) && (yr < 100 ? yr >= 80 : yr <= 2005));
+    if (old) says.push('Older synthetic lanes are usually worn and uneven in the track: the ball reacts differently lane to lane, so trust two good shots before you change.');
+    else if (F.surface === 'wood') says.push('Wood lanes change faster than synthetic as oil moves: expect transition sooner.');
+    if (F.oil === 'heavy') says.push('Heavy oil makes the front slick: early-rolling balls do the work at first.');
+    const n = Number(F.team) * 2, pr = Number(F.practice);
+    if ((Number.isFinite(n) && n >= 10) || (Number.isFinite(pr) && pr >= 15)) says.push(`${Number.isFinite(n) && n >= 10 ? `${n} bowlers on a pair` : ''}${Number.isFinite(n) && n >= 10 && pr >= 15 ? ' and ' : ''}${pr >= 15 ? `${pr} minutes of practice` : ''}: the lanes are already moving by game 1 and break down faster. Move early, not late.`);
+    if (F.oiled === 'earlier') says.push('Oiled earlier in the day: the oil has spread and soaked in, so it plays drier than a fresh shot.');
+    if (F.traffic === 'busy') says.push('A busy session before yours: you start on a transitioned lane, not a fresh one.');
+    if (F.approach === 'sticky') says.push('Sticky approaches: shorten the slide; a stuck foot shows up as pulled shots.');
+    return { have, says, bring };
+  }
+  const OPTS = { surface: [['', 'Lane surface?'], ['synthetic', 'Synthetic'], ['wood', 'Wood']], oil: [['', 'Oil?'], ['heavy', 'Heavy'], ['medium', 'Medium'], ['light', 'Light']], oiled: [['', 'When oiled?'], ['before', 'Right before league'], ['earlier', 'Earlier in the day']], traffic: [['', 'Before you?'], ['busy', 'Busy session'], ['quiet', 'Quiet']], approach: [['', 'Approaches?'], ['normal', 'Normal'], ['sticky', 'Sticky'], ['slick', 'Slick']] };
+  function factsForm(house) {
+    const F = factsFor(house), sel = (f) => `<select class="input" data-hf="${f}" style="padding:6px">${OPTS[f].map(([v, l]) => `<option value="${v}"${F[f] === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+    const inp = (f, ph, w) => `<input class="input" data-hf="${f}" placeholder="${ph}" value="${esc(F[f] || '')}" style="padding:6px;max-width:${w}px" ${f === 'team' || f === 'practice' ? 'inputmode="numeric"' : ''}/>`;
+    return `<details class="small" style="margin-top:6px" data-hfhouse="${esc(house)}"><summary>✏️ House facts${Object.keys(F).length ? ` (${Object.keys(F).length} set)` : ': help the app explain this house'}</summary>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${sel('surface')}${inp('year', 'Installed (e.g. 1990s)', 400)}${sel('oil')}${inp('pattern', 'Pattern / length', 400)}${inp('team', 'Bowlers per team', 400)}${inp('practice', 'Practice minutes', 400)}${sel('oiled')}${sel('traffic')}${sel('approach')}</div>
+      <div class="dim" style="margin-top:4px">Saved as you go. Used in the house read above.</div></details>`;
+  }
+  function numbers(P) {
+    const L = [], sgn2 = sgn;
+    if (P.tiers) L.push(`Games: ${P.tiers.excellent} excellent (225+) · ${P.tiers.good} good (210–224) · ${P.tiers.matched} matched (195–209) · ${P.tiers.low} under 195`);
+    const lean = P.lean || {}, nm = { pearl: 'Pearls', sp: 'Short pins', sym: 'Symmetric' };
+    Object.entries(lean).forEach(([key, o]) => L.push(`${nm[key]}: ${o.best}% of your 210+ games vs ${o.low}% of your games under 195`));
+    if (P.pearl && P.solid) L.push(`Pearls ${sgn2(P.pearl.d)} · solids / hybrids ${sgn2(P.solid.d)} pins vs your average here (${P.pearl.n} / ${P.solid.n} games)`);
+    if (P.arrows != null) L.push(`Your line on Game Day: ${P.feet != null ? P.feet + ' / ' : ''}${P.arrows}${P.lineVs != null ? ` (${Math.abs(P.lineVs)} boards ${P.lineVs < 0 ? 'right' : 'left'} of your usual)` : ''}`);
+    if (P.light != null) L.push(`Good pocket hits that missed: ${P.light} light, ${P.high} high`);
+    if (P.g31 != null) L.push(`Game 3 vs game 1: ${sgn2(P.g31)}`);
+    if (P.best && P.best.length) L.push(`Best balls vs your average here: ${P.best.map(b => `${esc(b.ball)} ${sgn2(b.d)} (${b.n})`).join(' · ')}`);
+    return L;
+  }
   function html(P, opts) {
-    if (!P) return '';
-    const L = lines(P);
-    return `<div class="hp"><div><b>🏠 House profile${opts && opts.title === false ? '' : `: ${esc(P.house)}`}</b> <span class="small dim">· ${P.nGames ? `${P.nGames} PinPal games` : ''}${P.nGames && P.nShots ? ' + ' : ''}${P.nShots ? `${P.nShots} good Game Day shots` : ''}</span></div>
-      ${P.verdict ? `<div style="margin-top:4px"><b>${esc(P.verdict.t)}</b></div>` : ''}
-      ${L.length ? `<ul class="small" style="margin:4px 0 0;padding-left:18px">${L.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-      <div class="small dim" style="margin-top:4px">From your own games, not a prediction. Balls change with resurfacing and re-drills, so recent nights count for more than old ones.</div></div>`;
+    const house = (P && P.house) || (opts && opts.house) || ''; if (!house) return '';
+    const F = factsFor(house);
+    if (!P) return `<div class="hp"><b>🏠 House profile</b><div class="small dim" style="margin-top:4px">Not enough games here yet. House facts give the app a starting read.</div>${factsForm(house)}</div>`;
+    const S = story(P, F), N = numbers(P);
+    return `<div class="hp"><div><b>🏠 House profile${opts && opts.title === false ? '' : `: ${esc(house)}`}</b></div>
+      ${S.have.length ? `<div style="margin-top:4px"><b>Your best games here (210+):</b> ${S.have.join(', ').replace(/^led by/, 'Led by')}.</div>` : ''}
+      ${S.says.length ? `<div style="margin-top:4px"><b>What it says about the house:</b> ${S.says.join(' ')}</div>` : ''}
+      ${S.bring.length ? `<div style="margin-top:4px"><b>Bring:</b> ${S.bring.join('; ')}${P.bestBalls && P.bestBalls.length ? `. Your best here: ${P.bestBalls.slice(0, 2).map(esc).join(', ')}` : ''}.</div>` : ''}
+      ${N.length ? `<details class="small" style="margin-top:6px"><summary>Show the numbers</summary><ul style="margin:4px 0 0;padding-left:18px">${N.map(x => `<li>${x}</li>`).join('')}</ul><div class="dim" style="margin-top:4px">PinPal games from the last 3 years (the main ball each game) and your good Game Day shots. Balls change with resurfacing and re-drills.</div></details>` : ''}
+      ${factsForm(house)}</div>`;
   }
   function tableHtml(list) {
-    const L = (list || all()).filter(p => p.verdict); if (!L.length) return '';
-    const c = (v) => v == null ? '<span class="dim">—</span>' : sgn(v);
-    return `<div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">House</th><th>Pearl vs solid</th><th>Your line</th><th>Light / high</th><th>G3 vs G1</th><th style="text-align:left">Reads as</th></tr>
-      ${L.map(p => `<tr><td style="padding:3px 4px 3px 0">${esc(p.house)}</td><td style="text-align:center">${c(p.pearlAdv)}</td><td style="text-align:center">${p.lineVs == null ? '<span class="dim">—</span>' : `${Math.abs(p.lineVs)} ${p.lineVs < 0 ? 'R' : 'L'}`}</td><td style="text-align:center">${p.light == null ? '<span class="dim">—</span>' : `${p.light} / ${p.high}`}</td><td style="text-align:center">${c(p.g31)}</td><td>${esc({ clean: 'Low friction: clean, smooth', traction: 'Wants traction: solid', friction: 'More friction: cleaner / later', balanced: 'Balanced' }[p.verdict.k])}</td></tr>`).join('')}</table></div>
-      <div class="small dim" style="margin-top:4px">Pearl vs solid = how many more pins pearls average than solids / hybrids there. Your line = boards right (R) or left (L) of where you usually play, on Game Day.</div>`;
+    const L = (list || all()).filter(p => p.verdict || p.lean); if (!L.length) return '';
+    return `<ul class="sr-l small">${L.map(p => { const S = story(p, factsFor(p.house)); return `<li><b>${esc(p.house)}:</b> ${S.have.length ? `best games: ${S.have.join(', ')}. ` : ''}${S.says[0] ? esc(S.says[0]) : ''}</li>`; }).join('')}</ul>`;
   }
+  // Save house facts as you type / pick (any page that shows the form).
+  if (typeof document !== 'undefined') document.addEventListener('change', (e) => { const t = e.target; if (!t || !t.dataset || !t.dataset.hf) return; const d = t.closest('[data-hfhouse]'); if (!d) return; setFact(d.dataset.hfhouse, t.dataset.hf, String(t.value || '').trim()); const s = d.querySelector('summary'); if (s) s.textContent = '✏️ House facts (saved)'; });
 
-  root.BTHouseProfile = { all, forHouse, html, tableHtml };
+  root.BTHouseProfile = { all, forHouse, html, tableHtml, factsFor, setFact };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3282,7 +3282,7 @@ function sessionSummary(shots) {
     function renderHouseBook() {
       const f = BT.$('#hbFold'); if (!f || !window.BTEyes || !BTEyes.houseBook) return;
       let hb = null; try { hb = BTEyes.houseBook(el.house.value, BT.formatLanes ? BT.formatLanes(el.lanes.value) : el.lanes.value, BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], isLeftyBowler()); } catch (_e) {}
-      let hp = ''; try { hp = window.BTHouseProfile ? BTHouseProfile.html(BTHouseProfile.forHouse(el.house.value), { title: false }) : ''; } catch (_e) {}
+      let hp = ''; try { hp = window.BTHouseProfile && el.house.value ? BTHouseProfile.html(BTHouseProfile.forHouse(el.house.value), { title: false, house: el.house.value }) : ''; } catch (_e) {}
       if (!hb && !hp) { f.style.display = 'none'; return; }
       f.style.display = ''; BT.$('#hbSum').textContent = hb ? `${hb.nights.length} night${hb.nights.length === 1 ? '' : 's'} ${hb.pair ? 'on this pair' : 'here'}` : 'house profile';
       BT.$('#hbBody').innerHTML = (hp ? `<div style="margin-bottom:8px">${hp}</div>` : '') + (hb ? BTEyes.houseBookHtml(hb, isLeftyBowler(), { surface: false }).replace(/^<div class="hb"><div class="hb-h">[^<]*<\/div>/, '<div class="hb">') : '');

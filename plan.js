@@ -404,7 +404,7 @@
       sec('📊', 'Where you stand', items);
     }
     // 🏠 House profile: what kind of friction this house has, from your own games.
-    try { const P = root.BTHouseProfile && opts.house ? root.BTHouseProfile.forHouse(opts.house) : null; if (P) sec('🏠', 'House profile', [root.BTHouseProfile.html(P, { title: false })]); } catch (e) { console.error(e); }
+    try { if (root.BTHouseProfile && opts.house) { const P = root.BTHouseProfile.forHouse(opts.house); sec('🏠', 'House profile', [root.BTHouseProfile.html(P, { title: false, house: opts.house })]); } } catch (e) { console.error(e); }
 
     // ---- What the lanes are telling you (leave signatures here vs everywhere)
     let lean = 0; // +1 arriving weak (needs more), -1 arriving strong (needs less)
