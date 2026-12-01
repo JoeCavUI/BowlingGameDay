@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v184-beta121 (held)
+- 🧠 Surface depends on the core: each ball is rated strong / medium / weak (diff, RG, asym). Tune shows what more surface does to this ball (strong: grip + flare = continuation; weak: reads early and rolls flat, a slow burn). Lane-condition "Sand it / Shine it" tips and the Plan's surface suggestion carry the same note (a warning when sanding a weak core).
+- 🎯 Sensor review: axis tilt 21°+ gets a note: high tilt = more skid and a short, abrupt turn; lower it first (hand behind the ball) before adding surface.
+
 ## Changes in v183-beta120
 - 📡 Sensor import: "Moved with me (every ball but my spare ball)" matches every Witsee throw to your Game Day strike-ball shots in order, whatever ball you logged; the sensor app's ball name is ignored. The review adds a By ball table (speed, revs, rotation, tilt, skid, hook per ball you logged). "Only <ball>" still works for a sensor that stays in one ball.
 - 🖐️ Witsee late-night sign compares your first and last game with 3+ sensor throws (a stray spare with the sensor ball in game 3 no longer hides it).

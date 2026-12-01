@@ -1368,6 +1368,24 @@
     return String(getField(row, ['Core'], '')).trim();
   }
 
+  // How a core takes surface. Strong, flaring cores (asym, or diff .045+ with RG 2.50 or lower) turn grip into continuation;
+  // weak, low-diff cores (diff .035 or less, or RG 2.54+) read early and roll flat when you rough them up (the slow burn).
+  function coreStrength(row) {
+    if (!row) return '';
+    const d = Number(String(ballDiff(row) || '').replace(/[^0-9.]/g, '')), rg = Number(String(ballRG(row) || '').replace(/[^0-9.]/g, ''));
+    const core = String((typeof ballCore === 'function' ? ballCore(row) : '') || ''), asym = /^asym/i.test(core);
+    if (!Number.isFinite(d) || d <= 0) return '';
+    if (d <= 0.035 || (Number.isFinite(rg) && rg >= 2.54 && d < 0.045)) return 'weak';
+    if ((asym && d >= 0.045) || (d >= 0.048 && (!Number.isFinite(rg) || rg <= 2.50))) return 'strong';
+    return 'medium';
+  }
+  function surfaceNote(row, rougher) {
+    const k = coreStrength(row);
+    if (k === 'weak') return rougher ? 'Weak, low-flare core: more surface makes it read early and roll flat (a slow burn). Keep it smoother; it\'s your get-through-the-front ball.' : 'Weak, low-flare core: a smoother finish keeps it clean through the front so it still has something left at the pins.';
+    if (k === 'strong') return rougher ? 'Strong, flaring core: the surface adds grip and the flare keeps putting fresh cover on the lane, so it keeps turning (continuation, not burn). Go one step at a time (4000 → 3000).' : 'Strong, flaring core: shining it adds length and a sharper backend.';
+    if (k === 'medium') return rougher ? 'Medium core: one step rougher adds midlane; watch for "gave up" notes.' : '';
+    return '';
+  }
   function ballRG(row) {
     return asNum(getField(row, ['RG'], ''));
   }
@@ -2112,6 +2130,8 @@
     ballSurface,
     ballRG,
     ballDiff,
+    coreStrength,
+    surfaceNote,
     ballPSA,
     ballPAP,
     ballPinLocation,

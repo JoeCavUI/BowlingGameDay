@@ -755,6 +755,7 @@
       tune.back.value = tw.backend;
       if (tune.autoResult) tune.autoResult.innerHTML = 'Pick a role from the dropdown, then click <b>Auto tune</b>. The app will search common surfaces and light perception nudges for the closest match.';
       setTunePills();
+      try { const h = BT.$('#tuneSurfaceHelp'), k = BT.coreStrength(row); if (h) h.innerHTML = 'Rougher usually moves a ball earlier and smoother. Smoother usually creates more length and angle.' + (k === 'weak' || k === 'strong' ? `<br><b>This ball:</b> ${BT.surfaceNote(row, true)}` : ''); } catch (_e) {}
       try { renderTuneSpecs(nm, row); } catch (e) { console.error(e); }
       try { const tb = BT.$('#tuneCompare'); if (tb) tb.textContent = compareSet.includes(nm) ? '⚖️ ✓' : '⚖️'; } catch (_e) {}
       renderTuneCare(nm);
@@ -1258,8 +1259,9 @@
               const twin = own.filter(r => BT.ballName(r) !== it.name).map(r => ({ n: BT.ballName(r), d: BT.motionDistance(best.v, BT.motionVector(r, bowler)) })).sort((x, y) => x.d - y.d)[0];
               // Is it your best ball for another job today?
               const lose = all.filter(x => x.role.id !== cond.role && x.allRanked[0] && x.allRanked[0].name === it.name).map(x => (LANE_CONDS.find(c => c.role === x.role.id) || {}).label).filter(Boolean);
+              const sNote = BT.surfaceNote(it.row, shine === 'Sand it'), sk = BT.coreStrength(it.row);
               tip = `<div class="lc-tip">🔧 <b>To make it a ${nf.t.toLowerCase()}:</b> ${shine} to <b>${esc(best.pr.label)}${/^\d+$/.test(best.pr.label) ? ' grit' : ''}</b> (now ${esc(cur || 'unknown')}).${b0 && b1 && b0 !== b1 ? ` It moves from ${esc(b0)} to ${esc(b1)}.` : ''}
-                ${twin && twin.d < 0.06 ? `<div class="lc-warn">⚠️ It would then play a lot like your ${esc(twin.n)}.</div>` : ''}${lose.length ? `<div class="lc-warn">⚠️ It's your best ball today for ${esc(lose.join(' and '))}; that job would go to another ball.</div>` : ''}
+                ${sNote ? `<div class="${sk === 'weak' && shine === 'Sand it' ? 'lc-warn' : 'small'}" style="margin-top:4px">${sk === 'weak' && shine === 'Sand it' ? '⚠️ ' : '🧠 '}${esc(sNote)}</div>` : ''}                ${twin && twin.d < 0.06 ? `<div class="lc-warn">⚠️ It would then play a lot like your ${esc(twin.n)}.</div>` : ''}${lose.length ? `<div class="lc-warn">⚠️ It's your best ball today for ${esc(lose.join(' and '))}; that job would go to another ball.</div>` : ''}
                 <div class="small dim">Ask your pro shop operator: balls respond to surface differently. A resurface costs a lot less than a new ball.</div></div>`;
             } else if (it === ranked[0]) tip = `<div class="small dim" style="margin-top:4px">No surface change makes it a better fit for this; the cover and core decide it. This is the kind of ball to shop for if you see this condition a lot.</div>`;
           }
