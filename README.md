@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v182-beta119 (held)
+- 📡 Sensor matching keeps shots and throws in order and allows 0–6 minutes between a throw and its log (catching up on a frame, logging the spare with the first ball), preferring your usual delay. Re-import a night's CSV to re-match.
+- 🖐️ Late-night signs read the Witsee too: axis rotation up, backswing lower, loft / speed / revs down from your first sensor game to your last.
+- 📊 "Pocket held, carry dropped" only when the pocket holds in every game (Nov 30: pocket 45% → 18% → 60% was aim in game 2, not carry).
+
 ## Changes in v181-beta118
 - 🏠 House profile (plain words first): what your best games at a house (210+) had in common vs your games under 195 (pearls, short pins, symmetric cores, the balls that led them), what that says about the house, what to bring; the numbers sit behind "Show the numbers". ✏️ House facts per house (lane surface and when installed, oil, pattern, bowlers per team, practice minutes, when oiled, traffic before you, approaches) feed the read. On the Game Day house fold, in the Plan, and a one-line read per house in the season review.
 - 📡 Sensor: importing a second ball's file no longer clears the first ball's matched throws.

@@ -657,7 +657,7 @@
       // 📊 Pocket held, carry dropped: a carry problem, not an aim problem. Say so before anyone moves for it.
       { const gm = gNos.map(g => metrics(real.filter(x => (Number(x.gameNo) || 1) === g))).filter(m => m.n >= 6);
         if (gm.length >= 2) { const pk = (m) => Math.round(m.pocket / m.n * 100), cr = (m) => m.pocket ? Math.round(m.carry / m.pocket * 100) : 0, a = gm[0], z = gm[gm.length - 1];
-          if (a.pocket >= 4 && z.pocket >= 4 && pk(z) >= pk(a) - 10 && cr(a) - cr(z) >= 25) {
+          if (a.pocket >= 4 && z.pocket >= 4 && gm.every(m => pk(m) >= pk(a) - 10) && cr(a) - cr(z) >= 25) { // the pocket has to hold in every game, not just the last
             const hl = z.highLeft > z.lightLeft ? `mostly high (${z.highLeft} high, ${z.lightLeft} light)` : z.lightLeft > z.highLeft ? `mostly light (${z.lightLeft} light, ${z.highLeft} high)` : 'not clearly high or light';
             T.push({ k: 'Pocket held, carry dropped', t: `Pocket ${gm.map(pk).join('% → ')}%, carry ${gm.map(cr).join('% → ')}% game by game. You were still finding the pocket, so this was carry, not aim. The late misses were ${hl}. Next time, when the hits stay in the pocket but stop carrying, watch high or light before moving${z.highLeft === z.lightLeft ? '; mixed high and light points to the ball, not your line' : ''}.` });
           } } }

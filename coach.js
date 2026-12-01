@@ -2193,6 +2193,18 @@
     const rated = (A) => A.filter(x => x.execTapped === true || Number(x.executionQuality) === 1 || Number(x.executionQuality) === 5), rE = rated(E), rL = rated(L);
     if (rE.length >= 6 && rL.length >= 6) { const pc = (A) => Math.round(A.filter(x => Number(x.executionQuality) <= 1).length / A.length * 100), a = pc(rE), b = pc(rL);
       if (b >= a + 15) out.push({ k: 'poor', t: `📉 Poor shots went from ${a}% in game ${g1} to ${b}% in game ${gL}: that's fatigue more than the lanes, so don't chase it with moves.` }); }
+    // 📡 Sensor (Witsee): your first game with sensor shots vs your last one. Measured, not felt.
+    const sx = (A) => A.map(x => x.sensor).concat(A.map(x => x.second && x.second.sensor)).filter(Boolean);
+    const sg = [...new Set(R.filter(x => x.sensor || (x.second && x.second.sensor)).map(x => Number(x.gameNo) || 1))].sort((p, q) => p - q);
+    if (sg.length >= 2) { const a1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[0])), z1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[sg.length - 1]));
+      const av = (A, f) => { const v = A.map(o => Number(o[f])).filter(Number.isFinite); return v.length >= 3 ? v.reduce((t, x) => t + x, 0) / v.length : null; }, d = (f) => { const p = av(a1, f), q = av(z1, f); return p != null && q != null ? q - p : null; };
+      const bits = [], rot = d('rot'), sw = d('swing'), lo = d('loft'), sp = d('speed'), rp = d('rpm');
+      if (rot != null && rot >= 6) bits.push(`axis rotation up ${Math.round(rot)}° (the hand coming around the ball: that's the chicken wing / spin you feel)`);
+      if (sw != null && sw <= -0.25) bits.push(`backswing ${Math.abs(Math.round(sw * 10) / 10)} ft lower`);
+      if (lo != null && lo <= -0.3) bits.push(`loft down ${Math.abs(Math.round(lo * 10) / 10)} ft`);
+      if (sp != null && sp <= -0.4) bits.push(`speed down ${Math.abs(Math.round(sp * 10) / 10)} mph`);
+      if (rp != null && rp <= -12) bits.push(`revs down ${Math.abs(Math.round(rp))} rpm`);
+      if (bits.length) out.push({ k: 'sensor', t: `📡 Witsee, game ${sg[0]} vs game ${sg[sg.length - 1]}: ${bits.join(', ')}. ${bits.length >= 2 ? 'Together that\'s a tiring arm and hand, not the lane: slow down, stay behind the ball, and let the swing go.' : 'A change in you, not the lane.'}` }); }
     return out;
   }
   // 🔁 Your ball switches, all houses: from X to Y, did the next shots beat the last ones? Dropping Y after 1–2 shots counts as didn't.

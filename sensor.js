@@ -158,18 +158,23 @@
     const gaps = [];
     ev.forEach(e => { let best = null; T.forEach(x => { const g = e.at - x.t; if (g >= -5000 && g <= 180000 && (best == null || g < best)) best = g; }); if (best != null) gaps.push(best); });
     const delay = gaps.length ? median(gaps) : 20000;
-    const TOL = 60000;
-    const pairs = [], used = new Set(); let j = 0;
-    ev.forEach(e => {
-      let bi = -1, bd = Infinity;
-      for (let k = j; k < T.length; k++) {
-        const off = (e.at - T[k].t) - delay;
-        if (off < -TOL) break;            // throws after this are too late for this shot
-        if (Math.abs(off) <= TOL && Math.abs(off) < bd) { bd = Math.abs(off); bi = k; }
-      }
-      if (bi >= 0) { pairs.push({ e, x: T[bi] }); used.add(bi); j = bi + 1; }
-    });
-    return { pairs, extra: T.filter((_, k) => !used.has(k)), unlogged: ev.filter(e => !pairs.some(p => p.e === e)), delay, events: ev.length };
+    // Order-keeping match: shots and throws happen in the same order, but how long you take to log varies (catching up on a frame,
+    // logging the spare with the first ball). Pair as many as possible in order, each log 0–6 minutes after its throw,
+    // preferring gaps close to your usual delay.
+    const MIN = -5000, MAX = 360000, n = ev.length, m = T.length;
+    const ok = (a, b) => { const g = ev[a].at - T[b].t; return g >= MIN && g <= MAX; }, cost = (a, b) => Math.abs((ev[a].at - T[b].t) - delay) / 60000;
+    const S = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(null));
+    for (let a = 0; a <= n; a++) for (let b = 0; b <= m; b++) {
+      if (a === 0 || b === 0) { S[a][b] = { k: 0, c: 0, mv: null }; continue; }
+      let best = S[a - 1][b], mv = 'e'; const s2 = S[a][b - 1];
+      if (s2.k > best.k || (s2.k === best.k && s2.c < best.c)) { best = s2; mv = 't'; }
+      if (ok(a - 1, b - 1)) { const p = S[a - 1][b - 1], k2 = p.k + 1, c2 = p.c + cost(a - 1, b - 1); if (k2 > best.k || (k2 === best.k && c2 < best.c)) { best = { k: k2, c: c2 }; mv = 'm'; } }
+      S[a][b] = { k: best.k, c: best.c, mv };
+    }
+    const pairs = [], used = new Set(); let a = n, b = m;
+    while (a > 0 && b > 0) { const mv = S[a][b].mv; if (mv === 'm') { pairs.unshift({ e: ev[a - 1], x: T[b - 1] }); used.add(b - 1); a--; b--; } else if (mv === 'e') a--; else b--; }
+    const realDelay = pairs.length ? median(pairs.map(p => p.e.at - p.x.t)) : delay;
+    return { pairs, extra: T.filter((_, k) => !used.has(k)), unlogged: ev.filter(e => !pairs.some(p => p.e === e)), delay: realDelay, events: ev.length };
   }
 
   const pick = (x) => { const o = {}; ['t', 'n', 'rpm', 'speed', 'avgSpeed', 'rot', 'tilt', 'loft', 'swing', 'relH', 'skid', 'hook', 'roll', 'flare', 'papO', 'papU'].forEach(f => { if (x[f] != null) o[f] = x[f]; }); return o; };
