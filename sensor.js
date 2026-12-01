@@ -144,12 +144,16 @@
   // ---------- matching throws to logged shots ----------
   // Only shots thrown with the sensor ball are expected to have a throw (spare-ball shots don't).
   // You log a shot some seconds after you throw it, so the typical delay is found first, then throws and shots are paired in order.
+  const ALL = '__all__';
+  const isSpare = (b) => { try { return !!(window.BT && BT.isSpareBall && BT.isSpareBall(b)); } catch (_e) { return false; } };
   function match(session, throws, ball) {
     const ev = [];
     (session.shots || []).forEach(sh => {
       if (!sh || sh.type === 'gameStart') return;
-      if (sh.ball === ball && sh.at) ev.push({ at: sh.at, ref: sh, first: true });
-      if (sh.second && sh.second.ball === ball && sh.second.at) ev.push({ at: sh.second.at, ref: sh.second, first: false, parent: sh });
+      // ALL = the sensor moved with you: every ball except your spare ball counts (Game Day's ball is the truth, not the sensor app's name).
+      const mine = (b) => !!b && (ball === ALL ? !isSpare(b) : b === ball);
+      if (mine(sh.ball) && sh.at) ev.push({ at: sh.at, ref: sh, first: true });
+      if (sh.second && mine(sh.second.ball) && sh.second.at) ev.push({ at: sh.second.at, ref: sh.second, first: false, parent: sh });
     });
     ev.sort((a, b) => a.at - b.at);
     const T = throws.slice().sort((a, b) => a.t - b.t);
@@ -182,14 +186,14 @@
   // Writes the match onto the night: each matched shot gets .sensor, the night gets .sensorData.
   function attach(session, parsed, ball, fileName) {
     const r = match(session, parsed.throws, ball);
-    (session.shots || []).forEach(sh => { if (!sh) return; if (sh.ball === ball) delete sh.sensor; if (sh.second && sh.second.ball === ball) delete sh.second.sensor; }); // re-import clears only this ball's matches
+    (session.shots || []).forEach(sh => { if (!sh) return; if (ball === ALL || sh.ball === ball) delete sh.sensor; if (sh.second && (ball === ALL || sh.second.ball === ball)) delete sh.second.sensor; }); // re-import clears only this ball's matches (or all, when the sensor moved with you)
     r.pairs.forEach(p => { p.e.ref.sensor = pick(p.x); });
     session.sensorData = Object.assign({}, session.sensorData || {}, {
-      ball, file: fileName || '', importedAt: Date.now(), sensorName: parsed.sensorName || '', sensorBall: parsed.ballName || '',
+      ball: ball === ALL ? '' : ball, moved: ball === ALL, file: fileName || '', importedAt: Date.now(), sensorName: parsed.sensorName || '', sensorBall: parsed.ballName || '',
       throws: parsed.throws.map(pick), matched: r.pairs.length, events: r.events, extra: r.extra.length, unlogged: r.unlogged.length,
       delaySec: r.delay != null ? Math.round(r.delay / 1000) : null,
     });
-    if (parsed.ballName && ball) { const m = lsGet(MAP_KEY, {}); m[parsed.ballName] = ball; lsSet(MAP_KEY, m); }
+    if (parsed.ballName && ball && ball !== ALL) { const m = lsGet(MAP_KEY, {}); m[parsed.ballName] = ball; lsSet(MAP_KEY, m); }
     return r;
   }
 
@@ -272,7 +276,7 @@
     const first = new Date(T[0].t), last = new Date(T[T.length - 1].t);
     const tm = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     const parts = [];
-    parts.push(`<div class="small">${T.length} throw${T.length === 1 ? '' : 's'} from ${esc(D.sensorName || 'the sensor')}${D.sensorBall ? ` (${esc(D.sensorBall)})` : ''}, ${tm(first)}–${tm(last)}${D.ball ? ` · in <b>${esc(D.ball)}</b>` : ''}${!sensorOnly && D.events ? ` · matched <b>${D.matched} of ${D.events}</b> ${esc(D.ball)} shots${D.delaySec != null ? ` (you logged about ${D.delaySec} s after each throw)` : ''}` : ''}${!sensorOnly && D.extra ? ` · ${D.extra} throw${D.extra === 1 ? '' : 's'} not matched (practice or extra balls)` : ''}</div>`);
+    parts.push(`<div class="small">${T.length} throw${T.length === 1 ? '' : 's'} from ${esc(D.sensorName || 'the sensor')}${D.sensorBall ? ` (${esc(D.sensorBall)})` : ''}, ${tm(first)}–${tm(last)}${D.moved ? ' · <b>moved with you</b> (every ball but your spare ball)' : ''}${D.ball ? ` · in <b>${esc(D.ball)}</b>` : ''}${!sensorOnly && D.events ? ` · matched <b>${D.matched} of ${D.events}</b> ${D.moved ? "strike-ball" : esc(D.ball)} shots${D.delaySec != null ? ` (you logged about ${D.delaySec} s after each throw)` : ''}` : ''}${!sensorOnly && D.extra ? ` · ${D.extra} throw${D.extra === 1 ? '' : 's'} not matched (practice or extra balls)` : ''}</div>`);
     parts.push(`<div style="margin-top:8px"><b>Your release${pairs.length ? ' on the matched shots' : ''}</b>${summaryTable(used, base)}</div>`);
     const roll = stats(used).roll, skid = stats(used).skid;
     if (roll && skid && roll.avg < 4) parts.push(`<div class="small" style="margin-top:6px">The ball skidded about <b>${fmt('skid', skid.avg)} ft</b> and rolled only about <b>${fmt('roll', roll.avg)} ft</b> before the pins: it's still finishing its hook at the pins, not rolling into them.</div>`);
@@ -280,6 +284,10 @@
     parts.push(`<div style="margin-top:10px"><b>Start to finish</b> <span class="small dim">(first third vs last third)</span>${dr.length ? `<ul class="nr-list">${dr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Your release held steady from start to finish.</div>'}</div>`);
     if (base) { const ch = changes(session.sensor.baseline.throws || [], used).map(changeText); parts.push(`<div style="margin-top:10px"><b>Tonight vs your warm-up</b>${ch.length ? `<ul class="nr-list">${ch.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Same release as your warm-up.</div>'}</div>`); }
     if (pairs.length) {
+      // By ball (Game Day's ball for each matched shot)
+      { const by = {}; pairs.forEach(p => { const b = p.sh.ball || '?'; (by[b] = by[b] || []).push(p.x); }); const B = Object.entries(by).filter(([, a]) => a.length >= 2);
+        if (B.length >= 2) { const F = ['speed', 'rpm', 'rot', 'tilt', 'skid', 'hook'].filter(f => M[f]);
+          parts.push(`<div style="margin-top:10px"><b>By ball</b> <span class="small dim">(the ball you logged in Game Day)</span>${table(['Ball', 'Throws'].concat(F.map(f => M[f].label.replace(/^Release /, ''))), B.map(([b, a]) => { const s2 = stats(a); return row([esc(b), String(a.length)].concat(F.map(f => s2[f] ? fmt(f, s2[f].avg) : '—'))); }))}</div>`); } }
       parts.push(byGame(pairs));
       parts.push(strikesVsRest(pairs));
       parts.push(`<div style="margin-top:10px"><b>👁️ Your feel vs the sensor</b><ul class="nr-list">${feelChecks(pairs, used).map(t => `<li>${t}</li>`).join('')}</ul></div>`);
@@ -316,5 +324,5 @@
     document.body.appendChild(inp); inp.click();
   }
 
-  window.BTSensor = { esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
+  window.BTSensor = { ALL, esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
 })();
