@@ -221,6 +221,22 @@
   }
 
   // Your feel vs the sensor: "Speed vs normal" and "Ball reaction early / long" checked against what was measured.
+  // Shape of one throw from the sensor's phases: rolled out (slow burn) vs snap (skid, then a sudden turn). Middle = no label.
+  function shapeOf(x) {
+    if (!x) return ''; const sk = Number(x.skid), hk = Number(x.hook), rl = Number(x.roll);
+    if (!Number.isFinite(sk) || !Number.isFinite(rl)) return '';
+    if (sk <= 38 || rl >= 10) return 'rolled';
+    if (sk >= 43 && Number.isFinite(hk) && hk <= 10 && rl <= 5) return 'snap';
+    return '';
+  }
+  // Only count a shape when the pins agree: rolled out + a weak leave / light; snap + a high or light miss or a strike.
+  function shapeWithPins(p) {
+    const s = shapeOf(p.x); if (!s || !p.sh) return '';
+    const pins = (window.BT && BT.standingPins) ? BT.standingPins(p.sh) : (p.sh.leavePins || []), pk = String(p.sh.pocket || '');
+    const weak = /light/i.test(pk) || (pins.length && pins.every(n => [10, 7, 4, 2, 5, 8, 9].includes(Number(n))) && /flat|weak|bucket/i.test(String(p.sh.leaveTag || '') + ' ' + String(p.sh.keyPin || ''))) || p.sh.keyPin === 'weak' || p.sh.exit === 'Exit right';
+    if (s === 'rolled') return weak || /light/i.test(pk) ? 'rolled' : '';
+    return 'snap';
+  }
   function feelChecks(pairs, T) {
     const out = [];
     const sp = median(vals(T, 'speed')), sk = median(vals(T, 'skid'));
@@ -235,6 +251,11 @@
       let ok = 0; kCalls.forEach(p => { const early = p.sh.obs.includes('Too early'); if (early ? p.x.skid <= sk - 2 : p.x.skid >= sk + 2) ok++; });
       out.push(`<b>Early / long:</b> the sensor's skid agreed with your read on <b>${ok} of ${kCalls.length}</b> (tonight's middle skid ${fmt('skid', sk)} ft; early = 2 ft shorter, long = 2 ft longer).`);
     }
+    // Off the deck vs the sensor: "rolled out" (exit right for a righty) should go with a long roll; "still turning" (exit left) with a short one.
+    const eCalls = pairs.filter(p => p.first && /^Exit (left|right)$/.test(String(p.sh.exit || '')) && p.x.roll != null);
+    if (eCalls.length >= 3) { const lefty = (() => { try { return /^l/i.test(String((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).hand || '')); } catch (_e) { return false; } })(), rl = median(vals(pairs.map(p => p.x), 'roll'));
+      let ok = 0; eCalls.forEach(p => { const out2 = p.sh.exit === (lefty ? 'Exit left' : 'Exit right'); if (out2 ? p.x.roll >= rl : p.x.roll < rl) ok++; });
+      out.push(`<b>Off the deck:</b> your eye agreed with the sensor's roll on <b>${ok} of ${eCalls.length}</b> (rolled out = more roll than tonight's middle, ${fmt('roll', rl)} ft). This is how you train your eye to see what the sensor sees.`); }
     if (!out.length) out.push('<span class="small dim">Mark "Speed vs normal" or "Early / Long" on a few shots and this compares your feel with the sensor.</span>');
     return out;
   }
@@ -290,6 +311,9 @@
       { const by = {}; pairs.forEach(p => { const b = p.sh.ball || '?'; (by[b] = by[b] || []).push(p.x); }); const B = Object.entries(by).filter(([, a]) => a.length >= 2);
         if (B.length >= 2) { const F = ['speed', 'rpm', 'rot', 'tilt', 'skid', 'hook'].filter(f => M[f]);
           parts.push(`<div style="margin-top:10px"><b>By ball</b> <span class="small dim">(the ball you logged in Game Day)</span>${table(['Ball', 'Throws'].concat(F.map(f => M[f].label.replace(/^Release /, ''))), B.map(([b, a]) => { const s2 = stats(a); return row([esc(b), String(a.length)].concat(F.map(f => s2[f] ? fmt(f, s2[f].avg) : '—'))); }))}</div>`); } }
+      { const by = {}; pairs.filter(p => p.first).forEach(p => { const s = shapeWithPins(p), b = p.sh.ball || '?'; const o = by[b] = by[b] || { rolled: 0, snap: 0, n: 0 }; o.n++; if (s) o[s]++; });
+        const L = Object.entries(by).filter(([, o]) => o.rolled + o.snap > 0);
+        if (L.length) parts.push(`<div style="margin-top:10px"><b>Shape at the pins</b> <span class="small dim">(sensor phases, counted only when the pins agree)</span><ul class="nr-list">${L.map(([b, o]) => `<li><b>${esc(b)}:</b> ${o.rolled ? `${o.rolled} rolled out (slow burn: early read, long roll)` : ''}${o.rolled && o.snap ? ' · ' : ''}${o.snap ? `${o.snap} snap (long skid, short hook: the short window)` : ''} <span class="dim">of ${o.n}</span></li>`).join('')}</ul><div class="small dim">Rolled out → cleaner / smoother ball, more loft or speed. Snap → lower tilt, or surface on a strong core.</div></div>`); }
       parts.push(byGame(pairs));
       parts.push(strikesVsRest(pairs));
       parts.push(`<div style="margin-top:10px"><b>👁️ Your feel vs the sensor</b><ul class="nr-list">${feelChecks(pairs, used).map(t => `<li>${t}</li>`).join('')}</ul></div>`);
@@ -326,5 +350,5 @@
     document.body.appendChild(inp); inp.click();
   }
 
-  window.BTSensor = { ALL, esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
+  window.BTSensor = { ALL, shapeOf, shapeWithPins, esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
 })();

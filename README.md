@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v187-beta124 (held)
+- 📡 Sensor review, Shape at the pins: each matched first ball labelled rolled out (slow burn: skid 38 ft or less, or roll 10 ft+, with a weak / light result) or snap (skid 43+, hook 10 or less, roll 5 or less), counted by ball, with the fix for each.
+- 👁️ Your feel vs the sensor: off the deck (rolled out vs still turning) checked against the sensor's roll: "your eye agreed on 7 of 9".
+- 🕯️ Ball note "slow burn" + Witsee: says whether the sensor agrees (rolled out) or saw snaps instead (over/under or a short window, not a burn).
+
 ## Changes in v186-beta123
 - 📡 Strike window: hook / roll are now described as less precise than tilt, rotation, revs and speed, best compared on the same ball with one change at a time (a same-ball Witsee surface test showed skid moving 4–6 ft).
 
