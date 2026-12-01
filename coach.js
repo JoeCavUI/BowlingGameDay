@@ -2234,7 +2234,11 @@
   }
   function shortPinRecord(sessions, bowler) {
     const R = ballRowMap(), out = { down: { ok: 0, n: 0 }, early: { ok: 0, n: 0 }, long: { ok: 0, n: 0 }, '': { ok: 0, n: 0 } };
-    (sessions || []).forEach(S => { const r = shortPinNight(S, bowler, R); if (r.worked == null) return; const o = out[r.motion || '']; o.n++; if (r.worked) o.ok++; });
+    out.tilt = { lo: { ok: 0, n: 0 }, hi: { ok: 0, n: 0 } };
+    (sessions || []).forEach(S => { const r = shortPinNight(S, bowler, R); if (r.worked == null) return; const o = out[r.motion || '']; o.n++; if (r.worked) o.ok++;
+      // Witsee: your average axis tilt that night (all matched throws). Short pins need a steady, lower-tilt release.
+      const tl = ((S && S.shots) || []).flatMap(x => [x && x.sensor, x && x.second && x.second.sensor]).map(s => s && Number(s.tilt)).filter(Number.isFinite);
+      if (tl.length >= 5) { const t = tl.reduce((a, b) => a + b, 0) / tl.length, k = out.tilt[t < 20 ? 'lo' : 'hi']; k.n++; if (r.worked) k.ok++; } });
     return out;
   }
   function shortPinRecordText(rec) {
@@ -2243,6 +2247,7 @@
     if (rec.early.n) p.push(`when the fronts read early: ${rec.early.ok} of ${rec.early.n}`);
     if (rec.long.n) p.push(`when the ball went long: ${rec.long.ok} of ${rec.long.n}`);
     if (rec[''].n) p.push(`motion not clear yet: ${rec[''].ok} of ${rec[''].n}`);
+    if (rec.tilt && (rec.tilt.lo.n || rec.tilt.hi.n)) p.push(`with Witsee: ${[rec.tilt.lo.n ? `tilt under 20°, short pin worked ${rec.tilt.lo.ok} of ${rec.tilt.lo.n}` : '', rec.tilt.hi.n ? `tilt 20° or more, ${rec.tilt.hi.ok} of ${rec.tilt.hi.n}` : ''].filter(Boolean).join('; ')}`);
     return p.length ? `${p.join('; ')} (worked = more strikes than your other balls that night; dropped after 1–3 shots counts as didn't).`.replace(/^w/, 'W') : '';
   }
 
