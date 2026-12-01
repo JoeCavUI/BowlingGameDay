@@ -62,7 +62,8 @@ Then open http://localhost:3000
 - Game Day: one "🔄 Change something" panel. The summary shows your line and ball; tap it to open slide / target / breakpoint, ball, LASER and Why together. Done folds it; it also folds back after each shot.
 - Made a change but picked no reason? Done or Log asks once (the Why row lights up); tap again to skip. So the night review knows why you moved.
 - Save session now opens tonight's review with a 🧾 Wrap up banner: ① rate each ball (Great / Good / OK / Poor) and why you threw it (Opening ball, Lanes changed, Carry, Missing the pocket, Testing it); ② 📓 What I learned tonight. Your notes show in the House book at that house and in Season review (What you've learned).
-- The Why row no longer pops up on its own. The app still ticks Aim and Equipment for you when your slide, target or ball changes (dashed outline).
+- The Why row no longer pops up on its own.
+- Tap a frame (scorecard or shot log) to edit it on the same entry screen, with an amber border and an "Editing Game 1, frame 3" bar: Save changes, Cancel or Delete. The shot you were in the middle of comes back after. The app still ticks Aim and Equipment for you when your slide, target or ball changes (dashed outline).
 
 ## Changes in v188-beta125
 - 5 Scoring Elements, Speed: on Witsee nights, Total grades measured speed (shots within ±0.3 mph of your normal) and shows your feel alongside it.

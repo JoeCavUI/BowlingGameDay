@@ -181,6 +181,9 @@
 
         <!-- The shot, in the order you see it -->
         <div class="panel" id="shotPanel">
+          <div id="editBar" class="gd-editbar" hidden><div id="editBarT"></div>
+            <div id="editSecWrap" style="margin-top:6px"><label class="small">After the 2nd ball</label><input id="editSec" class="input" inputmode="numeric" /></div>
+            <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn secondary" id="editCancel" style="flex:1">Cancel</button><button type="button" class="btn danger" id="editDelete" style="flex:1">Delete shot</button></div></div>
           <div class="gd-frameline" id="frameLine">Game 1 · Frame 1</div>
           <div id="pairNudge" class="small" style="display:none;margin:6px 0;padding:8px;border:1px dashed var(--line,#444);border-radius:10px"><span id="pnTitle">↔️ <b>Which pair?</b> (for the lane report)</span>
             <span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px"><input id="pnPair" class="input" placeholder="e.g. 910 = 9-10" inputmode="numeric" style="width:120px">
@@ -1047,6 +1050,7 @@ function selectedPills(container) {
     function updateDeckLabel() {
       const L = document.getElementById('deckLblL'), R = document.getElementById('deckLblR');
       if (!L || !R) return;
+      try { if (editShot) { const E = editShot, pr = parseLanePair(el.lanes.value), rt = pr.length === 2 && E.lane && Number(E.lane) === Number(pr[1]); const h = `<div class="deck-fix" style="border-color:#f5b942">${E.lane ? `<div class="deck-lane-k">Lane</div><div class="deck-lane">${escapeHtml(String(E.lane))}</div>` : ''}<div class="deck-frame">${E.isFill ? '10th, fill' : 'Frame ' + E.frame}</div><div class="deck-frame">Game ${E.gameNo || 1}</div><div class="deck-frame">✏️ editing</div></div>`; L.innerHTML = rt ? '' : h; R.innerHTML = rt ? h : ''; return; } } catch (_e) {}
       const lane = nextLaneNumber();
       const pair = parseLanePair(el.lanes.value);
       const info = computeFrameInfo();
@@ -2385,17 +2389,17 @@ function saveCurrentSessionDraft() {
       const meta = collectMeta();
 
       // Frame + fill handling
-      const info = computeFrameInfo();
+      const info = editShot ? { frame: editShot.frame, gameNo: editShot.gameNo, defaultFill: !!editShot.isFill } : computeFrameInfo();
       const frame = info.frame;
       const fillChoice = (el.fill && el.fill.value) ? el.fill.value : 'auto';
-      const isFill = (frame === 10) ? (
+      const isFill = editShot ? !!editShot.isFill : (frame === 10) ? (
         fillChoice === 'yes' ? true :
         fillChoice === 'no' ? false :
         info.defaultFill
       ) : false;
 
       // Auto-assign lane based on pair + starting lane.
-      const laneAuto = nextLaneNumber();
+      const laneAuto = editShot ? (editShot.lane || '') : nextLaneNumber();
 
       let leavePins = Array.from(selectedPins).filter(n => Number.isFinite(n)).sort((a,b)=>a-b);
       const leaveTag = resultTag || '';
@@ -2450,7 +2454,7 @@ function saveCurrentSessionDraft() {
 
         feet: el.feet.value ? Number(el.feet.value) : null,
         arrows: el.arrows.value ? Number(el.arrows.value) : null,
-        changed: (() => { const c = new Set(changedSel); const prevS = (sessionShots || []).find(x => x && x.type !== 'gameStart'); if (prevS) { if (el.feet.value && prevS.feet != null && Number(el.feet.value) !== prevS.feet) c.add('feet'); if (el.arrows.value && prevS.arrows != null && Number(el.arrows.value) !== prevS.arrows) c.add('feet'); if (el.ball.value && prevS.ball && el.ball.value !== prevS.ball) c.add('ball'); } return [...c]; })(),
+        changed: (() => { const c = new Set(changedSel); const prevS = editShot ? prevOfShot(editShot) : (sessionShots || []).find(x => x && x.type !== 'gameStart'); if (prevS) { if (el.feet.value && prevS.feet != null && Number(el.feet.value) !== prevS.feet) c.add('feet'); if (el.arrows.value && prevS.arrows != null && Number(el.arrows.value) !== prevS.arrows) c.add('feet'); if (el.ball.value && prevS.ball && el.ball.value !== prevS.ball) c.add('ball'); } return [...c]; })(),
         why: whySel || '',
         targetFt: el.tdist ? Number(el.tdist.value) || 15 : 15,
         layOff: (() => { const v = Number((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).laydownOffset); return Number.isFinite(v) && v > 0 ? v : 5; })(),
@@ -2491,7 +2495,7 @@ function saveCurrentSessionDraft() {
 
       
       // Auto-calculate the adjustment attempt since the last non-fill shot.
-      const prevNonFill = sessionShots.find(s => s && s.isFill !== true) || null;
+      const prevNonFill = editShot ? prevOfShot(editShot) : (sessionShots.find(s => s && s.isFill !== true) || null);
       const autoAdj = computeAutoAdjustment(prevNonFill, shot.feet, shot.arrows);
       shot.adjust = autoAdj;
       if (el.adjust) el.adjust.value = autoAdj;
@@ -2505,6 +2509,7 @@ function saveCurrentSessionDraft() {
 
 if (!shot.ball) return alert('Pick a current ball (open Tonight at the top and pick a bag).');
 
+      if (editShot) { applyEdit(shot); return; }
       sessionShots.unshift(shot);
       // 🤔 Coach's take on your read of a poor shot (stays until the next shot)
       { const fn = BT.$('#faultNote'); if (fn) { let r = null; try { r = shot.fault && BTCoach.faultRead(shot, /^l/i.test(String((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).handedness || ''))); } catch (_e) {} fn.innerHTML = r ? `🤔 <b>${r.label}:</b> ${r.text.slice(r.label.length + 1).trim() || 'Noted. Coach learns your pattern from a few of these.'}` : ''; fn.style.display = r ? '' : 'none'; } }
@@ -3154,7 +3159,7 @@ function sessionSummary(shots) {
         let csc = sc; if (showG !== g) { try { csc = BT.scoreGame([...sessionShots].reverse().filter(x => x && x.type !== 'gameStart' && (Number(x.gameNo) || 1) === showG)); } catch (_e) { csc = null; } }
         const tabs = scoringOn() && gNos.filter(n => n !== g).length ? `<div class="sc-tabs">${gNos.concat(gNos.includes(g) ? [] : [g]).map(n => { let t = ''; if (n !== g) { try { const c2 = BT.scoreGame([...sessionShots].reverse().filter(x => x && x.type !== 'gameStart' && (Number(x.gameNo) || 1) === n)); t = c2.complete ? ` · ${c2.total}` : ''; } catch (_e) {} } return `<button type="button" class="sc-tab${n === showG ? ' on' : ''}" data-cg="${n}">G${n}${n === g ? ' · now' : t}</button>`; }).join('')}</div>` : '';
         if (scoringOn() && csc && csc.frames.length) { const fr = csc.frames.slice(); while (fr.length < 10) fr.push({ no: fr.length + 1, marks: [''], cum: null }); lc.innerHTML = tabs + `<div class="sc-card sc-live">${fr.map(f => `<div class="sc-f${f.no === 10 ? ' sc-10' : ''}${showG === g && f.no === st.frame && st.phase !== 'done' ? ' sc-now' : ''}${f.shot && f.shot.id ? ' sc-tap' : ''}"${f.shot && f.shot.id ? ` data-sid="${escapeHtml(f.shot.id)}" role="button" aria-label="Edit frame ${f.no}"` : ''}><div class="sc-m">${f.marks.map((m, i) => `<span${i === 0 && f.split ? ' class="sc-sp"' : ''}>${m === '?' ? '' : m}</span>`).join('')}</div><div class="sc-c">${f.cum ?? ''}</div></div>`).join('')}</div>${showG !== g ? `<div class="small dim" style="margin-top:4px">Game ${showG}: tap a frame to fix it · <a href="#" data-cg="${g}">back to game ${g}</a></div>` : ''}`; } else lc.innerHTML = tabs; } }
-      { const lc = BT.$('#liveCard'); if (lc && !lc.dataset.wired) { lc.dataset.wired = '1'; lc.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-cg]'); if (t) { e.preventDefault(); const n = Number(t.dataset.cg); cardGame = n === currentGameNumber() ? null : n; renderGameFlow(); return; } const f = e.target.closest && e.target.closest('[data-sid]'); if (f) openEditShot(f.dataset.sid); }); } } // ✎ tap a frame to fix it
+      { const lc = BT.$('#liveCard'); if (lc && !lc.dataset.wired) { lc.dataset.wired = '1'; lc.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-cg]'); if (t) { e.preventDefault(); const n = Number(t.dataset.cg); cardGame = n === currentGameNumber() ? null : n; renderGameFlow(); return; } const f = e.target.closest && e.target.closest('[data-sid]'); if (f) editInEntry(f.dataset.sid); }); } } // ✎ tap a frame to fix it
       line.innerHTML = (st.phase === 'second' ? `Game ${g} · Frame ${st.frame} · 2nd ball` : st.phase === 'fill' ? `Game ${g} · 10th frame · fill ball ${st.fillNo}` : st.phase === 'done' || st.phase === 'askSpare' ? `Game ${g} · 10th frame` : `Game ${g} · Frame ${st.frame}`) + scTxt;
       let h = '';
       if (st.phase === 'second') {
@@ -3209,6 +3214,7 @@ function sessionSummary(shots) {
     }
 
     BT.$('#log').addEventListener('click', () => {
+      if (editShot) { logShot(); return; }
       // Logging after a finished game (e.g. game 4) starts the next game automatically.
       if (gameState().phase === 'second') { toast('Record your 2nd ball first (or tap Skip).'); const gf = BT.$('#gameFlow'); if (gf) gf.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       if (gameState().phase === 'done') { startNextGame(); }
@@ -3341,6 +3347,7 @@ function sessionSummary(shots) {
     const SHOT_DRAFT_KEY = 'bt_gameday_shot_draft_v1';
     const DRAFT_BOXES = ['readsMiss', 'readsPocket', 'readsExit', 'readsQuality', 'readsBallObs', 'readsSpeed'];
     function saveShotDraft() {
+      if (editShot) return;
       try {
         const pills = {}; DRAFT_BOXES.forEach(id => { const c = document.getElementById(id); if (c) pills[id] = selectedPills(c); });
         const fs = document.getElementById('faultSel');
@@ -3351,6 +3358,12 @@ function sessionSummary(shots) {
       try {
         const d = BT.lsGet(SHOT_DRAFT_KEY, null);
         if (!d || d.n !== sessionShots.length || Date.now() - (d.at || 0) > 12 * 3600 * 1000) return;
+        applyDraft(d);
+      } catch (_e) {}
+    }
+    function draftNow() { const pills = {}; DRAFT_BOXES.forEach(id => { const c = document.getElementById(id); if (c) pills[id] = selectedPills(c); }); const fs = document.getElementById('faultSel'); return { pills, pins: [...selectedPins], result: resultTag || '', swing: swingFeel || '', changed: [...changedSel], why: whySel || '', fault: fs ? fs.value : '', notes: (document.getElementById('notes') || {}).value || '', keyPin: keyPinRead, keyAsked: keyPinAsked }; }
+    function applyDraft(d) {
+      try {
         Object.entries(d.pills || {}).forEach(([id, vals]) => { const c = document.getElementById(id); if (!c) return; (vals || []).forEach(v => { const b = BT.$all('button[data-pill]', c).find(x => x.getAttribute('data-pill') === v); if (b && !b.classList.contains('active')) b.click(); }); });
         if (Array.isArray(d.pins) && d.pins.length) { selectedPins = new Set(d.pins.map(Number)); updatePinDeckUI(); }
         if (d.result) { resultTag = d.result; try { updateQuickResultUI(); } catch (_e) {} }
@@ -3449,7 +3462,69 @@ function sessionSummary(shots) {
       sessionShots = sessionShots.filter(x => !(x && x.id === editingId));
       closeEditShot(); afterShotEdit(); toast('Shot deleted.');
     });
-    el.logList.addEventListener('click', (e) => { const it = e.target.closest('[data-shot]'); if (it) openEditShot(it.getAttribute('data-shot')); });
+    el.logList.addEventListener('click', (e) => { const it = e.target.closest('[data-shot]'); if (it) editInEntry(it.getAttribute('data-shot')); });
+
+    // ✏️ Edit a frame on the entry screen itself: same screen, amber border, Save changes / Cancel / Delete.
+    let editShot = null, editStash = null;
+    function prevOfShot(E) { const real = sessionShots.filter(x => x && x.type !== 'gameStart'); const i = real.indexOf(E); return i >= 0 ? (real[i + 1] || null) : null; }
+    function clearEntry() { resetSection3AfterLog(); try { updateFaultVis(); } catch (_e) {} keyPinRead = ''; keyPinAsked = false; }
+    function setEditUI(on) {
+      const sp = BT.$('#shotPanel'), lp = BT.$('#lineSum') && BT.$('#lineSum').closest('.panel'), bar = BT.$('#editBar'), lg = BT.$('#log');
+      [sp, lp].forEach(x => x && x.classList.toggle('gd-editing', on)); { const fl = BT.$('#frameLine'); if (fl) fl.style.display = on ? 'none' : ''; const gf = BT.$('#gameFlow'); if (gf) gf.classList.toggle('gd-hide-edit', on); }
+      if (bar) bar.hidden = !on; if (lg) lg.textContent = on ? '💾 Save changes' : 'Log this shot';
+      const nx = BT.$('#nextGame'); if (nx) nx.disabled = on;
+    }
+    function editInEntry(id) {
+      const E = sessionShots.find(x => x && x.id === id); if (!E || E.type === 'gameStart') return;
+      if (editShot) cancelEdit(true);
+      editStash = { d: draftNow(), feet: el.feet.value, arrows: el.arrows.value, bp: el.bp.value, tdist: el.tdist ? el.tdist.value : '', ball: el.ball.value };
+      editShot = E; clearEntry();
+      const pick = (id2, vals) => { const c = document.getElementById(id2); if (!c) return; (vals || []).forEach(v => { const b = BT.$all('button[data-pill]', c).find(x => x.getAttribute('data-pill') === v); if (b && !b.classList.contains('active')) b.click(); }); };
+      const ql = { 5: 'Good execution', 3: 'OK execution', 1: 'Poor execution' }[Number(E.executionQuality)];
+      const auto = new Set(['feet', 'ball']);
+      applyDraft({ pills: { readsMiss: E.miss && E.miss !== 'didntTrack' ? [E.miss] : [], readsPocket: E.pocket && E.pocket !== 'Unknown' ? [E.pocket] : [], readsExit: E.exit && E.exit !== "Didn't notice" ? [E.exit] : [], readsQuality: E.execTapped !== false && ql && (E.execTapped || ql !== 'OK execution') ? [ql] : [], readsBallObs: (E.obs || []).filter(o => !(E.noteTags || []).includes(o)), readsSpeed: E.speedTrend && E.speedTrend !== 'unknown' ? [E.speedTrend] : [] },
+        pins: E.leavePins || [], result: E.leaveTag || '', swing: E.swing || '', changed: (E.changed || []).filter(k => !auto.has(k)), why: E.why || '', fault: E.fault || '', notes: E.notes || '' });
+      keyPinRead = E.keyPin || ''; keyPinAsked = true;
+      { const li = BT.$('#laneInfo'); if (li) li.checked = E.laneInfo === true; }
+      el.feet.value = E.feet ?? ''; el.arrows.value = E.arrows ?? ''; el.bp.value = E.bp ?? '';
+      if (el.tdist && E.targetFt) el.tdist.value = String(E.targetFt);
+      if (E.ball) { if (![...el.ball.options].some(o => o.value === E.ball)) { const o = document.createElement('option'); o.value = o.textContent = E.ball; o.dataset.editAdded = '1'; el.ball.appendChild(o); } el.ball.value = E.ball; }
+      const lf = isLeftyBowler(), has2 = BT.standingPins(E).length > 0;
+      BT.$('#editBarT').innerHTML = `✏️ <b>Editing Game ${E.gameNo || 1}, frame ${E.frame || '?'}${E.isFill ? ' (fill)' : ''}</b><div class="small">Same screen as a new shot. Change anything, then Save changes.</div>`;
+      const w2 = BT.$('#editSecWrap'); w2.hidden = !has2 || (E.isFill && E.second == null);
+      BT.$('#editSec').value = E.second && Array.isArray(E.second.left) ? E.second.left.join('-') : ''; BT.$('#editSec').dataset.had = E.second ? '1' : '';
+      BT.$('#editSec').placeholder = `Pins still standing after the 2nd ball (blank = spare)`;
+      setEditUI(true); try { updateDeckLabel(); } catch (_e) {} try { paintFolds(); paintChanged(); paintWhy(); updateLineMath(); } catch (_e) {}
+      setTimeout(() => { const sp = BT.$('#shotPanel'); if (sp) sp.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    }
+    function endEdit() {
+      editShot = null; clearEntry();
+      const S = editStash; editStash = null;
+      if (S) { el.feet.value = S.feet; el.arrows.value = S.arrows; el.bp.value = S.bp; if (el.tdist && S.tdist) el.tdist.value = S.tdist; [...el.ball.options].filter(o => o.dataset.editAdded).forEach(o => o.remove()); el.ball.value = S.ball; applyDraft(S.d); keyPinRead = S.d.keyPin || ''; keyPinAsked = !!S.d.keyAsked; }
+      setEditUI(false); try { updateDeckLabel(); paintFolds(); updateLineMath(); } catch (_e) {}
+    }
+    function cancelEdit(silent) { endEdit(); if (!silent) toast('Edit canceled. Nothing changed.'); }
+    function applyEdit(shot) {
+      const E = editShot;
+      const keep = { id: E.id, at: E.at, house: E.house, lanes: E.lanes, pattern: E.pattern, setName: E.setName, lane: E.lane || shot.lane, mode: E.mode, layOff: E.layOff, frame: E.frame, gameNo: E.gameNo, isFill: E.isFill };
+      if (shot.ball === E.ball && E.surf) keep.surf = E.surf;
+      const lr = E.laneRead || shot.laneRead;
+      Object.keys(shot).forEach(k => { E[k] = shot[k]; }); Object.assign(E, keep); if (lr) E.laneRead = lr;
+      // 2nd ball: a strike has none; otherwise pins still standing (blank = spare).
+      { const isX = !BT.standingPins(E).length; const sv = BT.$('#editSec').value.trim();
+        if (isX) delete E.second;
+        else if (!BT.$('#editSecWrap').hidden && (sv || BT.$('#editSec').dataset.had || !E.noSecond)) {
+          const lv = BT.standingPins(E), left = [...new Set(sv.split(/[^0-9]+/).map(Number).filter(p => lv.includes(p)))].sort((a, z) => a - z), k0 = E.second || {};
+          E.second = Object.assign({}, k0, { left, spare: left.length === 0, at: k0.at || Date.now() }); if (!left.length) delete E.second.miss; delete E.noSecond;
+          if (Number(E.frame) === 10 && !E.isFill) E.tenthSpare = E.second.spare;
+        } }
+      { const real = sessionShots.filter(x => x && x.type !== 'gameStart'), i = real.indexOf(E), nx = i > 0 ? real[i - 1] : null; // keep the next shot's "changed: ball" honest
+        if (nx && Array.isArray(nx.changed)) { const hs = nx.changed.includes('ball'); if (hs && nx.ball === E.ball) nx.changed = nx.changed.filter(k => k !== 'ball'); else if (!hs && nx.ball && nx.ball !== E.ball) nx.changed = [...nx.changed, 'ball']; } }
+      E.editedAt = Date.now();
+      endEdit(); afterShotEdit(); toast('Frame updated. Coach re-read the lane.');
+    }
+    BT.$('#editCancel').addEventListener('click', () => cancelEdit());
+    BT.$('#editDelete').addEventListener('click', () => { if (!editShot || !confirm('Delete this shot?')) return; const id = editShot.id; sessionShots = sessionShots.filter(x => !(x && x.id === id)); endEdit(); afterShotEdit(); toast('Shot deleted.'); });
 
     init();
   </script>

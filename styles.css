@@ -1014,3 +1014,7 @@ body.gd-seasoned .gd-help{display:none}
 #exitWrap.gd-ask{border:1px solid var(--accent,#5fd3b3);border-radius:12px;padding:2px 8px 8px;margin-top:8px;box-shadow:0 0 0 3px rgba(95,211,179,.12)}
 .gd-chg button.auto{border-style:dashed}
 #whyRow.gd-ask{border:1px solid var(--accent,#5fd3b3);border-radius:12px;padding:6px 8px 8px;box-shadow:0 0 0 3px rgba(95,211,179,.12)}
+.panel.gd-editing{border:2px solid #f5b942 !important;box-shadow:0 0 0 3px rgba(245,185,66,.18)}
+.gd-editbar{background:rgba(245,185,66,.12);border:1px solid #f5b942;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+#shotPanel.gd-editing .gd-log{background:#f5b942;color:#1a1a1a}
+.gd-hide-edit{display:none !important}
