@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v186-beta123
+- 📡 Strike window: hook / roll are now described as less precise than tilt, rotation, revs and speed, best compared on the same ball with one change at a time (a same-ball Witsee surface test showed skid moving 4–6 ft).
+
 ## Changes in v185-beta122
 - 📍 Season review, Your line by month: feet / target on good first balls (Game Day), pocket % and strike % by month.
 - 📡 Season review, Your strike window: tilt, rotation, revs and speed on your strikes vs the rest across all Witsee nights (middle half of your strikes, averages, real differences marked), plus hook / roll marked as Witsee estimates. Builds itself as you import sensor files (needs 8+ strikes with sensor data).
