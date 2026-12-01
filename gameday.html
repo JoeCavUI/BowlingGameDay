@@ -759,7 +759,17 @@ function selectedPills(container) {
     // One "Change something" panel: line, ball, LASER and Why together. Folds back after each shot.
     const setFold = (open) => { const f = folds(); f.line = !open; f.ball = true; try { localStorage.setItem(FOLD_KEY, JSON.stringify(f)); } catch (_e) {} paintFolds(); try { paintWhy(); } catch (_e) {} };
     const toggleFold = () => setFold(folds().line);
-    setTimeout(() => { const ls = BT.$('#lineSum'), dn = BT.$('#chgDone'); if (ls) ls.addEventListener('click', toggleFold); if (dn) dn.addEventListener('click', () => { setFold(false); try { ls.scrollIntoView({ block: 'nearest' }); } catch (_e) {} });
+    // A change with no reason: ask once (Done or Log again skips), so the night review knows why you moved.
+    let whyAsked = false;
+    function needWhy() { try { if (whySel || !sessionShots.length) return false; return changedSel.size > 0 || autoChanged().size > 0; } catch (_e) { return false; } }
+    function askWhy(fromLog) {
+      if (whyAsked || !needWhy()) return false;
+      whyAsked = true; setFold(true);
+      const row = document.getElementById('whyRow'); if (row) { row.classList.add('gd-ask'); setTimeout(() => row.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }
+      try { toast(`Why did you change? Pick a reason, or tap ${fromLog ? 'Log' : 'Done'} again to skip.`); } catch (_e) {}
+      return true;
+    }
+    setTimeout(() => { const ls = BT.$('#lineSum'), dn = BT.$('#chgDone'); if (ls) ls.addEventListener('click', toggleFold); if (dn) dn.addEventListener('click', () => { if (askWhy()) return; setFold(false); try { ls.scrollIntoView({ block: 'nearest' }); } catch (_e) {} });
       ['feet', 'arrows', 'bp', 'tdist', 'ball'].forEach(k => { if (el[k]) { el[k].addEventListener('input', paintFolds); el[k].addEventListener('change', paintFolds); } });
       document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-step]')) setTimeout(paintFolds, 0); });
       setFold(false); setTimeout(paintFolds, 600); }, 0);
@@ -768,7 +778,7 @@ function selectedPills(container) {
       try { const li = BT.$('#laneInfo'); if (li) li.checked = false; } catch (_e) {}
       try { paintLaneRead(); } catch (_e) {}
       try { changedSel.clear(); paintChanged(); whySel = ''; setTimeout(paintWhy, 0); } catch (_e) {}
-      try { setTimeout(() => setFold(false), 0); } catch (_e) {}
+      try { whyAsked = false; const wr = document.getElementById('whyRow'); if (wr) wr.classList.remove('gd-ask'); setTimeout(() => setFold(false), 0); } catch (_e) {}
       try { setTimeout(() => { const w = BT.$('#exitWrap'); if (w) { w.style.display = ''; w.classList.remove('gd-ask'); } }, 0); } catch (_e) {}
       try { faultMore = false; renderFaultPills(''); } catch (_e) {}
 	      [el.readsQuality, el.readsMiss, el.readsBallObs, el.readsPocket, el.readsExit, el.readsSpeed, el.readsFault].forEach(c => {
@@ -2132,7 +2142,7 @@ function saveCurrentSessionDraft() {
       const b = e.target.closest('[data-why]'); if (!b) return;
       const w = b.dataset.why;
       if (whyEdit && /^c:/.test(w)) { BT.lsSet(WHY_MINE_KEY, whyMine().filter(t => t !== w.slice(2))); if (whySel === w) whySel = ''; paintWhyMine(); paintWhy(); return; }
-      whySel = whySel === w ? '' : w; paintWhy();
+      whySel = whySel === w ? '' : w; paintWhy(); { const wr = document.getElementById('whyRow'); if (wr && whySel) wr.classList.remove('gd-ask'); }
     });
     document.getElementById('whyAdd').addEventListener('click', () => { const nw = document.getElementById('whyNew'); nw.style.display = nw.style.display === 'flex' ? 'none' : 'flex'; if (nw.style.display === 'flex') document.getElementById('whyNewText').focus(); });
     document.getElementById('whyEditBtn').addEventListener('click', () => { whyEdit = !whyEdit; paintWhyMine(); paintWhy(); });
@@ -2682,16 +2692,16 @@ function sessionSummary(shots) {
         const rep5 = rep ? `\n\nREPEATABILITY ${rep.score}%\n` + rep.parts.map(p => `   · ${p.label} ${p.score}%: ${p.text}`).join('\n') : '';
         const el5 = rep5 + (elements ? '\n\n5 SCORING ELEMENTS\n' + elements.elements.map(e => `${e.icon} ${e.key}${e.score != null ? ' ' + e.score + '%' : ''}: ${e.text}` + (e.subs || []).map(x => `\n   · ${x.label}${x.score != null ? ' ' + x.score + '%' : ''}: ${x.text}`).join('')).join('\n') + (elements.drill ? `\n\nWork on ${elements.weakest}: ${elements.drill}` : '') : '');
         const mv = moves ? `\n\n${moves.text}${moves.tip ? '\n' + moves.tip : ''}` : '';
-        alert(`Saved to Scores.\n\n👁️ Eyeball score: ${eyeball.score} (${eyeball.label})\n${bits.join(' • ')}${el5}${mv}\n\nBest ball is your eyeball.`);
+        alert(`Saved to Scores. Next: wrap up tonight (rate your balls, what you learned).\n\n👁️ Eyeball score: ${eyeball.score} (${eyeball.label})\n${bits.join(' • ')}${el5}${mv}\n\nBest ball is your eyeball.`);
       } else {
-        alert('Saved to Scores.');
+        alert('Saved to Scores. Next: wrap up tonight (rate your balls, what you learned).');
       }
       // 🧹 Fresh start for the next night: house, league, lanes, pattern, bag, who's on the pair, line and any half-entered shot go back to blank.
       // (Your preferences stay: keep-score mode, lane alternation, spare-ball rule, folds, house reads.)
       try { [SESSION_KEY, TONIGHT_KEY, LINEUP_KEY, LAST_LINE_KEY, START_LANE_KEY, 'bt_gameday_shot_draft_v1', SPARE_KEY, SENSOR_KEY, 'bt_gameday_preferred_set_v1'].forEach(k => localStorage.removeItem(k)); window.__gdFresh = true; sessionShots = []; frameAdj = {}; } catch (_e) {}
       // ☁️ Signed in to cloud backup: copy tonight to the cloud in the background (works only with a connection).
       try { if (window.BTCloud && BTCloud.status().signedIn) BTCloud.autoBackup().then(r => { if (r && r.ok) toast('☁️ Backed up to the cloud.'); else if (r && r.error) toast('☁️ Cloud backup didn\'t go through: ' + r.error + ' It will try again after your next night, or back up from Home → Your data.'); }); } catch (_e) {}
-      setTimeout(() => { try { location.replace('gameday.html'); } catch (_e) { location.reload(); } }, 900);
+      setTimeout(() => { try { location.replace('scores.html?wrap=' + encodeURIComponent(payload.id) + '#nights'); } catch (_e) { location.reload(); } }, 900);
     }
 
     function resetSession() {
@@ -3203,6 +3213,7 @@ function sessionSummary(shots) {
       if (gameState().phase === 'second') { toast('Record your 2nd ball first (or tap Skip).'); const gf = BT.$('#gameFlow'); if (gf) gf.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       if (gameState().phase === 'done') { startNextGame(); }
       const sf = BT.$('#setupFold'); if (sf && sessionShots.length === 0) sf.open = false;
+      if (askWhy(true)) return;
       const before = sessionShots.length;
       logShot();
       if (sessionShots.length > before) afterGameFlow(false);
@@ -3286,9 +3297,11 @@ function sessionSummary(shots) {
       const f = BT.$('#hbFold'); if (!f || !window.BTEyes || !BTEyes.houseBook) return;
       let hb = null; try { hb = BTEyes.houseBook(el.house.value, BT.formatLanes ? BT.formatLanes(el.lanes.value) : el.lanes.value, BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], isLeftyBowler()); } catch (_e) {}
       let hp = ''; try { hp = window.BTHouseProfile && el.house.value ? BTHouseProfile.html(BTHouseProfile.forHouse(el.house.value), { title: false, house: el.house.value }) : ''; } catch (_e) {}
-      if (!hb && !hp) { f.style.display = 'none'; return; }
-      f.style.display = ''; BT.$('#hbSum').textContent = hb ? `${hb.nights.length} night${hb.nights.length === 1 ? '' : 's'} ${hb.pair ? 'on this pair' : 'here'}` : 'house profile';
-      BT.$('#hbBody').innerHTML = (hp ? `<div style="margin-bottom:8px">${hp}</div>` : '') + (hb ? BTEyes.houseBookHtml(hb, isLeftyBowler(), { surface: false }).replace(/^<div class="hb"><div class="hb-h">[^<]*<\/div>/, '<div class="hb">') : '');
+      let lr = ''; try { const esc3 = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); const L = (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).filter(x => x && x.house && x.house === el.house.value && String(x.learned || '').trim()).sort((a, z) => (z.savedAt || 0) - (a.savedAt || 0)).slice(0, 3);
+        if (L.length) lr = `<div style="margin-bottom:8px"><b>📓 What you learned here</b>${L.map(x => `<div class="small" style="margin-top:4px;opacity:1">${new Date(x.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${x.lanes ? ' · ' + esc3(x.lanes) : ''}: ${esc3(x.learned)}</div>`).join('')}</div>`; } catch (_e) {}
+      if (!hb && !hp && !lr) { f.style.display = 'none'; return; }
+      f.style.display = ''; BT.$('#hbSum').textContent = hb ? `${hb.nights.length} night${hb.nights.length === 1 ? '' : 's'} ${hb.pair ? 'on this pair' : 'here'}` : hp ? 'house profile' : 'your notes';
+      BT.$('#hbBody').innerHTML = lr + (hp ? `<div style="margin-bottom:8px">${hp}</div>` : '') + (hb ? BTEyes.houseBookHtml(hb, isLeftyBowler(), { surface: false }).replace(/^<div class="hb"><div class="hb-h">[^<]*<\/div>/, '<div class="hb">') : '');
     }
     function updateSetupSummary() {
       const box = BT.$('#setupSummary'), fold = BT.$('#setupFold');

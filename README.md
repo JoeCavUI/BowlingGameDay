@@ -60,6 +60,8 @@ Then open http://localhost:3000
 
 ## Changes in v189-beta126 (held)
 - Game Day: one "🔄 Change something" panel. The summary shows your line and ball; tap it to open slide / target / breakpoint, ball, LASER and Why together. Done folds it; it also folds back after each shot.
+- Made a change but picked no reason? Done or Log asks once (the Why row lights up); tap again to skip. So the night review knows why you moved.
+- Save session now opens tonight's review with a 🧾 Wrap up banner: ① rate each ball (Great / Good / OK / Poor) and why you threw it (Opening ball, Lanes changed, Carry, Missing the pocket, Testing it); ② 📓 What I learned tonight. Your notes show in the House book at that house and in Season review (What you've learned).
 - The Why row no longer pops up on its own. The app still ticks Aim and Equipment for you when your slide, target or ball changes (dashed outline).
 
 ## Changes in v188-beta125

@@ -2023,6 +2023,8 @@
 
   // ---------- 📝 End-of-night ball notes: what each ball did, in your words, checked against the night's logs ----------
   const BALL_NOTE = {
+    grade: { label: 'Rating', opts: { great: 'Great', good: 'Good', ok: 'OK', poor: 'Poor' } },
+    why: { label: 'Why I threw it', opts: { open: 'Opening ball', lanes: 'Lanes changed', carry: 'Carry', pocket: 'Missing the pocket', test: 'Testing it' } },
     read: { label: 'Where it read', opts: { fronts: 'Fronts', mid: 'Midlane', back: 'Backend', long: 'Went long' } },
     finish: { label: 'How it finished', opts: { strong: 'Strong', smooth: 'Smooth', flat: 'Rolled flat', burn: 'Slow burn', sharp: 'Too sharp' } },
     room: { label: 'Miss room', opts: { lots: 'Lots', some: 'Some', little: 'Little' } },
@@ -2031,6 +2033,8 @@
     if (!n) return '';
     const p = ['read', 'finish', 'room'].map(k => n[k] && BALL_NOTE[k].opts[n[k]] ? (k === 'read' ? `read ${BALL_NOTE[k].opts[n[k]].toLowerCase()}` : k === 'room' ? `${BALL_NOTE[k].opts[n[k]].toLowerCase()} miss room` : BALL_NOTE[k].opts[n[k]].toLowerCase()) : '').filter(Boolean);
     if (n.read === 'long') p[0] = 'went long';
+    if (n.grade && BALL_NOTE.grade.opts[n.grade]) p.unshift(`rated ${BALL_NOTE.grade.opts[n.grade].toLowerCase()}`);
+    if (n.why && BALL_NOTE.why.opts[n.why]) p.push(`thrown for: ${BALL_NOTE.why.opts[n.why].toLowerCase()}`);
     return p.join(', ') + (n.text ? `${p.length ? '. ' : ''}"${n.text}"` : '');
   }
   // How much the night's shots with that ball back up the note.
