@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v183-beta120 (held)
+- 🖐️ Witsee late-night sign compares your first and last game with 3+ sensor throws (a stray spare with the sensor ball in game 3 no longer hides it).
+
 ## Changes in v182-beta119
 - 📡 Sensor matching keeps shots and throws in order and allows 0–6 minutes between a throw and its log (catching up on a frame, logging the spare with the first ball), preferring your usual delay. Re-import a night's CSV to re-match.
 - 🖐️ Late-night signs read the Witsee too: axis rotation up, backswing lower, loft / speed / revs down from your first sensor game to your last.

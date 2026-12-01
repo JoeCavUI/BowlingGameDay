@@ -2195,7 +2195,7 @@
       if (b >= a + 15) out.push({ k: 'poor', t: `📉 Poor shots went from ${a}% in game ${g1} to ${b}% in game ${gL}: that's fatigue more than the lanes, so don't chase it with moves.` }); }
     // 📡 Sensor (Witsee): your first game with sensor shots vs your last one. Measured, not felt.
     const sx = (A) => A.map(x => x.sensor).concat(A.map(x => x.second && x.second.sensor)).filter(Boolean);
-    const sg = [...new Set(R.filter(x => x.sensor || (x.second && x.second.sensor)).map(x => Number(x.gameNo) || 1))].sort((p, q) => p - q);
+    const sg = [...new Set(R.filter(x => x.sensor || (x.second && x.second.sensor)).map(x => Number(x.gameNo) || 1))].sort((p, q) => p - q).filter(g => sx(R.filter(x => (Number(x.gameNo) || 1) === g)).length >= 3); // games with 3+ sensor throws
     if (sg.length >= 2) { const a1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[0])), z1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[sg.length - 1]));
       const av = (A, f) => { const v = A.map(o => Number(o[f])).filter(Number.isFinite); return v.length >= 3 ? v.reduce((t, x) => t + x, 0) / v.length : null; }, d = (f) => { const p = av(a1, f), q = av(z1, f); return p != null && q != null ? q - p : null; };
       const bits = [], rot = d('rot'), sw = d('swing'), lo = d('loft'), sp = d('speed'), rp = d('rpm');
