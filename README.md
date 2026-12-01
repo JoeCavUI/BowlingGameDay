@@ -58,7 +58,8 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v187-beta124 (held)
+## Changes in v187-beta124
+- 🎯 Night review: Eye accuracy next to the eyeball score on Witsee nights (speed feel vs measured speed, off the deck vs the sensor's roll): "Eye accuracy 7 of 9 (speed 3/4, off the deck 4/5)". The eyeball score itself is unchanged.
 - 📡 Sensor review, Shape at the pins: each matched first ball labelled rolled out (slow burn: skid 38 ft or less, or roll 10 ft+, with a weak / light result) or snap (skid 43+, hook 10 or less, roll 5 or less), counted by ball, with the fix for each.
 - 👁️ Your feel vs the sensor: off the deck (rolled out vs still turning) checked against the sensor's roll: "your eye agreed on 7 of 9".
 - 🕯️ Ball note "slow burn" + Witsee: says whether the sensor agrees (rolled out) or saw snaps instead (over/under or a short window, not a burn).

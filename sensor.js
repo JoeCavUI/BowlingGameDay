@@ -237,6 +237,18 @@
     if (s === 'rolled') return weak || /light/i.test(pk) ? 'rolled' : '';
     return 'snap';
   }
+  // 🎯 Eye accuracy: were your reads right? Speed feel vs measured speed, off-the-deck vs the sensor's roll (first balls with sensor data).
+  function eyeAccuracy(session) {
+    const pairs = []; ((session && session.shots) || []).forEach(sh => { if (sh && sh.sensor && sh.type !== 'gameStart') pairs.push({ sh, x: sh.sensor }); });
+    if (pairs.length < 5) return null;
+    const lefty = (() => { try { return /^l/i.test(String((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).hand || '')); } catch (_e) { return false; } })();
+    const sp = median(vals(pairs.map(p => p.x), 'speed')), rl = median(vals(pairs.map(p => p.x), 'roll')), parts = []; let ok = 0, n = 0;
+    const sC = pairs.filter(p => ['slower', 'same', 'faster'].includes(p.sh.speedTrend) && p.x.speed != null);
+    if (sp != null && sC.length) { let k = 0; sC.forEach(p => { const d = p.x.speed - sp, real = d >= 0.3 ? 'faster' : d <= -0.3 ? 'slower' : 'same'; if (real === p.sh.speedTrend) k++; }); parts.push(`speed ${k}/${sC.length}`); ok += k; n += sC.length; }
+    const eC = pairs.filter(p => /^Exit (left|right)$/.test(String(p.sh.exit || '')) && p.x.roll != null);
+    if (rl != null && eC.length) { let k = 0; eC.forEach(p => { const out = p.sh.exit === (lefty ? 'Exit left' : 'Exit right'); if (out ? p.x.roll >= rl : p.x.roll < rl) k++; }); parts.push(`off the deck ${k}/${eC.length}`); ok += k; n += eC.length; }
+    return n >= 3 ? { ok, n, parts } : null;
+  }
   function feelChecks(pairs, T) {
     const out = [];
     const sp = median(vals(T, 'speed')), sk = median(vals(T, 'skid'));
@@ -350,5 +362,5 @@
     document.body.appendChild(inp); inp.click();
   }
 
-  window.BTSensor = { ALL, shapeOf, shapeWithPins, esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
+  window.BTSensor = { ALL, eyeAccuracy, shapeOf, shapeWithPins, esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
 })();

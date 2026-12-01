@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=186" />
+  <link rel="stylesheet" href="styles.css?v=187" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=186"></script>
-  <script src="coach.js?v=186"></script>
-  <script src="eyes.js?v=186"></script>
-  <script src="pinpal.js?v=186"></script>
-  <script src="history.js?v=186"></script>
-  <script src="profile.js?v=186"></script>
-  <script src="stats.js?v=186"></script>
-  <script src="replay.js?v=186"></script>
-  <script src="trends.js?v=186"></script>
-  <script src="season.js?v=186"></script>
-  <script src="sensor.js?v=186"></script>
+  <script src="app.js?v=187"></script>
+  <script src="coach.js?v=187"></script>
+  <script src="eyes.js?v=187"></script>
+  <script src="pinpal.js?v=187"></script>
+  <script src="history.js?v=187"></script>
+  <script src="profile.js?v=187"></script>
+  <script src="stats.js?v=187"></script>
+  <script src="replay.js?v=187"></script>
+  <script src="trends.js?v=187"></script>
+  <script src="season.js?v=187"></script>
+  <script src="sensor.js?v=187"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -937,7 +937,7 @@
           <div class="nr-tally"><b>${R.tally.total}</b> balls thrown${R.tally.noSecondData ? ' logged' : ''} · <b>${R.all.strikes}</b> strike${R.all.strikes === 1 ? '' : 's'} on ${R.all.n} strike shots${R.tally.fills ? ` (incl. ${R.tally.fills} fill ball${R.tally.fills === 1 ? '' : 's'})` : ''}${R.tally.second ? ` · spares ${R.tally.spares} of ${R.tally.second}` : ''}</div>
           ${R.goalPrev ? `<div class="goal-banner ${R.goalPrev.r.ok ? 'ok' : 'miss'}">${R.goalPrev.r.ok ? '✅' : '❌'} <b>Last time's goal:</b> ${esc(String(R.goalPrev.g.text || '').replace(/\s*\(you saw [^)]*\)/, ''))} <span class="small">(${esc(R.goalPrev.r.why)})</span></div>` : ''}
           ${R.goalNext ? `<div class="goal-banner">🎯 <b>Goal for next time:</b> ${esc(R.goalNext.text)}</div>` : ''}
-          ${R.eye ? `<div class="nr-eye"><b>👁️ Eyeball ${R.eye.score}</b> (${esc(R.eye.label)}) · <span class="dim">how often you logged it:</span> mark ${R.eye.parts.mark ?? '—'}% · pocket ${R.eye.parts.pocket ?? '—'}% · <b>off the deck ${R.eye.parts.exit ?? '—'}%</b>${R.eye.exitNotSeen ? ` <span class="dim">(${R.eye.exitNotSeen} honest "didn't see": partial credit, not used in reads)</span>` : ''}${R.eye.parts.routine != null ? ` · full routine ${R.eye.parts.routine}%` : ''}${R.eye.tip ? `<div class="small" style="opacity:1">${esc(R.eye.tip)}</div>` : ''}</div>` : ''}
+          ${R.eye ? `<div class="nr-eye"><b>👁️ Eyeball ${R.eye.score}</b> (${esc(R.eye.label)})${(() => { try { const A = window.BTSensor && BTSensor.eyeAccuracy(s); return A ? ` · <b>🎯 Eye accuracy ${A.ok} of ${A.n}</b> <span class="dim">(${A.parts.join(', ')}; vs Witsee)</span>` : ''; } catch (_e) { return ''; } })()} · <span class="dim">how often you logged it:</span> mark ${R.eye.parts.mark ?? '—'}% · pocket ${R.eye.parts.pocket ?? '—'}% · <b>off the deck ${R.eye.parts.exit ?? '—'}%</b>${R.eye.exitNotSeen ? ` <span class="dim">(${R.eye.exitNotSeen} honest "didn't see": partial credit, not used in reads)</span>` : ''}${R.eye.parts.routine != null ? ` · full routine ${R.eye.parts.routine}%` : ''}${R.eye.tip ? `<div class="small" style="opacity:1">${esc(R.eye.tip)}</div>` : ''}</div>` : ''}
           ${(() => { let t = null; try { t = window.BTEyes && BTEyes.trafficOf ? BTEyes.trafficOf(s) : null; } catch (_e) {} const opt = (v) => [0, 1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === (v || 0) ? ' selected' : ''}>${n}</option>`).join('');
             return `<div class="nr-pair no-print">🛢️ On the pair: plastic <select id="nrPl" class="input nr-pairsel">${opt(t && t.plastic)}</select> urethane <select id="nrUr" class="input nr-pairsel">${opt(t && t.ure)}</select> <span class="small dim" id="nrPairNote">${!t ? 'not set' : t.est ? 'from your league roster: fix it if it\'s wrong' : 'saved'}</span></div>`; })()}
           <div class="small dim" style="margin-top:6px">${statLine(R.all)} · good or OK shots ${R.okPct}%<span class="no-print"> · double tap for the shot log</span></div>
