@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v188-beta125
+- 5 Scoring Elements, Speed: on Witsee nights, Total grades measured speed (shots within ±0.3 mph of your normal) and shows your feel alongside it.
+- Versatility checks each planned Faster/Slower against Witsee (did the speed really change ±0.3 mph?) and grades changed-and-found-the-pocket. Taps still grade nights without the sensor.
+
 ## Changes in v187-beta124
 - 🎯 Night review: Eye accuracy next to the eyeball score on Witsee nights (speed feel vs measured speed, off the deck vs the sensor's roll): "Eye accuracy 7 of 9 (speed 3/4, off the deck 4/5)". The eyeball score itself is unchanged.
 - 📡 Sensor review, Shape at the pins: each matched first ball labelled rolled out (slow burn: skid 38 ft or less, or roll 10 ft+, with a weak / light result) or snap (skid 43+, hook 10 or less, roll 5 or less), counted by ball, with the fix for each.

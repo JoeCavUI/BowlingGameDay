@@ -803,15 +803,32 @@
     const unplanned = sp.filter(c => !(chg(c, 'speed') && c.speed !== 'same'));
     const same = unplanned.filter(c => c.speed === 'same').length;
     const spCaused = C.filter(c => c.speedCaused && !chg(c, 'speed')).length;
-    const sScore = pct(same, unplanned.length);
+    // Witsee: measured speed beats the tap when there's enough of it
+    const mph = (c) => { const v = c.shot && c.shot.sensor ? Number(c.shot.sensor.speed) : NaN; return Number.isFinite(v) && v > 5 ? v : null; };
+    const isPlan = (c) => chg(c, 'speed') && (c.speed === 'faster' || c.speed === 'slower');
+    const wNorm = C.filter(c => mph(c) != null && !isPlan(c)).map(mph).sort((a, b) => a - b);
+    const wMed = wNorm.length >= 5 ? (wNorm.length % 2 ? wNorm[(wNorm.length - 1) / 2] : (wNorm[wNorm.length / 2 - 1] + wNorm[wNorm.length / 2]) / 2) : null;
+    const wIn = wMed != null ? wNorm.filter(v => Math.abs(v - wMed) <= 0.3 + 1e-9).length : 0;
+    const tapScore = pct(same, unplanned.length);
+    const sScore = wMed != null ? pct(wIn, wNorm.length) : tapScore;
+    const tapLine = unplanned.length ? ` Your feel: normal speed on ${of(same, unplanned.length)} shots.` : '';
     const sSubs = [
-      sub('Total', sScore, (prof.mph ? `${prof.mph} mph (${prof.label}). ` : '') + (unplanned.length ? `Repeated your normal speed on ${of(same, unplanned.length)} shots${spCaused ? `; ${spCaused} miss${spCaused > 1 ? 'es were' : ' was'} from speed, not the lane` : ''}.` : 'Tap Speed vs normal to grade speed control.')),
+      wMed != null
+        ? sub('Total', sScore, `Witsee: normal speed ${wMed.toFixed(1)} mph; ${of(wIn, wNorm.length)} shots within ±0.3 mph (${wNorm[0].toFixed(1)}–${wNorm[wNorm.length - 1].toFixed(1)}).${tapLine}${spCaused ? ` ${spCaused} miss${spCaused > 1 ? 'es were' : ' was'} from speed, not the lane.` : ''}`)
+        : sub('Total', sScore, (prof.mph ? `${prof.mph} mph (${prof.label}). ` : '') + (unplanned.length ? `Repeated your normal speed on ${of(same, unplanned.length)} shots${spCaused ? `; ${spCaused} miss${spCaused > 1 ? 'es were' : ' was'} from speed, not the lane` : ''}.` : 'Tap Speed vs normal to grade speed control.')),
     ];
     if (planned.length) {
       const worked = planned.filter(c => c.strike || c.pocketHit).length;
-      sSubs.push(sub('Versatility', pct(worked, planned.length), `You changed speed on purpose ${planned.length}× (${planned.filter(c => c.speed === 'faster').length} faster, ${planned.filter(c => c.speed === 'slower').length} slower); ${of(worked, planned.length)} found the pocket.`));
+      const nF = planned.filter(c => c.speed === 'faster').length, nS = planned.filter(c => c.speed === 'slower').length;
+      const chk = wMed != null ? planned.filter(c => mph(c) != null && (c.speed === 'faster' || c.speed === 'slower')) : [];
+      if (chk.length) {
+        const real = chk.filter(c => c.speed === 'faster' ? mph(c) >= wMed + 0.3 - 1e-9 : mph(c) <= wMed - 0.3 + 1e-9);
+        const both = real.filter(c => c.strike || c.pocketHit).length;
+        const dir = (k) => { const A = chk.filter(c => c.speed === k); if (!A.length) return ''; const r = A.filter(c => real.includes(c)).length, d = A.reduce((a, c) => a + (mph(c) - wMed), 0) / A.length; return `${k} ${A.length}×: really ${k} on ${r} (avg ${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} mph)`; };
+        sSubs.push(sub('Versatility', pct(both, chk.length), `Witsee check vs your ${wMed.toFixed(1)} mph: ${[dir('faster'), dir('slower')].filter(Boolean).join('; ')}. Changed and found the pocket: ${of(both, chk.length)}.${chk.length < planned.length ? ` (${planned.length - chk.length} planned change${planned.length - chk.length > 1 ? 's' : ''} had no Witsee reading.)` : ''}`));
+      } else sSubs.push(sub('Versatility', pct(worked, planned.length), `You changed speed on purpose ${planned.length}× (${nF} faster, ${nS} slower); ${of(worked, planned.length)} found the pocket.`));
     } else sSubs.push(sub('Versatility', null, 'To grade a planned speed change: tap Speed in the LASER row, then Faster or Slower.'));
-    { const few = unplanned.length < 5 && !planned.length; out.push({ key: 'Speed', icon: '⚡', score: few ? null : sScore, subs: few ? [] : sSubs, quiet: few, text: few ? (unplanned.length ? `Speed logged on ${unplanned.length} shot${unplanned.length === 1 ? '' : 's'}: needs 5 to grade.` : 'Not graded: no speed reads logged.') : `Your normal speed on ${of(same, unplanned.length)} shots.` }); }
+    { const few = unplanned.length < 5 && !planned.length && wMed == null; out.push({ key: 'Speed', icon: '⚡', score: few ? null : sScore, subs: few ? [] : sSubs, quiet: few, text: few ? (unplanned.length ? `Speed logged on ${unplanned.length} shot${unplanned.length === 1 ? '' : 's'}: needs 5 to grade.` : 'Not graded: no speed reads logged.') : wMed != null ? `Witsee: ${of(wIn, wNorm.length)} shots within ±0.3 mph of your ${wMed.toFixed(1)}.` : `Your normal speed on ${of(same, unplanned.length)} shots.` }); }
 
     // 3. ANGLE: breakpoint → pocket, and where the ball turns (the mud)
     const aSubs = [];
