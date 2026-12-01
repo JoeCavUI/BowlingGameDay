@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v183-beta120 (held)
+## Changes in v183-beta120
 - 📡 Sensor import: "Moved with me (every ball but my spare ball)" matches every Witsee throw to your Game Day strike-ball shots in order, whatever ball you logged; the sensor app's ball name is ignored. The review adds a By ball table (speed, revs, rotation, tilt, skid, hook per ball you logged). "Only <ball>" still works for a sensor that stays in one ball.
 - 🖐️ Witsee late-night sign compares your first and last game with 3+ sensor throws (a stray spare with the sensor ball in game 3 no longer hides it).
 
