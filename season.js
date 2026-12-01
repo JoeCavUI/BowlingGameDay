@@ -153,6 +153,28 @@
     const verdict = big >= 4 ? `You score about <b>${Math.round(big)} pins a game better</b> rested or on a lighter week.` : big <= -4 ? 'More bowling hasn\'t hurt your scores this year.' : 'Rest and load make little difference to your scores this year.';
     return { R, L, verdict, last, wk };
   }
+  // 📍 Your line by month (Game Day): where you stand and look on good first balls, with pocket and strike rate.
+  function lineByMonth(sessions) {
+    const M = {}, X = (x) => !BT().standingPins(x).length, P = (x) => BT().isPocketHit(x);
+    (sessions || []).forEach(s => (s.shots || []).forEach(x => { if (!x || x.type === 'gameStart' || x.isFill || Number(x.shotNo) >= 2) return;
+      const d = new Date(Number(x.at) || Number(s.savedAt) || 0); if (!d.getFullYear() || d.getFullYear() < 2000) return; const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const o = M[k] = M[k] || { n: 0, pk: 0, x: 0, ft: [], ar: [] }; o.n++; if (P(x)) o.pk++; if (X(x)) o.x++;
+      const good = !(Number(x.executionQuality) <= 1) && (!x.miss || x.miss === 'noMiss'); if (good) { if (Number.isFinite(Number(x.feet))) o.ft.push(Number(x.feet)); if (Number.isFinite(Number(x.arrows))) o.ar.push(Number(x.arrows)); } }));
+    const av = (a) => a.length ? Math.round(a.reduce((t, v) => t + v, 0) / a.length * 10) / 10 : null;
+    return Object.entries(M).filter(([, o]) => o.n >= 20).sort((a, b) => a[0].localeCompare(b[0])).slice(-8).map(([k, o]) => ({ k, n: o.n, pk: Math.round(o.pk / o.n * 100), x: Math.round(o.x / o.n * 100), feet: av(o.ft), arrows: av(o.ar) }));
+  }
+  // 📡 Your strike window: what your release (and the ball's estimated phases) looked like on strikes vs everything else, all sensor nights.
+  function strikeWindow(sessions) {
+    const st = [], ot = [];
+    (sessions || []).forEach(s => (s.shots || []).forEach(x => { if (!x || x.type === 'gameStart' || x.isFill || Number(x.shotNo) >= 2 || !x.sensor) return; (BT().standingPins(x).length ? ot : st).push(x.sensor); }));
+    if (st.length < 8 || ot.length < 8) return { need: true, n: st.length };
+    const F = [['tilt', 'Axis tilt', '°', 1, 2], ['rot', 'Axis rotation', '°', 1, 3], ['rpm', 'Revs', ' rpm', 1, 5], ['speed', 'Speed', ' mph', 1, 0.2], ['hook', 'Hook', ' ft', 0, 1], ['roll', 'Roll', ' ft', 0, 1]];
+    const q = (a, p) => { const b = a.slice().sort((x, y) => x - y), i = (b.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return b[lo] + (b[hi] - b[lo]) * (i - lo); };
+    const rows = F.map(([f, label, u, measured, minD]) => { const a = st.map(o => Number(o[f])).filter(Number.isFinite), b = ot.map(o => Number(o[f])).filter(Number.isFinite); if (a.length < 8 || b.length < 8) return null;
+      const m = (v) => v.reduce((t, x) => t + x, 0) / v.length, sd = Math.sqrt(m(a.concat(b).map(v => (v - m(a.concat(b))) ** 2))) || 1, d = m(a) - m(b), dec = f === 'speed' ? 1 : 0, r = (v) => Number(v.toFixed(dec));
+      return { f, label, u, measured, lo: r(q(a, 0.25)), hi: r(q(a, 0.75)), sMean: r(m(a)), oMean: r(m(b)), real: Math.abs(d) >= Math.max(minD, 0.4 * sd) }; }).filter(Boolean);
+    return { rows, n: st.length, m: ot.length };
+  }
   function render(box, opts) {
     if (!box) return;
     const bw = BT().lsGet(BT().KEYS.BOWLER, {}) || {};
@@ -175,6 +197,11 @@
           <div class="small" style="margin-top:6px;opacity:1">${X.verdict}${X.last != null ? ` This week: ${X.wk} night${X.wk === 1 ? '' : 's'} so far · last bowled ${X.last === 0 ? 'today' : X.last === 1 ? 'yesterday' : X.last + ' days ago'}.` : ''}</div>
           <div class="small dim" style="margin-top:4px">What already happened, not a prediction. Rest counts days since the previous night you bowled.</div></div>`; })()}
       ${(() => { try { const t = root.BTHouseProfile ? root.BTHouseProfile.tableHtml() : ''; return t ? `<div class="panel"><b>🏠 House profiles</b> <span class="small dim">· what your best games at each house had in common, and what it says about the house</span>${t}</div>` : ''; } catch (e) { console.error(e); return ''; } })()}
+      ${(() => { try { const L = lineByMonth(BT().lsGet(BT().KEYS.GAME_SESSIONS, []) || []); if (L.length < 2) return '';
+        return `<div class="panel"><b>📍 Your line by month</b> <span class="small dim">· good first balls on Game Day (feet / target), with pocket and strikes on all first balls</span><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">Month</th><th>Feet</th><th>Target</th><th>Pocket</th><th>Strikes</th><th>Shots</th></tr>${L.map(o => `<tr><td style="padding:3px 4px 3px 0">${new Date(o.k + '-15').toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</td><td style="text-align:center">${o.feet ?? '—'}</td><td style="text-align:center">${o.arrows ?? '—'}</td><td style="text-align:center">${o.pk}%</td><td style="text-align:center">${o.x}%</td><td style="text-align:center">${o.n}</td></tr>`).join('')}</table></div><div class="small dim" style="margin-top:4px">Higher board numbers = farther left (deeper). Watch whether moving back right costs or gains you pocket.</div></div>`; } catch (e) { console.error(e); return ''; } })()}
+      ${(() => { try { const W = strikeWindow(BT().lsGet(BT().KEYS.GAME_SESSIONS, []) || []); if (!W) return '';
+        if (W.need) return W.n ? `<div class="panel"><b>📡 Your strike window</b><div class="small dim" style="margin-top:4px">Needs 8+ strikes with matched Witsee data (you have ${W.n}). It builds itself as you import sensor files.</div></div>` : '';
+        return `<div class="panel"><b>📡 Your strike window</b> <span class="small dim">· your ${W.n} strikes vs ${W.m} other first balls with Witsee data</span><ul class="sr-l small">${W.rows.map(o => `<li><b>${o.label}${o.measured ? '' : '*'}:</b> strikes mostly ${o.lo === o.hi ? o.lo : `${o.lo}–${o.hi}`}${o.u} (avg ${o.sMean} vs ${o.oMean} on the rest)${o.real ? ' <b>← a real difference</b>' : ''}</li>`).join('')}</ul><div class="small dim" style="margin-top:4px">* Hook and roll are Witsee estimates (they always add up to about 60 ft with skid): use them only as a rough guide. Tilt, rotation, revs and speed are measured. Aim to repeat the strike window, not to chase a number.</div></div>`; } catch (e) { console.error(e); return ''; } })()}
       ${R.stageRows && R.stageRows.length ? `<div class="panel"><b>🎳 Ball by stage</b> <span class="small dim">· best strike rate in each game at each house (8+ shots)</span><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">House</th><th style="text-align:left">Start (G1)</th><th style="text-align:left">Transition (G2)</th><th style="text-align:left">Late (G3)</th></tr>${R.stageRows.map(r => `<tr><td style="padding:3px 4px 3px 0">${esc(r.h)}</td>${r.g.map(o => `<td style="padding:3px 4px">${o ? `${esc(o.ball)} <span class="dim">${pc(o.x, o.n)}% (${o.n})</span>` : '<span class="dim">—</span>'}</td>`).join('')}</tr>`).join('')}</table></div><div class="small dim" style="margin-top:4px">Thin samples: a ball you only threw late can look like the late ball. Your record, not a rule.</div></div>` : ''}
       <div class="panel"><b>❌ Going wrong (repeats)</b>${ul(R.wrong)}</div>
       <div class="panel"><b>🔁 Habits</b>${ul(R.habits)}</div>`;

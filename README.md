@@ -59,6 +59,8 @@ Then open http://localhost:3000
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
 ## Changes in v185-beta122 (held)
+- 📍 Season review, Your line by month: feet / target on good first balls (Game Day), pocket % and strike % by month.
+- 📡 Season review, Your strike window: tilt, rotation, revs and speed on your strikes vs the rest across all Witsee nights (middle half of your strikes, averages, real differences marked), plus hook / roll marked as Witsee estimates. Builds itself as you import sensor files (needs 8+ strikes with sensor data).
 - 🎯 Short pin record splits by your Witsee tilt that night (under 20° vs 20°+), once nights have 5+ matched sensor throws: "with Witsee: tilt under 20°, short pin worked 3 of 4; tilt 20° or more, 1 of 3".
 
 ## Changes in v184-beta121
