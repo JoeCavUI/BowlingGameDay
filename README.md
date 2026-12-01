@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v189-beta126 (held)
+- Game Day: one "🔄 Change something" panel. The summary shows your line and ball; tap it to open slide / target / breakpoint, ball, LASER and Why together. Done folds it; it also folds back after each shot.
+- The Why row no longer pops up on its own. The app still ticks Aim and Equipment for you when your slide, target or ball changes (dashed outline).
+
 ## Changes in v188-beta125
 - 5 Scoring Elements, Speed: on Witsee nights, Total grades measured speed (shots within ±0.3 mph of your normal) and shows your feel alongside it.
 - Versatility checks each planned Faster/Slower against Witsee (did the speed really change ±0.3 mph?) and grades changed-and-found-the-pocket. Taps still grade nights without the sensor.

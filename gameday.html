@@ -162,20 +162,21 @@
             </select>
           </div>
           <div class="small gd-help" style="margin-top:6px">Slide = the board under the inside of your slide foot at the foul line. Target = the board your eyes are on, at the distance you pick.</div>
-          <div class="gd-changed"><span class="small"><b>LASER</b>: what changed since last shot? (optional)</span>
+          <div id="ballWrap" style="margin-top:10px">
+            <label>Ball</label>
+            <select id="ball" class="input"></select>
+          </div>
+          <div class="gd-changed"><span class="small"><b>LASER</b>: what did you change? (optional; the app ticks Aim and Equipment for you)</span>
             <div id="changedPills" class="gd-chg"><button type="button" data-chg="loft"><b>L</b>oft</button><button type="button" data-chg="feet"><b>A</b>im (feet / eyes)</button><button type="button" data-chg="speed"><b>S</b>peed</button><button type="button" data-chg="ball"><b>E</b>quipment (ball)</button><button type="button" data-chg="hand"><b>R</b>elease (hand)</button></div>
             <div id="whyRow" class="gd-why" style="display:none;margin-top:8px"><span class="small"><b>Why?</b> What did you see? (optional)</span>
               <div id="whyPills" class="gd-chg"><button type="button" data-why="slowBurn">Slow burn</button><button type="button" data-why="gaveUp">Gave up downlane</button><button type="button" data-why="skid">Skidding too far</button><button type="button" data-why="sharp">Backend too sharp</button><button type="button" data-why="early">Hooked early</button><button type="button" data-why="missPocket">Missed the pocket</button><button type="button" data-why="feel">Just a feel</button><span id="whyMine" style="display:contents"></span><button type="button" id="whyAdd">＋ My own reason</button><button type="button" id="whyEditBtn" style="display:none">Edit</button></div>
               <div id="whyNew" style="display:none;margin-top:6px;gap:6px;align-items:center"><input id="whyNewText" type="text" maxlength="40" placeholder="What did you see?" style="flex:1;min-width:0"><button type="button" class="btn" id="whyNewSave">Add</button></div>
               <div id="whyPast" class="small" style="margin-top:6px;opacity:.85"></div></div>
           </div>
+          <button type="button" class="btn" id="chgDone" style="width:100%;margin-top:10px">Done</button>
           </div>
           <div id="lineMath" class="gd-linemath" style="display:none"></div>
-          <button type="button" class="gd-sum" id="ballSum" aria-expanded="false" aria-controls="ballWrap" style="margin-top:10px"></button>
-          <div id="ballWrap" style="margin-top:10px">
-            <label>Ball</label>
-            <select id="ball" class="input"></select>
-          </div>
+          <button type="button" id="ballSum" hidden></button>
         </div>
 
         <!-- The shot, in the order you see it -->
@@ -747,24 +748,27 @@ function selectedPills(container) {
     const FOLD_KEY = 'bt_gd_folds_v1';
     const folds = () => { try { return Object.assign({ line: true, ball: true }, JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')); } catch (_e) { return { line: true, ball: true }; } };
     function paintFolds() {
-      const f = folds(), ls = BT.$('#lineSum'), bs = BT.$('#ballSum'), lw = BT.$('#lineWrap'), bw = BT.$('#ballWrap'); if (!ls || !bs) return;
+      const f = folds(), ls = BT.$('#lineSum'), lw = BT.$('#lineWrap'), bw = BT.$('#ballWrap'); if (!ls) return;
       const v = (x) => (x && x.value !== '' ? x.value : '—'), off0 = Number((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).laydownOffset), off = Number.isFinite(off0) && off0 > 0 ? off0 : 5;
       const lay = el.feet && el.feet.value !== '' ? Math.round((Number(el.feet.value) - off) * 2) / 2 : null, td = el.tdist && el.tdist.value && el.tdist.value !== '15' ? ` at ${el.tdist.value} ft` : '';
-      lw.hidden = f.line; bw.hidden = f.ball;
-      ls.innerHTML = `<span>📐 Slide <b>${escapeHtml(v(el.feet))}</b> · Target <b>${escapeHtml(v(el.arrows))}</b>${td} · BP <b>${escapeHtml(v(el.bp))}</b>${lay != null ? ` <span class="small">· lay ${lay}</span>` : ''}</span><span class="gd-sum-i">${f.line ? 'Change ▾' : 'Done ▴'}</span>`;
-      bs.innerHTML = `<span>🎳 <b>${escapeHtml(el.ball && el.ball.value ? el.ball.value : 'Pick a ball')}</b></span><span class="gd-sum-i">${f.ball ? 'Change ▾' : 'Done ▴'}</span>`;
-      ls.setAttribute('aria-expanded', String(!f.line)); bs.setAttribute('aria-expanded', String(!f.ball));
+      lw.hidden = f.line; if (bw) bw.hidden = false;
+      ls.innerHTML = `<span>📐 Slide <b>${escapeHtml(v(el.feet))}</b> · Target <b>${escapeHtml(v(el.arrows))}</b>${td} · BP <b>${escapeHtml(v(el.bp))}</b>${lay != null ? ` <span class="small">· lay ${lay}</span>` : ''}<br>🎳 <b>${escapeHtml(el.ball && el.ball.value ? el.ball.value : 'Pick a ball')}</b></span><span class="gd-sum-i">${f.line ? '🔄 Change something' : 'Done ▴'}</span>`;
+      ls.setAttribute('aria-expanded', String(!f.line));
+      try { paintChanged(); } catch (_e) {}
     }
-    const toggleFold = (k) => { const f = folds(); f[k] = !f[k]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(f)); } catch (_e) {} paintFolds(); };
-    setTimeout(() => { const ls = BT.$('#lineSum'), bs = BT.$('#ballSum'); if (ls) ls.addEventListener('click', () => toggleFold('line')); if (bs) bs.addEventListener('click', () => toggleFold('ball'));
+    // One "Change something" panel: line, ball, LASER and Why together. Folds back after each shot.
+    const setFold = (open) => { const f = folds(); f.line = !open; f.ball = true; try { localStorage.setItem(FOLD_KEY, JSON.stringify(f)); } catch (_e) {} paintFolds(); try { paintWhy(); } catch (_e) {} };
+    const toggleFold = () => setFold(folds().line);
+    setTimeout(() => { const ls = BT.$('#lineSum'), dn = BT.$('#chgDone'); if (ls) ls.addEventListener('click', toggleFold); if (dn) dn.addEventListener('click', () => { setFold(false); try { ls.scrollIntoView({ block: 'nearest' }); } catch (_e) {} });
       ['feet', 'arrows', 'bp', 'tdist', 'ball'].forEach(k => { if (el[k]) { el[k].addEventListener('input', paintFolds); el[k].addEventListener('change', paintFolds); } });
       document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-step]')) setTimeout(paintFolds, 0); });
-      paintFolds(); setTimeout(paintFolds, 600); }, 0);
+      setFold(false); setTimeout(paintFolds, 600); }, 0);
     function clearPills() {
       try { setTimeout(paintNotesRead, 0); } catch (_e) {}
       try { const li = BT.$('#laneInfo'); if (li) li.checked = false; } catch (_e) {}
       try { paintLaneRead(); } catch (_e) {}
       try { changedSel.clear(); paintChanged(); whySel = ''; setTimeout(paintWhy, 0); } catch (_e) {}
+      try { setTimeout(() => setFold(false), 0); } catch (_e) {}
       try { setTimeout(() => { const w = BT.$('#exitWrap'); if (w) { w.style.display = ''; w.classList.remove('gd-ask'); } }, 0); } catch (_e) {}
       try { faultMore = false; renderFaultPills(''); } catch (_e) {}
 	      [el.readsQuality, el.readsMiss, el.readsBallObs, el.readsPocket, el.readsExit, el.readsSpeed, el.readsFault].forEach(c => {
@@ -2097,7 +2101,7 @@ function saveCurrentSessionDraft() {
 
     // ✋ What you changed since the last shot (feet / speed / loft / hand / ball): saved on the shot, so Coach can learn what works for you.
     const changedSel = new Set();
-    function paintChanged() { document.querySelectorAll('#changedPills [data-chg]').forEach(b => b.classList.toggle('on', changedSel.has(b.dataset.chg))); }
+    function paintChanged() { let au = new Set(); try { au = autoChanged(); } catch (_e) {} document.querySelectorAll('#changedPills [data-chg]').forEach(b => { const a = au.has(b.dataset.chg) && !changedSel.has(b.dataset.chg); b.classList.toggle('on', changedSel.has(b.dataset.chg) || a); b.classList.toggle('auto', a); }); }
     document.querySelectorAll('#changedPills [data-chg]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.chg; changedSel.has(k) ? changedSel.delete(k) : changedSel.add(k); paintChanged(); }));
     // 🗣️ Why? Shows when anything changed (a pill, or feet / target / ball differ from your last shot on this lane). One tap, optional.
     let whySel = '';
@@ -2110,8 +2114,7 @@ function saveCurrentSessionDraft() {
     }
     function paintWhy() {
       const row = document.getElementById('whyRow'); if (!row) return;
-      const show = changedSel.size > 0 || autoChanged().size > 0 || !!whySel;
-      row.style.display = show ? '' : 'none';
+      row.style.display = '';
       document.querySelectorAll('#whyPills [data-why]').forEach(b => b.classList.toggle('on', b.dataset.why === whySel));
       const past = document.getElementById('whyPast');
       if (past) { let t = ''; try { if (whySel) t = BTCoach.whyLearnText(whySel, BTCoach.whyLearn(BT.lsGet(BT.KEYS.GAME_SESSIONS, []), BT.lsGet(BT.KEYS.BOWLER, {}))); } catch (_e) {} past.textContent = t; }

@@ -1012,3 +1012,4 @@ body.gd-seasoned .gd-help{display:none}
 
 /* Off the deck: a pocket hit asks for the exit */
 #exitWrap.gd-ask{border:1px solid var(--accent,#5fd3b3);border-radius:12px;padding:2px 8px 8px;margin-top:8px;box-shadow:0 0 0 3px rgba(95,211,179,.12)}
+.gd-chg button.auto{border-style:dashed}
