@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v191-beta128 (held)
+## Changes in v191-beta128
 - Game Day: a ball switch is compared with your last shot, not the last shot on this lane. Before, the first shot on the other lane after a switch also counted as "changed ball" and asked "Why?" a second time.
 
 ## Changes in v190-beta127
