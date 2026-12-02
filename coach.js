@@ -870,7 +870,7 @@
     const hand = C.filter(c => chg(c, 'hand'));
     if (hand.length) { const w = hand.filter(c => c.strike || c.pocketHit).length; rSubs.push(sub('Versatility', pct(w, hand.length), `You changed your hand on purpose ${hand.length}×; ${of(w, hand.length)} found the pocket.`)); }
     else rSubs.push(sub('Versatility', null, 'To grade a planned rev change: tap Release (hand) in the LASER row.'));
-    out.push({ key: 'Revs', icon: '🔄', score: rScore, subs: rSubs, text: (prof.rpm ? `Profile: ${prof.rpm} rpm (your Bowler page, not measured tonight). ` : '') + (rd.length ? `The right amount of hook on ${of(right, rd.length)} shots.` : rSubs[0].text) });
+    out.push({ key: 'Revs', icon: '🔄', score: rScore, subs: rSubs, text: (() => { const R = C.map(c => c.shot && c.shot.sensor ? Number(c.shot.sensor.rpm) : NaN).filter(v => Number.isFinite(v) && v > 50).sort((a, b) => a - b); if (R.length >= 5) { const m = Math.round(R[Math.floor(R.length / 2)]); const off = prof.rpm && Math.abs(prof.rpm - m) >= 8 ? ` Your Bowler page says ${prof.rpm}: worth updating.` : ''; return `Witsee: ${m} rpm on ${R.length} shots (±${Math.round((R[Math.floor(R.length * 0.84)] - R[Math.floor(R.length * 0.16)]) / 2)}).${off} `; } return prof.rpm ? `Profile: ${prof.rpm} rpm (your Bowler page, not measured tonight). ` : ''; })() + (rd.length ? `The right amount of hook on ${of(right, rd.length)} shots.` : rSubs[0].text) });
 
     // 5. ROLL: how the ball finished: exit off the deck and the key pin
     // Graded only on pocket hits you watched off the deck (strikes included); each shot lands in exactly one bucket.

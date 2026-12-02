@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v192-beta129 (held)
+- 5 Scoring Elements, Revs: uses Witsee's measured rev rate when there are 5+ sensor shots (and says when your Bowler page is off by 8+ rpm).
+- "Pocket held, carry dropped" needs 55%+ pocket in every game (a 40% game isn't "held").
+- Short pin: when every ball thrown was a short pin, it says so instead of "vs – with the rest: it beat your other balls".
+- Saved night file keeps your ball ratings, why you threw it, your own ball words and what you learned (they were dropped with the buttons).
+
 ## Changes in v191-beta128
 - Game Day: a ball switch is compared with your last shot, not the last shot on this lane. Before, the first shot on the other lane after a switch also counted as "changed ball" and asked "Why?" a second time.
 
