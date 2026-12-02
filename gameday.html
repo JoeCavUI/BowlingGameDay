@@ -2128,7 +2128,7 @@ function saveCurrentSessionDraft() {
       const c = new Set();
       try { const ln = String(nextLaneNumber() || (el.lanePick && el.lanePick.value) || ''); const list = (sessionShots || []).filter(x => x && x.type !== 'gameStart');
         const prevS = (ln && list.find(x => String(x.lane || '') === ln)) || list[0];
-        if (prevS) { if (el.feet.value && prevS.feet != null && Number(el.feet.value) !== prevS.feet) c.add('feet'); if (el.arrows.value && prevS.arrows != null && Number(el.arrows.value) !== prevS.arrows) c.add('feet'); if (el.ball.value && prevS.ball && el.ball.value !== prevS.ball) c.add('ball'); } } catch (_e) {}
+        if (prevS) { if (el.feet.value && prevS.feet != null && Number(el.feet.value) !== prevS.feet) c.add('feet'); if (el.arrows.value && prevS.arrows != null && Number(el.arrows.value) !== prevS.arrows) c.add('feet'); { const lastS = list[0]; if (el.ball.value && lastS && lastS.ball && el.ball.value !== lastS.ball) c.add('ball'); } /* the ball follows you across the pair: compare with your last shot, not this lane's */ } } catch (_e) {}
       return c;
     }
     function paintWhy() {

@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v191-beta128 (held)
+- Game Day: a ball switch is compared with your last shot, not the last shot on this lane. Before, the first shot on the other lane after a switch also counted as "changed ball" and asked "Why?" a second time.
+
 ## Changes in v190-beta127
 - Game Day: slide, target and breakpoint must be a board (1 to 45). A slipped key like 179 is caught and kept at the last good number.
 - Night review: "🔢 A board number looks mistyped" with a one-tap fix (e.g. Slide 179 → 17) for nights already saved.
