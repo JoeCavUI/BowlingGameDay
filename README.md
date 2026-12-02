@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v192-beta129 (held)
+## Changes in v192-beta129
 - 5 Scoring Elements, Revs: uses Witsee's measured rev rate when there are 5+ sensor shots (and says when your Bowler page is off by 8+ rpm).
 - "Pocket held, carry dropped" needs 55%+ pocket in every game (a 40% game isn't "held").
 - Short pin: when every ball thrown was a short pin, it says so instead of "vs – with the rest: it beat your other balls".
