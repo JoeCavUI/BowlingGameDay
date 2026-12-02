@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v190-beta127 (held)
+- Game Day: slide, target and breakpoint must be a board (1 to 45). A slipped key like 179 is caught and kept at the last good number.
+- Night review: "🔢 A board number looks mistyped" with a one-tap fix (e.g. Slide 179 → 17) for nights already saved.
+- Sensor: if the file's throw times don't overlap your logged shots, the import and the no-match banner say so (wrong session or the sensor clock). "You logged about N s after each throw" only shows when something matched.
+- Why you changed: a strike after the change no longer counts as "still light / weak", so "didn't fix it" can't show next to 4 strikes.
+
 ## Changes in v189-beta126
 - Game Day: one "🔄 Change something" panel. The summary shows your line and ball; tap it to open slide / target / breakpoint, ball, LASER and Why together. Done folds it; it also folds back after each shot.
 - Made a change but picked no reason? Done or Log asks once (the Why row lights up); tap again to skip. So the night review knows why you moved.

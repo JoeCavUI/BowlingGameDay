@@ -759,6 +759,11 @@ function selectedPills(container) {
       ls.setAttribute('aria-expanded', String(!f.line));
       try { paintChanged(); } catch (_e) {}
     }
+    // A board number has to be a board: 1 to 45 (approach dots run past 39). Catches a slipped key like 179.
+    { const lastOk = {}; ['feet', 'arrows', 'bp'].forEach(k => { const x = el[k]; if (!x) return; lastOk[k] = x.value;
+        x.addEventListener('change', () => { const v = x.value.trim(); if (v === '') { lastOk[k] = v; return; } const n = Number(v);
+          if (!Number.isFinite(n) || n < -5 || n > 45) { const nm = { feet: 'Slide', arrows: 'Target', bp: 'Breakpoint' }[k]; x.value = lastOk[k] || ''; try { toast(`${nm} ${v} isn't a board (1 to 45). Kept ${x.value || 'blank'}: check the number.`); } catch (_e) {} try { paintFolds(); updateLineMath(); } catch (_e) {} }
+          else lastOk[k] = v; }); }); }
     // One "Change something" panel: line, ball, LASER and Why together. Folds back after each shot.
     const setFold = (open) => { const f = folds(); f.line = !open; f.ball = true; try { localStorage.setItem(FOLD_KEY, JSON.stringify(f)); } catch (_e) {} paintFolds(); try { paintWhy(); } catch (_e) {} };
     const toggleFold = () => setFold(folds().line);

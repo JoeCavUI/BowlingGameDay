@@ -1961,7 +1961,7 @@
     const n = A.length; if (n < 3) return null;
     const clean = A.filter(c => (c.strike && c.hit !== 'brooklyn') || c.hit === 'flush').length;
     const pk = A.filter(c => c.pocketHit || (c.strike && c.hit !== 'brooklyn')).length;
-    const bad = reason === 'feel' ? n - clean : A.filter(c => whySays(reason, c) === 1).length;
+    const bad = reason === 'feel' ? n - clean : A.filter(c => !(c.strike && c.hit !== 'brooklyn') && whySays(reason, c) === 1).length; // a strike isn't "still light"
     // Burn / gave up is an energy problem: fixed means it carries again (half strikes or flush), not just finds the pocket.
     const energy = reason === 'gaveUp' || reason === 'slowBurn';
     return { ok: reason === 'feel' ? pk * 3 >= n * 2 && clean * 2 >= n : bad <= 1 && pk * 3 >= n * 2 && (!energy || clean * 2 >= n), bad, clean, pk, n };
