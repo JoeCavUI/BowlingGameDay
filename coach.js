@@ -2310,5 +2310,59 @@
     if (lm.kind === 'down') notes.push(curSP ? `🎯 Downlane motion (${lm.down} of ${lm.n} good shots strong / turning hard with ${lm.ball}): a short-pin look, and you're on one. It should keep you in play.${rec}` : sps.length ? `🎯 Downlane motion (${lm.down} of ${lm.n} good shots strong / turning hard with ${lm.ball}): a short-pin look. ${sps[0]} fits: low flare tames the backend.${rec}` : `🎯 Downlane motion with ${lm.ball}: a short-pin look, but there's no short pin in tonight's bag.${rec}`);
     else if (lm.kind === 'early') notes.push(`🎯 Fronts reading early (${lm.early} of ${lm.n} good shots with ${lm.ball}): not a short-pin night. A short pin reads early and has nothing to come back with; go cleaner with more flare instead.${rec}`);
   }
-  root.BTCoach = { classifyShot: (s, bowler) => classify(s, bowlerProfile(bowler || (typeof BT !== 'undefined' ? BT.lsGet(BT.KEYS.BOWLER, {}) : {})).lefty), isTourn, shortPinHistory, shortPinHistoryLines, laneMotion: (shots, bowler) => laneMotion((shots || []).filter(x => x && x.type !== 'gameStart').map(s => classify(s, bowlerProfile(bowler).lefty))), isShortPinBall, shortPinNight, shortPinRecord, switchRecord, switchLine, smootherPick, pairMotions, lateSigns, shortPinRecordText, MOTION_TXT, burnSign, burnLadder, BALL_NOTE, ballNoteText, ballNoteCheck, WHY, whyLabel, whyReview: (shots, bowler) => whyReview((shots || []).filter(x => x && x.type !== 'gameStart').map(s => classify(s, bowlerProfile(bowler).lefty))), whyLearn, whyLearnText, setFaultLabel, hiddenFaults, hideFault, unhideFault, energyAngle, noteTags, noteMix, repeatability, repeatByGame, FAULTS, allFaults, myFaults, setMyFaults, faultLabel, faultRead, faultSummary, faultLines, moveSummary, lineCheck: (o) => lineMath(o.feet, o.arrows, patternProfile(o.pattern), bowlerProfile(o.bowler), o.phase, o.bp, o.bp0, o.targetFt), lineText, evaluate, eyeballScore, elementsProfile, elementsReport, arsenalCheck, ballGames, _internals: { timingNeed, bagTiming, classify, leaveMeaning, bowlerProfile, patternProfile, rankMoves, parseRatio } };
+
+  // 🗺️ Lane map from Witsee nights: if your release was inside YOUR normal range, the shot is a lane reading,
+  // whether you hit your mark, missed right or missed left. Normal range = your own Witsee history (middle 80%).
+  const REL = [['speed', 'speed', 'mph', 1], ['rpm', 'revs', 'rpm', 0], ['rot', 'rotation', '°', 0], ['tilt', 'tilt', '°', 0], ['loft', 'loft', 'ft', 1]];
+  function releaseRange(sessions) {
+    const V = {}; REL.forEach(([k]) => { V[k] = []; });
+    (sessions || []).forEach(S => ((S && S.shots) || []).forEach(x => { const z = x && x.type !== 'gameStart' && x.sensor; if (!z) return; REL.forEach(([k]) => { const v = Number(z[k]); if (Number.isFinite(v)) V[k].push(v); }); }));
+    const out = { n: V.speed.length };
+    REL.forEach(([k]) => { const a = V[k].sort((p, q) => p - q); if (a.length < 12) return; const q = (f) => a[Math.min(a.length - 1, Math.max(0, Math.round(f * (a.length - 1))))]; out[k] = { lo: q(0.1), hi: q(0.9), mid: q(0.5) }; });
+    return out;
+  }
+  function inRange(z, R) { const off = []; REL.forEach(([k, nm, u, dp]) => { const r = R[k], v = Number(z[k]); if (!r || !Number.isFinite(v)) return; const pad = k === 'speed' ? 0.1 : k === 'loft' ? 0.1 : 1; if (v < r.lo - pad) off.push(`${nm} low (${v.toFixed(dp)} ${u})`); else if (v > r.hi + pad) off.push(`${nm} high (${v.toFixed(dp)} ${u})`); }); return off; }
+  function laneMap(S, sessions, bowler) {
+    const prof = bowlerProfile(bowler || {}), lefty = prof.lefty, R = releaseRange(sessions && sessions.length ? sessions : [S]);
+    if (!R.speed) return null;
+    const shots = ((S && S.shots) || []).filter(x => x && x.type !== 'gameStart' && x.sensor);
+    if (shots.length < 6) return null;
+    const outSide = lefty ? 'left' : 'right', inSide = lefty ? 'right' : 'left';
+    const sideOf = (m) => m === 'noMiss' ? 'on' : (m === 'rightRecovered' || m === 'rightMiss') ? 'right' : (m === 'leftHeld' || m === 'leftMiss') ? 'left' : '';
+    const normal = [], odd = [];
+    shots.forEach(x => { const off = inRange(x.sensor, R); (off.length ? odd : normal).push({ x, off, c: classify(x, lefty) }); });
+    const poor = shots.filter(x => Number(x.executionQuality) === 1), poorNormal = normal.filter(o => Number(o.x.executionQuality) === 1).length;
+    const lanes = {};
+    normal.forEach(o => { const sd = sideOf(o.x.miss); if (!sd) return; const L = String(o.x.lane || '?'); const g = ((lanes[L] = lanes[L] || {})[sd] = lanes[L][sd] || { n: 0, pk: 0, x: 0, high: 0, light: 0, skid: [], hook: [] }); g.n++; if (o.c.strike || o.c.pocketHit) g.pk++; if (o.c.strike) g.x++; if (o.c.hit === 'high' || o.c.hit === 'brooklyn' || o.c.hit === 'missHigh') g.high++; if (o.c.hit === 'light' || o.c.hit === 'missLight') g.light++; const sk = Number(o.x.sensor.skid), hk = Number(o.x.sensor.hook); if (Number.isFinite(sk)) g.skid.push(sk); if (Number.isFinite(hk)) g.hook.push(hk); });
+    const avg = (a) => a.length ? a.reduce((t, v) => t + v, 0) / a.length : null;
+    const lines = [];
+    Object.keys(lanes).sort((a, b) => Number(a) - Number(b)).forEach(L => {
+      const G = lanes[L], on = G.on, parts = [];
+      const desc = (g, side) => { if (!g || !g.n) return ''; const base = `${g.pk} of ${g.n} to the pocket${g.x ? `, ${g.x} X` : ''}${g.high || g.light ? ` (${[g.high ? g.high + ' high' : '', g.light ? g.light + ' light' : ''].filter(Boolean).join(', ')})` : ''}`; const sk = avg(g.skid); return `${base}${sk != null ? `, skid ${Math.round(sk)} ft` : ''}`; };
+      const read = (g, side) => { if (!g || g.n < 2) return g && g.n ? ' (1 shot: just a hint)' : ''; const r = g.pk / g.n;
+        const half = Math.ceil(g.n / 2);
+        if (side === outSide) return r >= 0.6 ? (g.light >= half ? ' → came back, but light: <b>some friction outside</b>, not much' : ' → <b>friction outside: room to miss ' + outSide + '</b>') : g.light >= half ? ' → <b>little recovery outside</b>: oil out there, or the dry is farther out' : '';
+        return r >= 0.6 ? (g.high >= half ? ' → got there, but high: <b>some hold inside</b>, friction too' : ' → <b>oil inside holds: room to miss ' + inSide + '</b>') : g.high >= half ? ' → <b>inside hooks: little hold</b>, friction there' : ''; };
+      if (on) parts.push(`On your mark: ${desc(on)}`);
+      if (G[outSide]) parts.push(`${outSide === 'right' ? 'Right' : 'Left'} of mark (outside): ${desc(G[outSide])}${read(G[outSide], outSide)}`);
+      if (G[inSide]) parts.push(`${inSide === 'right' ? 'Right' : 'Left'} of mark (inside): ${desc(G[inSide])}${read(G[inSide], inSide)}`);
+      const both = G[outSide] && G[inSide] && G[outSide].n >= 2 && G[inSide].n >= 2;
+      const win = both ? (G[outSide].pk / G[outSide].n >= 0.6 && G[inSide].pk / G[inSide].n >= 0.6 ? 'Wide window: misses both ways found the pocket.' : G[outSide].pk / G[outSide].n < 0.4 && G[inSide].pk / G[inSide].n < 0.4 ? 'Narrow window: a small miss either way lost the pocket.' : '') : '';
+      if (parts.length) lines.push({ lane: L, parts, win });
+    });
+    return { range: R, n: shots.length, normal: normal.length, odd, poor: poor.length, poorNormal, lines, lefty };
+  }
+  function laneMapHtml(M, esc) {
+    if (!M || !M.lines.length) return '';
+    const e = esc || ((t) => String(t));
+    const R = M.range, rr = (k, dp, u) => R[k] ? `${R[k].lo.toFixed(dp)}–${R[k].hi.toFixed(dp)} ${u}` : '';
+    const oddTxt = M.odd.length ? `<div class="small" style="margin-top:6px;opacity:1">Outside your normal release (${M.odd.length}): ${M.odd.slice(0, 4).map(o => `G${o.x.gameNo || 1} F${o.x.frame}: ${o.off.join(', ')}`).join(' · ')}${M.odd.length > 4 ? ' …' : ''}. Those are release shots, not lane readings.</div>` : '';
+    return `<div style="margin-top:10px"><b>🗺️ Lane map</b> <span class="small dim">· ${M.normal} of ${M.n} sensor shots had your normal release, so they read the lane, mark hit or missed</span>
+      <div class="small dim" style="margin-top:2px">Your normal (middle 80% of your Witsee history, ${R.n} throws): speed ${rr('speed', 1, 'mph')} · revs ${rr('rpm', 0, 'rpm')} · rotation ${rr('rot', 0, '°')} · tilt ${rr('tilt', 0, '°')} · loft ${rr('loft', 1, 'ft')}</div>
+      ${M.poor ? `<div class="small" style="margin-top:6px;opacity:1">🤔 <b>${M.poorNormal} of ${M.poor}</b> poor shots with a sensor reading had your normal release: <b>direction</b> misses (alignment, swing path, aim), not your hand.</div>` : ''}
+      ${M.lines.map(l => `<div class="nr-row"><b>Lane ${e(l.lane)}</b><ul class="nr-list" style="margin-top:2px">${l.parts.map(p => `<li class="small" style="opacity:1">${p}</li>`).join('')}</ul>${l.win ? `<div class="small nr-note">${l.win}</div>` : ''}</div>`).join('')}
+      ${oddTxt}
+      <div class="small dim" style="margin-top:6px">Where it crossed your mark is your own read; Witsee doesn't measure direction. Only shots matched to a sensor throw count.</div></div>`;
+  }
+  root.BTCoach = { releaseRange, laneMap, laneMapHtml, classifyShot: (s, bowler) => classify(s, bowlerProfile(bowler || (typeof BT !== 'undefined' ? BT.lsGet(BT.KEYS.BOWLER, {}) : {})).lefty), isTourn, shortPinHistory, shortPinHistoryLines, laneMotion: (shots, bowler) => laneMotion((shots || []).filter(x => x && x.type !== 'gameStart').map(s => classify(s, bowlerProfile(bowler).lefty))), isShortPinBall, shortPinNight, shortPinRecord, switchRecord, switchLine, smootherPick, pairMotions, lateSigns, shortPinRecordText, MOTION_TXT, burnSign, burnLadder, BALL_NOTE, ballNoteText, ballNoteCheck, WHY, whyLabel, whyReview: (shots, bowler) => whyReview((shots || []).filter(x => x && x.type !== 'gameStart').map(s => classify(s, bowlerProfile(bowler).lefty))), whyLearn, whyLearnText, setFaultLabel, hiddenFaults, hideFault, unhideFault, energyAngle, noteTags, noteMix, repeatability, repeatByGame, FAULTS, allFaults, myFaults, setMyFaults, faultLabel, faultRead, faultSummary, faultLines, moveSummary, lineCheck: (o) => lineMath(o.feet, o.arrows, patternProfile(o.pattern), bowlerProfile(o.bowler), o.phase, o.bp, o.bp0, o.targetFt), lineText, evaluate, eyeballScore, elementsProfile, elementsReport, arsenalCheck, ballGames, _internals: { timingNeed, bagTiming, classify, leaveMeaning, bowlerProfile, patternProfile, rankMoves, parseRatio } };
 })(typeof window !== 'undefined' ? window : globalThis);

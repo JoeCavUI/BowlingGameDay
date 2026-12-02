@@ -62,6 +62,7 @@ Then open http://localhost:3000
 - 5 Scoring Elements, Revs: uses Witsee's measured rev rate when there are 5+ sensor shots (and says when your Bowler page is off by 8+ rpm).
 - "Pocket held, carry dropped" needs 55%+ pocket in every game (a 40% game isn't "held").
 - Short pin: when every ball thrown was a short pin, it says so instead of "vs – with the rest: it beat your other balls".
+- 📡 Sensor box: 🗺️ Lane map. Your normal release = middle 80% of your Witsee history (speed, revs, rotation, tilt, loft). Every sensor shot inside that range reads the lane, whether you hit your mark, missed right or missed left: by lane, what happened on the mark, outside and inside (room to miss, little recovery, holds, hooks), and a wide / narrow window note. Shots outside your normal are listed as release shots. Also: how many poor shots had your normal release (direction misses, not your hand).
 - Saved night file keeps your ball ratings, why you threw it, your own ball words and what you learned (they were dropped with the buttons).
 
 ## Changes in v191-beta128
