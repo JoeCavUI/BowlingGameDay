@@ -2218,10 +2218,11 @@
     if (rE.length >= 6 && rL.length >= 6) { const pc = (A) => Math.round(A.filter(x => Number(x.executionQuality) <= 1).length / A.length * 100), a = pc(rE), b = pc(rL);
       if (b >= a + 15) out.push({ k: 'poor', t: `📉 Poor shots went from ${a}% in game ${g1} to ${b}% in game ${gL}: that's fatigue more than the lanes, so don't chase it with moves.` }); }
     // 📡 Sensor (Witsee): your first game with sensor shots vs your last one. Measured, not felt.
-    const sx = (A) => A.map(x => x.sensor).concat(A.map(x => x.second && x.second.sensor)).filter(Boolean);
-    const sg = [...new Set(R.filter(x => x.sensor || (x.second && x.second.sensor)).map(x => Number(x.gameNo) || 1))].sort((p, q) => p - q).filter(g => sx(R.filter(x => (Number(x.gameNo) || 1) === g)).length >= 3); // games with 3+ sensor throws
+    // First balls only (spare shots are thrown differently), and 4+ of them in a game, so a ball switch that leaves 2 sensor shots can't read as fatigue.
+    const sx = (A) => A.map(x => x.sensor).filter(Boolean);
+    const sg = [...new Set(R.filter(x => x.sensor).map(x => Number(x.gameNo) || 1))].sort((p, q) => p - q).filter(g => sx(R.filter(x => (Number(x.gameNo) || 1) === g)).length >= 4); // games with 4+ sensor first balls
     if (sg.length >= 2) { const a1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[0])), z1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[sg.length - 1]));
-      const av = (A, f) => { const v = A.map(o => Number(o[f])).filter(Number.isFinite); return v.length >= 3 ? v.reduce((t, x) => t + x, 0) / v.length : null; }, d = (f) => { const p = av(a1, f), q = av(z1, f); return p != null && q != null ? q - p : null; };
+      const av = (A, f) => { const v = A.map(o => Number(o[f])).filter(Number.isFinite); return v.length >= 4 ? v.reduce((t, x) => t + x, 0) / v.length : null; }, d = (f) => { const p = av(a1, f), q = av(z1, f); return p != null && q != null ? q - p : null; };
       const bits = [], rot = d('rot'), sw = d('swing'), lo = d('loft'), sp = d('speed'), rp = d('rpm');
       if (rot != null && rot >= 6) bits.push(`axis rotation up ${Math.round(rot)}° (the hand coming around the ball: that's the chicken wing / spin you feel)`);
       if (sw != null && sw <= -0.25) bits.push(`backswing ${Math.abs(Math.round(sw * 10) / 10)} ft lower`);
