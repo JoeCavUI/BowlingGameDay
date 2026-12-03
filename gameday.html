@@ -345,6 +345,7 @@
   <script src="eyes.js?v=192"></script>
   <script src="cloud.js?v=192"></script>
   <script src="sensor.js?v=192"></script>
+  <script src="housecard.js?v=192"></script>
   <script>
     BT.renderNav('gameday');
     BT.wireReadAloud(document.getElementById('coachSpeak'), () => { const q = document.querySelector('#coachText .gd-q1'), full = document.querySelector('#coachFull'); if (q && full && full.hidden) return q.innerText; return ((document.getElementById('coachText') || {}).innerText || '').split('\n').filter(l => !/^(Why & what's next|What Coach is using|Why ›|Less ‹)/i.test(l.trim())).join('\n'); });
@@ -3310,9 +3311,10 @@ function sessionSummary(shots) {
       let hp = ''; try { hp = window.BTHouseProfile && el.house.value ? BTHouseProfile.html(BTHouseProfile.forHouse(el.house.value), { title: false, house: el.house.value }) : ''; } catch (_e) {}
       let lr = ''; try { const esc3 = (t) => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); const L = (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).filter(x => x && x.house && x.house === el.house.value && String(x.learned || '').trim()).sort((a, z) => (z.savedAt || 0) - (a.savedAt || 0)).slice(0, 3);
         if (L.length) lr = `<div style="margin-bottom:8px"><b>📓 What you learned here</b>${L.map(x => `<div class="small" style="margin-top:4px;opacity:1">${new Date(x.savedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${x.lanes ? ' · ' + esc3(x.lanes) : ''}: ${esc3(x.learned)}</div>`).join('')}</div>`; } catch (_e) {}
-      if (!hb && !hp && !lr) { f.style.display = 'none'; return; }
+      let shH = ''; try { if (window.BTHouseCard && BTHouseCard.startHere) shH = BTHouseCard.startHereHtml(BTHouseCard.startHere(el.house.value, BT.formatLanes ? BT.formatLanes(el.lanes.value) : el.lanes.value, BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], isLeftyBowler()), isLeftyBowler()); } catch (_e) {}
+      if (!hb && !hp && !lr && !shH) { f.style.display = 'none'; return; }
       f.style.display = ''; BT.$('#hbSum').textContent = hb ? `${hb.nights.length} night${hb.nights.length === 1 ? '' : 's'} ${hb.pair ? 'on this pair' : 'here'}` : hp ? 'house profile' : 'your notes';
-      BT.$('#hbBody').innerHTML = lr + (hp ? `<div style="margin-bottom:8px">${hp}</div>` : '') + (hb ? BTEyes.houseBookHtml(hb, isLeftyBowler(), { surface: false }).replace(/^<div class="hb"><div class="hb-h">[^<]*<\/div>/, '<div class="hb">') : '');
+      BT.$('#hbBody').innerHTML = (shH ? `<div style="margin-bottom:8px">${shH}</div>` : '') + lr + (hp ? `<div style="margin-bottom:8px">${hp}</div>` : '') + (hb ? BTEyes.houseBookHtml(hb, isLeftyBowler(), { surface: false }).replace(/^<div class="hb"><div class="hb-h">[^<]*<\/div>/, '<div class="hb">') : '');
     }
     function updateSetupSummary() {
       const box = BT.$('#setupSummary'), fold = BT.$('#setupFold');

@@ -89,8 +89,53 @@
     }
     const chips = C.chips.length ? `<div class="hc-chips">${C.chips.map(c => `<span class="hc-chip ${c.k === 'warn' ? 'hc-warn' : ''}">${esc(c.t)}</span>`).join('')}</div>` : '';
     const f = C.fc; const fcH = f && f.ball ? `<div class="hc-fc"><div class="hc-fcl">🔮 Forecast · theory, not history <span class="dim">(${f.n} night${f.n === 1 ? '' : 's'})</span></div>Open ${esc(f.ball)}${f.line ? ` at ${esc(f.line)}` : ''}.${f.mG ? ` Expect your first move ${f.mF ? `around game ${f.mG} frame ${f.mF}` : `in game ${f.mG}`}, about ${f.boards} ${f.dir}.` : ''}${f.lo != null ? ` Likely game 1: ${f.lo}–${f.hi}.` : ''}</div>` : '';
-    return `<div class="panel hc"><div class="hc-top"><b>🏠 ${esc(C.house)}${C.scope === 'pair' && C.lanes ? ` · ${esc(C.lanes)}` : ''}</b><span class="small dim">${C.nights} night${C.nights === 1 ? '' : 's'}${C.scope === 'house' && C.lanes ? ` · whole house (under 3 on ${esc(C.lanes)})` : ''}</span></div>${games}${grid}${drift}${chips}${fcH}</div>`;
+    return `<div class="panel hc"><div class="hc-top"><b>🏠 ${esc(C.house)}${C.scope === 'pair' && C.lanes ? ` · ${esc(C.lanes)}` : ''}</b><span class="small dim">${C.nights} night${C.nights === 1 ? '' : 's'}${C.scope === 'house' && C.lanes ? ` · whole house (under 3 on ${esc(C.lanes)})` : ''}</span></div>${games}${grid}${drift}${chips}${fcH}${(() => { try { return startHereHtml(startHere(C.house, C.lanes, BT().lsGet(BT().KEYS.GAME_SESSIONS, []) || [], lefty), lefty); } catch (_e) { return ''; } })()}</div>`;
   }
 
-  root.BTHouseCard = { build, html };
+
+  // 🎯 Start here: the ball and line that found the pocket at this house (game 1), how much room your misses had,
+  // and your PinPal strike rate by ball here. Evidence for practice to confirm, not an order.
+  function startHere(house, lanes, sessions, lefty) {
+    const all = (sessions || []).filter(s => s && Array.isArray(s.shots));
+    const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
+    const pairN = lanes ? at.filter(s => s.lanes === lanes) : [];
+    const use = pairN.length >= 3 ? pairN : at, scope = pairN.length >= 3 ? 'pair' : 'house';
+    const C = root.BTCoach; let R = null; try { R = C && C.releaseRange ? C.releaseRange(all) : null; } catch (_e) {}
+    const odd = (z) => { if (!z.sensor || !R || !R.speed) return false; const v = (kk) => Number(z.sensor[kk]); const out = (kk, pad) => R[kk] && Number.isFinite(v(kk)) && (v(kk) < R[kk].lo - pad || v(kk) > R[kk].hi + pad); return out('speed', 0.1) || out('rpm', 1) || out('rot', 1) || out('tilt', 1) || out('loft', 0.1); };
+    const X = (z) => !BT().standingPins(z).length, PK = (z) => X(z) || BT().isPocketHit(z);
+    const sh = use.flatMap(s => (s.shots || []).filter(z => z && z.type !== 'gameStart' && !z.isFill));
+    // a shot reads the line if it wasn't a poor release (Witsee normal beats your tag when there's a sensor reading)
+    const reads = (z) => z.sensor && R && R.speed ? !odd(z) : Number(z.executionQuality) !== 1;
+    // 1) ball + line in game 1
+    const L = {};
+    sh.filter(z => (Number(z.gameNo) || 1) === 1 && z.ball && z.feet !== '' && z.feet != null && reads(z)).forEach(z => { const f = Math.round(Number(z.feet)), a = Math.round(Number(z.arrows)); if (!Number.isFinite(f) || f > 45) return; const key = `${z.ball}|${f}|${Number.isFinite(a) ? a : ''}`; const o = L[key] = L[key] || { ball: z.ball, f, a: Number.isFinite(a) ? a : null, n: 0, pk: 0, x: 0, nights: new Set() }; o.n++; if (PK(z)) o.pk++; if (X(z)) o.x++; o.nights.add(z.at ? new Date(z.at).toDateString() : ''); });
+    const lines = Object.values(L).filter(o => o.n >= 4).map(o => ({ ...o, nights: o.nights.size, sc: 0.5 * (o.pk + 1) / (o.n + 2) + 0.5 * (o.x + 0.5) / (o.n + 1) })).sort((p, q) => q.sc - p.sc).slice(0, 3);
+    // 2) room to miss (all games here): your mark miss, release normal
+    const outS = lefty ? 'left' : 'right';
+    const side = (m) => m === 'rightRecovered' || m === 'rightMiss' ? 'right' : m === 'leftHeld' || m === 'leftMiss' ? 'left' : m === 'noMiss' ? 'on' : '';
+    const M = { on: { n: 0, pk: 0 }, right: { n: 0, pk: 0, high: 0, light: 0 }, left: { n: 0, pk: 0, high: 0, light: 0 } };
+    sh.filter(z => !odd(z)).forEach(z => { const sd = side(z.miss); if (!sd) return; const o = M[sd]; o.n++; if (PK(z)) o.pk++; const p = String(z.pocket || ''); if (o.high != null) { if (p === 'Pocket high' || p === 'Brooklyn' || p === (lefty ? 'Missed right' : 'Missed left')) o.high++; if (p === 'Pocket light' || p === (lefty ? 'Missed left' : 'Missed right')) o.light++; } });
+    const roomTxt = (sd) => { const o = M[sd]; if (o.n < 3) return o.n ? `${o.n} shot${o.n === 1 ? '' : 's'} so far` : 'none yet'; const r = o.pk / o.n, isOut = sd === outS; const half = Math.ceil(o.n / 2);
+      const verdict = isOut ? (r >= 0.6 ? (o.light >= half ? 'came back, but light' : '<b>room to miss outside</b>') : o.light >= half ? '<b>little recovery outside</b>' : 'mixed') : (r >= 0.6 ? (o.high >= half ? 'held, but high' : '<b>room to miss inside</b>') : o.high >= half ? '<b>inside hooks: little hold</b>' : 'mixed');
+      return `${o.pk} of ${o.n} found the pocket → ${verdict}`; };
+    // 3) PinPal: first-ball strike % by ball here (last 3 years), balls you still throw
+    let pp = [];
+    try { const H = root.BTHistory, h = H && H.load ? H.load() : null; if (h && Array.isArray(h.games)) {
+      const mine = [...new Set(all.flatMap(s => (s.shots || []).map(z => z && z.ball)).filter(Boolean))].filter(b => !(BT().isRetired && BT().isRetired(b)));
+      const map = H.ballMap ? H.ballMap(mine) : {}; const since = new Date(Date.now() - 3 * 365 * 864e5).toISOString().slice(0, 10); const P = {};
+      h.games.filter(g => g && g.d >= since && g.h && (k(g.h) === k(house) || k(g.h).startsWith(k(house)) || k(house).startsWith(k(g.h)))).forEach(g => (g.f || []).forEach(x => { if (!Array.isArray(x) || x[0] > 9 || x[1] < 0) return; const nm = map[h.balls[x[1]]]; if (!nm || !mine.includes(nm)) return; const o = P[nm] = P[nm] || { ball: nm, n: 0, x: 0 }; o.n++; if (x[2] === 10) o.x++; }));
+      pp = Object.values(P).filter(o => o.n >= 30).sort((p, q) => q.x / q.n - p.x / p.n).slice(0, 4); } } catch (_e) {}
+    if (!lines.length && !pp.length && M.right.n + M.left.n < 3) return null;
+    return { house, lanes, scope, nights: use.length, lines, M, roomTxt, outS, pp };
+  }
+  function startHereHtml(S, lefty) {
+    if (!S) return '';
+    const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+    const inS = S.outS === 'right' ? 'left' : 'right';
+    const L = S.lines.length ? `<ol class="nr-list" style="margin-top:4px">${S.lines.map((o, i) => `<li><b>${esc(o.ball)}</b> at ${o.f}${o.a != null ? '/' + o.a : ''}: pocket ${pct(o.pk, o.n)}%, ${o.x} X in ${o.n} shots <span class="dim">(${o.nights} night${o.nights === 1 ? '' : 's'})</span></li>`).join('')}</ol>` : '<div class="small dim">Not enough game 1 shots on one ball and line yet (4+ each).</div>';
+    const room = `<div class="hc-lbl">Room to miss <span class="dim">(your mark read; poor releases left out)</span></div><div class="small" style="opacity:1">Outside (${S.outS} of mark): ${S.roomTxt(S.outS)}<br>Inside (${inS} of mark): ${S.roomTxt(inS)}${S.M.on.n >= 3 ? `<br>On your mark: ${S.M.on.pk} of ${S.M.on.n} found the pocket` : ''}</div>`;
+    const pp = S.pp.length ? `<div class="hc-lbl">PinPal here, last 3 years <span class="dim">(first-ball strike %)</span></div><div class="small" style="opacity:1">${S.pp.map(o => `${esc(o.ball)} ${pct(o.x, o.n)}% <span class="dim">(${o.n})</span>`).join(' · ')}</div>` : '';
+    return `<div class="hc-fc" style="border-color:rgba(99,230,210,.55)"><div class="hc-fcl" style="color:var(--accent)">🎯 Start here · from your nights ${S.scope === 'pair' && S.lanes ? 'on ' + esc(S.lanes) : 'at this house'} (${S.nights}) · practice decides</div><div class="small dim">Game 1, good releases only: ball and line that found the pocket</div>${L}${room}${pp}<div class="small dim" style="margin-top:6px">History says what to try first. If practice shows a different ball reading better, go with your eyes.</div></div>`;
+  }
+  root.BTHouseCard = { build, html, startHere, startHereHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

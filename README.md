@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v193-beta130 (held)
+- 🎯 Start here (Plan house card and Game Day House book): from your nights at this house or pair, the game 1 ball + line that found the pocket on good releases (Witsee normal range when there's a reading), room to miss outside / inside / on your mark, and PinPal first-ball strike % by ball here (last 3 years, balls you still throw). Labeled: history says what to try first; practice decides.
+
 ## Changes in v192-beta129
 - 5 Scoring Elements, Revs: uses Witsee's measured rev rate when there are 5+ sensor shots (and says when your Bowler page is off by 8+ rpm).
 - "Pocket held, carry dropped" needs 55%+ pocket in every game (a 40% game isn't "held").
