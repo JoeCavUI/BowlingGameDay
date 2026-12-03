@@ -118,8 +118,15 @@
     if (big(L.sp, true)) have.push('more short pins'); else if (L.sp && L.sp.best <= 5 && L.sp.low >= 8) have.push('no short pins');
     if (L.sym && L.sym.best >= 70) have.push('symmetric cores'); else if (big(L.sym, true)) have.push('more symmetric cores'); else if (big(L.sym, false)) have.push('more asymmetric cores');
     if (P.bestBalls && P.bestBalls.length) have.push(`${have.length ? 'led by' : 'led by'} ${P.bestBalls.slice(0, 2).map(esc).join(' and ')}`);
-    const k = P.verdict && P.verdict.k, cleanish = big(L.pearl, true) || big(L.sp, true) || k === 'clean' || (P.light != null && P.light >= 2 * Math.max(1, P.high) && P.light >= 5);
-    if (cleanish) { says.push('The ball holds and skids long here: a slick front or more oil on your line. It wants a ball that gets through the front clean and starts rolling early, so it arrives rolling instead of still skidding.'); bring.push('a pearl short pin to start'); }
+    const k = P.verdict && P.verdict.k;
+    // Two different signals, kept apart: your reads say the ball arrives light / long (→ it needs an EARLIER read),
+    // or your best games came with cleaner balls (→ pearls / short pins worked). A pearl goes longer, so it is
+    // not the fix for long / light. When both show up, say so and let practice decide.
+    const longLight = P.light != null && P.light >= 2 * Math.max(1, P.high) && P.light >= 5;
+    const cleanWon = big(L.pearl, true) || big(L.sp, true) || k === 'clean';
+    if (longLight && cleanWon) { says.push(`Mixed signals here: your reads lean long / light (${P.light} vs ${P.high} early / high), which asks for an earlier read, but your best games came with ${big(L.pearl, true) ? 'pearls' : 'short pins'}. Let practice decide between them.`); bring.push(`a ball with more surface to start${big(L.sp, true) ? ', a short pin if it still skids' : ''}, and a ${big(L.pearl, true) ? 'pearl' : 'short pin'} ready if the front is cleaner than it looks`); }
+    else if (longLight) { says.push(`The ball arrives light / long here (${P.light} long / light reads vs ${P.high} early / high): more oil on your line than your ball reads. It wants an earlier read: more surface or a shorter pin, so it arrives rolling instead of still skidding.`); bring.push('more surface (a solid or sanded cover) to start'); }
+    else if (cleanWon) { says.push(`Your better games here came with ${big(L.pearl, true) ? 'pearls' : 'short pins'}: a cleaner front / smoother read saved energy for the pins.`); bring.push(big(L.pearl, true) ? 'a pearl' : 'a short pin'); }
     else if (k === 'traction' || big(L.pearl, false)) { says.push('It takes traction to make the ball turn here: more oil volume. Pearls and short pins skid through and arrive weak.'); bring.push('your grippiest solid / hybrid'); }
     else if (k === 'friction') { says.push('Friction comes early here: you play deeper and still miss high.'); bring.push('a cleaner / later ball, or move left'); }
     if (L.sym && (L.sym.best >= 70 || big(L.sym, true))) says.push('Smooth, predictable motion wins: the backends or the lane shape punish an angular reaction.');

@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v194-beta131 (held)
+- House profile: "the ball arrives light / long" now asks for an earlier read (more surface, shorter pin), not "a pearl short pin to start" (a pearl goes longer). When your reads say long / light but your best games came with pearls or short pins, it says the signals are mixed and lets practice decide.
+
 ## Changes in v193-beta130
 - 🎯 Start here (Plan house card and Game Day House book): from your nights at this house or pair, the game 1 ball + line that found the pocket on good releases (Witsee normal range when there's a reading), room to miss outside / inside / on your mark, and PinPal first-ball strike % by ball here (last 3 years, balls you still throw). Labeled: history says what to try first; practice decides.
 
