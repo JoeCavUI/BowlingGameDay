@@ -59,6 +59,7 @@ Then open http://localhost:3000
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
 ## Changes in v194-beta131 (held)
+- Plan: planning the night before (league named for another day) dates the plan for that league night, e.g. "Dec 3, 2026 (planned Dec 2)", instead of a Check the league warning.
 - House profile: "the ball arrives light / long" now asks for an earlier read (more surface, shorter pin), not "a pearl short pin to start" (a pearl goes longer). When your reads say long / light but your best games came with pearls or short pins, it says the signals are mixed and lets practice decide.
 
 ## Changes in v193-beta130

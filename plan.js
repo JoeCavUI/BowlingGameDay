@@ -342,11 +342,13 @@
     out.dataThru = { pinpal: histThru, gameDay: [...new Set(gdX.map(g => g.d))].sort() };
     if (lanes) out.sub.push(`Lanes ${lanes}`);
     // A league named for another weekday ("Monday Night Mens" on a Friday) isn't tonight's: flag it instead of printing it as fact.
+    let planDate = today;
     if (opts.league) { const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], dn = DAYS[new Date(today + 'T12:00:00').getDay()], named = DAYS.find(dd => new RegExp('\\b' + dd.slice(0, 3), 'i').test(opts.league));
-      if (named && named !== dn) { out.sub.push(`${opts.league}?`); sec('⚠️', 'Check the league', [`The league is set to ${opts.league}, but ${fmtDate(today)} is a ${dn[0].toUpperCase() + dn.slice(1)}. Pick tonight's league so its lane read and records are used.`]); }
+      // Planning ahead (Wednesday night for Thursday's league): date the plan for the league's next day instead of warning.
+      if (named && named !== dn) { const gap = (DAYS.indexOf(named) - DAYS.indexOf(dn) + 7) % 7; const t = new Date(today + 'T12:00:00'); t.setDate(t.getDate() + gap); planDate = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; out.sub.push(opts.league); }
       else out.sub.push(opts.league); }
     out.sub.push(event === 'tournament' ? 'Tournament' : 'League night');
-    out.sub.push(fmtDate(today));
+    out.sub.push(planDate !== today ? `${fmtDate(planDate)} (planned ${fmtDate(today)})` : fmtDate(today));
 
     if (!houseLabel) { out.empty = 'Pick where you\'re bowling.'; return out; }
     if (G.length < MIN_HOUSE && !sess.length) {
