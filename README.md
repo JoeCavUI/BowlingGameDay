@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v195-beta132
+- New: My Game Blueprint (Bowler page → My Game Blueprint, also linked from Tonight). One page: who you are on the lane (Witsee release averages and how repeatable each part is), your assets and limits (your words plus what the season review finds), how you score (your rules) and the one or two things to work on now. Your words are editable and saved; the numbers update from your data. Prints to one page.
+
 ## Changes in v194-beta131
 - 📋 Tonight: a one-page plan summary (balls by game, line and first move, room to miss here, what to watch, focus) at the top of the plan, saved as its own page (tonight.html). Game Day shows a "📋 Tonight's plan" link for 3 days after you build it.
 - Plan: planning the night before (league named for another day) dates the plan for that league night, e.g. "Dec 3, 2026 (planned Dec 2)", instead of a Check the league warning.

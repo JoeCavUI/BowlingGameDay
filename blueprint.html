@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1116" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bowling" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <title>My Game Blueprint</title>
+  <link rel="stylesheet" href="styles.css?v=195" />
+  <style>
+    .bp-sec h2{display:flex;align-items:center;gap:10px}
+    .bp-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.1);font-size:15px}
+    .bp-h{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.65;margin:12px 0 4px}
+    .bp-d,.bp-l{margin:0;padding-left:18px}.bp-d li,.bp-l li{margin:4px 0;line-height:1.4}
+    .bp-l li{display:flex;gap:8px;align-items:flex-start}.bp-t{flex:1;outline:none;border-bottom:1px dashed rgba(255,255,255,.18);padding:2px 0}
+    .bp-t:focus{border-bottom-color:rgba(255,255,255,.6)}
+    .bp-x{background:none;border:0;color:inherit;opacity:.45;font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+    .bp-add{margin-top:6px;font-size:13px;padding:6px 10px}
+    .bp-rel{width:100%;border-collapse:collapse;margin:4px 0 6px}.bp-rel td,.bp-rel th{padding:6px 4px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08)}
+    .bp-rel th{font-size:12px;opacity:.65;font-weight:600}
+    .bp-chip{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+    .bp-chip.ok{background:rgba(60,180,110,.2)}.bp-chip.mid{background:rgba(220,170,40,.2)}.bp-chip.bad{background:rgba(220,80,70,.22)}
+    @media print{.navlinks,.no-print,.bp-x,.bp-add{display:none!important}body{background:#fff;color:#000}.panel{border:1px solid #ccc;break-inside:avoid}.bp-t{border:0}}
+  </style>
+</head>
+<body data-page="bowler">
+  <div class="navlinks"></div>
+  <div class="container"><div id="bpOut"></div></div>
+  <script src="app.js?v=195"></script>
+  <script src="pinpal.js?v=195"></script>
+  <script src="history.js?v=195"></script>
+  <script src="sensor.js?v=195"></script>
+  <script src="season.js?v=195"></script>
+  <script src="blueprint.js?v=195"></script>
+  <script>BT.renderNav('bowler'); BTBlueprint.render(document.getElementById('bpOut'));</script>
+</body>
+</html>
