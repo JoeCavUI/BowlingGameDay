@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v196-beta133
+- My Game Blueprint: "My limits" is now "My current challenges" (starting text reworded; your edits are kept), a new "My ideal ball reaction" section, "Right now" split into Physical and Lane strategy, carry by where the ball hits (high / flush / light), and your Witsee release in game 1 vs game 3 as a fatigue check. Spread labels instead of grades; print layout fixed.
+
 ## Changes in v195-beta132
 - New: My Game Blueprint (Bowler page → My Game Blueprint, also linked from Tonight). One page: who you are on the lane (Witsee release averages and how repeatable each part is), your assets and limits (your words plus what the season review finds), how you score (your rules) and the one or two things to work on now. Your words are editable and saved; the numbers update from your data. Prints to one page.
 

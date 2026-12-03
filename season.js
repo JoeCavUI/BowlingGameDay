@@ -131,7 +131,7 @@
     let goals = null; try { const G = (BT().goalsAll ? BT().goalsAll() : []).filter(g => g.result); if (G.length) { const L = G.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 5); goals = `${G.filter(g => g.result === 'done').length} of ${G.length} goals met · newest first: ${L.map(g => g.result === 'done' ? '✅' : '❌').join(' ')}`; } } catch (_e) {}
     if (goals) habits.push(`<b>Goals:</b> ${goals}.`);
     work.sort((a, b) => b.pins - a.pins);
-    return { enough: true, nights: S.length, games: three, first: S[0].savedAt, last: S[S.length - 1].savedAt, n, strike: pc(xN, n), pocket: pkP, carry: cy, gA, right, wrong, habits, work: work.slice(0, 3), stageRows, early, carryLead: leaves.high > leaves.light * 1.25 ? 'high' : leaves.light > leaves.high * 1.25 ? 'light' : '' };
+    return { enough: true, nights: S.length, games: three, first: S[0].savedAt, last: S[S.length - 1].savedAt, n, strike: pc(xN, n), pocket: pkP, carry: cy, byType, gA, right, wrong, habits, work: work.slice(0, 3), stageRows, early, carryLead: leaves.high > leaves.light * 1.25 ? 'high' : leaves.light > leaves.high * 1.25 ? 'light' : '' };
   }
 
   // 🛌 Rest and load: your average by days of rest before the night and by nights bowled in the 7 days up to it (last 12 months).
