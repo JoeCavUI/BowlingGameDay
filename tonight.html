@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1116" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bowling" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <title>Tonight</title>
+  <link rel="stylesheet" href="styles.css?v=193" />
+</head>
+<body data-page="plan">
+  <div class="navlinks"></div>
+  <div class="container">
+    <div id="sumOut"></div>
+    <div class="panel no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn" href="plan.html">Full plan →</a>
+      <a class="btn secondary" href="gameday.html">Game Day</a>
+    </div>
+  </div>
+  <script src="app.js?v=193"></script>
+  <script>
+    (function () {
+      const o = document.getElementById('sumOut'); let S = null; try { S = JSON.parse(localStorage.getItem('bt_plan_summary_v1') || 'null'); } catch (_e) {}
+      if (!S || !S.html) { o.innerHTML = '<div class="panel"><b>No plan yet.</b><div class="small">Build one on the Plan page; its one-page summary shows here.</div></div>'; return; }
+      const age = Math.round((Date.now() - (S.at || 0)) / 864e5);
+      o.innerHTML = `<div class="panel pl-sum">${S.html}<div class="small dim" style="margin-top:6px">Built ${new Date(S.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${age >= 3 ? ` · ${age} days old: rebuild it on the Plan page` : ''}.</div></div>`;
+    })();
+  </script>
+</body>
+</html>

@@ -4,7 +4,7 @@
 const CACHE = 'bowling-tool-v193-beta130';
 const SHELL = [
   './', 'index.html', 'bowler.html', 'arsenal.html', 'analyze.html', 'lane.html',
-  'oil.html', 'gameday.html', 'plan.html', 'angle.html', 'scores.html', 'guide.html', 'styles.css?v=175', 'app.js?v=175', 'coach.js?v=175', 'chart.js?v=175', 'pinpal.js?v=175', 'history.js?v=175', 'plan.js?v=175', 'insight.js?v=175', 'cloud.js?v=175', 'stats.js?v=175', 'replay.js?v=175', 'trends.js?v=175', 'season.js?v=175', 'housecard.js?v=175', 'gaplab.js?v=175', 'eyes.js?v=175', 'sensor.js?v=175',
+  'oil.html', 'gameday.html', 'plan.html', 'tonight.html', 'angle.html', 'scores.html', 'guide.html', 'styles.css?v=175', 'app.js?v=175', 'coach.js?v=175', 'chart.js?v=175', 'pinpal.js?v=175', 'history.js?v=175', 'plan.js?v=175', 'insight.js?v=175', 'cloud.js?v=175', 'stats.js?v=175', 'replay.js?v=175', 'trends.js?v=175', 'season.js?v=175', 'housecard.js?v=175', 'gaplab.js?v=175', 'eyes.js?v=175', 'sensor.js?v=175',
   'databalls.csv', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'
 ];

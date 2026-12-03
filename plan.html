@@ -163,6 +163,43 @@
       $('#noteTxt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
       document.querySelectorAll('#notesSec [data-del]').forEach(b => b.addEventListener('click', () => { if (confirm('Remove this note?')) { BTInsight.removeNote(b.dataset.del); render(plan); } }));
     }
+    // 📋 Tonight: one-page summary of the plan, saved so tonight.html (linked from Game Day and Home) can show it.
+    function buildSummary(p) {
+      const out = $('#planOut'); if (!out) return;
+      const txt = out.innerText || '';
+      const grab = (re) => { const m = txt.match(re); return m ? m[1].trim() : ''; };
+      const ballOf = (re) => grab(re).replace(/\s+(Solid|Pearl|Hybrid|Polyester|Urethane|Plastic)$/i, '').trim(); // the bag card adds the cover after the name
+      const start = ballOf(/Start with:\s*([^\n·]+)/), g2 = ballOf(/Game 2 ball here \(when it changes\):\s*([^\n·]+)/), g3 = ballOf(/Game 3 ball here \(when it changes\):\s*([^\n·]+)/), backup = ballOf(/Your recent ball here \(backup\):\s*([^\n·]+)/), spare = grab(/Spare ball:\s*([^\n.]+)/);
+      const house = (BT.lsGet(LAST, {}) || {}).house || p.house || '', lanes = BT.formatLanes ? BT.formatLanes($('#pLanes').value) : $('#pLanes').value;
+      const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, lf = /^l/i.test(String(bw.handedness || '')), S = BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [];
+      let C = null, SH = null; try { C = BTHouseCard.build(house, lanes, S, lf); SH = BTHouseCard.startHere(house, lanes, S, lf); } catch (_e) {}
+      const sec = (h) => (p.sections || []).find(x => x.h === h), strip = (t) => String(t || '').replace(/<[^>]+>/g, '');
+      const li = (a) => a.filter(Boolean).map(x => `<li>${x}</li>`).join('');
+      const fc = C && C.fc;
+      const balls = li([
+        start || (fc && fc.ball) ? `<b>Start:</b> ${esc(start || fc.ball)}` /* the line comes from Starting line below: the forecast's 16/9 is where game 1 settled, not where it starts */ : '',
+        g2 ? `<b>Game 2, if it changes:</b> ${esc(g2)}` : '', g3 ? `<b>Game 3, if it changes:</b> ${esc(g3)}` : '',
+        backup ? `<b>Backup:</b> ${esc(backup)}` : '', spare ? `<b>Spares:</b> ${esc(spare)}` : '']);
+      const sl = sec('Starting line'), lineItems = li([fc && fc.mG ? `First move: ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `game ${fc.mG}`}, about ${fc.boards} ${fc.dir}.` : '', sl && sl.items[0] ? strip(sl.items[0]) : '']);
+      const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+      const room = SH && SH.M && SH.M.on.n >= 3 ? `<li>On your mark: <b>${pc(SH.M.on.pk, SH.M.on.n)}</b> to the pocket · missed ${SH.outS} (outside): <b>${pc(SH.M[SH.outS].pk, SH.M[SH.outS].n)}</b> · missed ${SH.outS === 'right' ? 'left' : 'right'} (inside): <b>${pc(SH.M[SH.outS === 'right' ? 'left' : 'right'].pk, SH.M[SH.outS === 'right' ? 'left' : 'right'].n)}</b></li>` : '';
+      const rep = grab(/Repeating here:\s*([^\n]+)/);
+      const ifs = sec('If / then'), sp = sec('Spares'), fo = sec('Focus');
+      const watch = li([rep ? `🔁 ${esc(rep)}` : '', ...(ifs ? ifs.items.slice(0, 3).map(strip).map(esc) : []), sp && sp.items[0] ? esc(strip(sp.items[0])) : '']);
+      const focus = fo ? li(fo.items.map(strip).map(esc)) : '';
+      const head = `<div class="pl-title">📋 Tonight · ${esc(house)}${lanes ? ' ' + esc(lanes) : ''}</div><div class="pl-sub">${p.sub.filter(x => !/^Lanes /.test(x)).map(esc).join(' · ')}</div>`;
+      const body = `${head}
+        ${balls ? `<h3 class="pl-h3">🎳 Balls</h3><ul>${balls}</ul>` : ''}
+        ${lineItems ? `<h3 class="pl-h3">📍 Line</h3><ul>${lineItems}</ul>` : ''}
+        ${room ? `<h3 class="pl-h3">🎯 Room to miss here</h3><ul>${room}</ul>` : ''}
+        ${watch ? `<h3 class="pl-h3">👀 Watch</h3><ul>${watch}</ul>` : ''}
+        ${focus ? `<h3 class="pl-h3">🧠 Focus</h3><ul>${focus}</ul>` : ''}
+        <div class="small dim" style="margin-top:8px">History says what to try first; practice decides.</div>`;
+      const box = document.createElement('div'); box.className = 'panel pl-sum'; box.id = 'planSummary';
+      box.innerHTML = body + `<div class="no-print" style="margin-top:8px"><a class="btn secondary" href="tonight.html">📋 Open as its own page</a></div>`;
+      out.prepend(box);
+      try { localStorage.setItem('bt_plan_summary_v1', JSON.stringify({ html: body, house, lanes, at: Date.now() })); } catch (_e) {}
+    }
     function render(p) {
       const today = BT.localDate();
       const head = `<div class="pl-head"><div class="pl-title">${esc(p.title)}</div><div class="pl-sub">${p.sub.map(esc).join(' · ')}</div></div>`;
@@ -174,6 +211,7 @@
       let hcH = ''; try { if (window.BTHouseCard) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, lf = /^l/i.test(String(bw.handedness || '')); hcH = BTHouseCard.html(BTHouseCard.build($('#pHouse').value.trim(), BT.formatLanes($('#pLanes').value), BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lf), lf); } } catch (e) { console.error(e); }
       $('#planOut').innerHTML = (BT.goalBanner ? BT.goalBanner($('#pHouse').value.trim()) : '') + hcH + `<div class="panel pl-sheet">${head}${empty}${secs}${extra}${foot}</div>` + (hbH ? `<div class="panel">${hbH}</div>` : '');
       wireNotes();
+      try { buildSummary(p); } catch (e) { console.error(e); }
       $('#planActions').style.display = '';
       $('#pSaveBag').style.display = p.recBag && p.recBag.length ? '' : 'none';
     }

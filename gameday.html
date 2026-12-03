@@ -128,6 +128,7 @@
             <div class="small" style="margin-top:6px">Fill shots (10th-frame bonus balls) are left out of coaching. The lane alternates automatically from your pair + starting lane.</div>
           </details>
         </details>
+        <a class="panel gd-sum no-print" id="tonightLink" href="tonight.html" style="display:none;text-decoration:none"><span>📋 <b>Tonight's plan</b> <span class="small" id="tonightLinkSub"></span></span><span class="gd-sum-i">Open ›</span></a>
         <details class="panel gd-fold" id="hbFold" style="display:none"><summary><span class="gd-fold-title">📒 House book</span> <span class="small" id="hbSum"></span></summary><div id="hbBody" style="margin-top:8px"></div></details>
 
         <div id="goalBox"></div>
@@ -765,6 +766,8 @@ function selectedPills(container) {
         x.addEventListener('change', () => { const v = x.value.trim(); if (v === '') { lastOk[k] = v; return; } const n = Number(v);
           if (!Number.isFinite(n) || n < -5 || n > 45) { const nm = { feet: 'Slide', arrows: 'Target', bp: 'Breakpoint' }[k]; x.value = lastOk[k] || ''; try { toast(`${nm} ${v} isn't a board (1 to 45). Kept ${x.value || 'blank'}: check the number.`); } catch (_e) {} try { paintFolds(); updateLineMath(); } catch (_e) {} }
           else lastOk[k] = v; }); }); }
+    // 📋 Link to tonight's plan summary (built on the Plan page in the last 3 days).
+    try { const S = JSON.parse(localStorage.getItem('bt_plan_summary_v1') || 'null'); if (S && S.html && Date.now() - (S.at || 0) < 3 * 864e5) { const a = document.getElementById('tonightLink'); a.style.display = ''; document.getElementById('tonightLinkSub').textContent = '· ' + [S.house, S.lanes].filter(Boolean).join(' '); } } catch (_e) {}
     // One "Change something" panel: line, ball, LASER and Why together. Folds back after each shot.
     const setFold = (open) => { const f = folds(); f.line = !open; f.ball = true; try { localStorage.setItem(FOLD_KEY, JSON.stringify(f)); } catch (_e) {} paintFolds(); try { paintWhy(); } catch (_e) {} };
     const toggleFold = () => setFold(folds().line);
