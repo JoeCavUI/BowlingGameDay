@@ -97,13 +97,13 @@
   // and your PinPal strike rate by ball here. Evidence for practice to confirm, not an order.
   function startHere(house, lanes, sessions, lefty) {
     const all = (sessions || []).filter(s => s && Array.isArray(s.shots));
-    const at = all.filter(s => !(s.hurt && s.hurt.on)).filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
+    const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
     const pairN = lanes ? at.filter(s => s.lanes === lanes) : [];
     const use = pairN.length >= 3 ? pairN : at, scope = pairN.length >= 3 ? 'pair' : 'house';
     const C = root.BTCoach; let R = null; try { R = C && C.releaseRange ? C.releaseRange(all) : null; } catch (_e) {}
     const odd = (z) => { if (!z.sensor || !R || !R.speed) return false; const v = (kk) => Number(z.sensor[kk]); const out = (kk, pad) => R[kk] && Number.isFinite(v(kk)) && (v(kk) < R[kk].lo - pad || v(kk) > R[kk].hi + pad); return out('speed', 0.1) || out('rpm', 1) || out('rot', 1) || out('tilt', 1) || out('loft', 0.1); };
     const X = (z) => !BT().standingPins(z).length, PK = (z) => X(z) || BT().isPocketHit(z);
-    const sh = use.flatMap(s => (s.shots || []).filter(z => z && z.type !== 'gameStart' && !z.isFill));
+    const sh = use.flatMap(s => (s.shots || []).filter(z => z && z.type !== 'gameStart' && !z.isFill && !(C && C.isHurtShot && C.isHurtShot(s, z))));
     // a shot reads the line if it wasn't a poor release (Witsee normal beats your tag when there's a sensor reading)
     const reads = (z) => z.sensor && R && R.speed ? !odd(z) : Number(z.executionQuality) !== 1;
     // 1) ball + line in game 1

@@ -128,7 +128,7 @@
             <div class="small" style="margin-top:6px">Fill shots (10th-frame bonus balls) are left out of coaching. The lane alternates automatically from your pair + starting lane.</div>
           </details>
         </details>
-        <div class="panel no-print" id="hurtBox" style="padding:10px 12px"><label class="gd-laneinfo" style="margin:0"><input type="checkbox" id="hurtOn" /> 🩹 Playing hurt tonight</label><input id="hurtNote" class="input" maxlength="40" placeholder="Where? e.g. hip" style="margin-top:6px;display:none" /><div class="small dim" id="hurtHelp" style="display:none;margin-top:4px">Tonight's release numbers stay out of your normal range, and release changes are read as the injury, not technique.</div></div>
+        <div class="panel no-print" id="hurtBox" style="padding:10px 12px"><label class="gd-laneinfo" style="margin:0"><input type="checkbox" id="hurtOn" /> 🩹 Playing hurt <span id="hurtG">this game</span></label><input id="hurtNote" class="input" maxlength="40" placeholder="Where? e.g. hip" style="margin-top:6px;display:none" /><div class="small dim" id="hurtHelp" style="display:none;margin-top:4px">Marks the game you're in. Those shots stay out of your normal range, and release changes there are read as the injury, not technique. Uncheck it when you start a game that feels fine.</div></div>
         <a class="panel gd-sum no-print" id="tonightLink" href="tonight.html" style="display:none;text-decoration:none"><span>📋 <b>Tonight's plan</b> <span class="small" id="tonightLinkSub"></span></span><span class="gd-sum-i">Open ›</span></a>
         <details class="panel gd-fold" id="hbFold" style="display:none"><summary><span class="gd-fold-title">📒 House book</span> <span class="small" id="hbSum"></span></summary><div id="hbBody" style="margin-top:8px"></div></details>
 
@@ -769,11 +769,13 @@ function selectedPills(container) {
           else lastOk[k] = v; }); }); }
     // 🩹 Playing hurt: saved with the night so the reviews don't read an injury as technique.
     const HURT_KEY = 'bt_gd_hurt_v1';
-    { const cb = document.getElementById('hurtOn'), nt = document.getElementById('hurtNote'), hp = document.getElementById('hurtHelp');
-      const paint = () => { const on = cb.checked; nt.style.display = on ? '' : 'none'; hp.style.display = on ? '' : 'none'; document.getElementById('hurtBox').style.borderColor = on ? '#f5b942' : ''; };
-      try { const H = JSON.parse(localStorage.getItem(HURT_KEY) || 'null'); if (H && H.on && Date.now() - (H.at || 0) < 18 * 3600e3) { cb.checked = true; nt.value = H.note || ''; } } catch (_e) {}
-      const save = () => { try { if (cb.checked) localStorage.setItem(HURT_KEY, JSON.stringify({ on: true, note: nt.value.trim().slice(0, 40), at: Date.now() })); else localStorage.removeItem(HURT_KEY); } catch (_e) {} paint(); };
-      cb.addEventListener('change', save); nt.addEventListener('change', save); paint(); }
+    { const cb = document.getElementById('hurtOn'), nt = document.getElementById('hurtNote'), hp = document.getElementById('hurtHelp'), hg = document.getElementById('hurtG');
+      const gNow = () => { try { return Number(currentGameNumber()) || 1; } catch (_e) { return 1; } };
+      const get = () => { try { const H = JSON.parse(localStorage.getItem(HURT_KEY) || 'null'); return H && Date.now() - (H.at || 0) < 18 * 3600e3 ? H : null; } catch (_e) { return null; } };
+      const paint = () => { const H = get(), g = gNow(), L = H && Array.isArray(H.games) ? H.games : []; cb.checked = L.includes(g); const any = L.length > 0; nt.style.display = any ? '' : 'none'; hp.style.display = any ? '' : 'none'; if (H && !nt.value) nt.value = H.note || ''; hg.textContent = `(game ${g})` + (L.filter(x => x !== g).length ? ` · marked: game ${L.join(' & ')}` : ''); document.getElementById('hurtBox').style.borderColor = cb.checked ? '#f5b942' : ''; };
+      const save = () => { const H = get() || { on: true, games: [] }, g = gNow(), L = new Set((H.games || []).map(Number)); if (cb.checked) L.add(g); else L.delete(g); const out = { on: L.size > 0, games: [...L].sort((a, z) => a - z), note: nt.value.trim().slice(0, 40), at: Date.now() }; try { if (out.on) localStorage.setItem(HURT_KEY, JSON.stringify(out)); else localStorage.removeItem(HURT_KEY); } catch (_e) {} paint(); };
+      cb.addEventListener('change', save); nt.addEventListener('change', () => { const H = get(); if (H) { H.note = nt.value.trim().slice(0, 40); localStorage.setItem(HURT_KEY, JSON.stringify(H)); } });
+      paint(); setInterval(paint, 4000); }
     // 📋 Link to tonight's plan summary (built on the Plan page in the last 3 days).
     try { const S = JSON.parse(localStorage.getItem('bt_plan_summary_v1') || 'null'); if (S && S.html && Date.now() - (S.at || 0) < 3 * 864e5) { const a = document.getElementById('tonightLink'); a.style.display = ''; document.getElementById('tonightLinkSub').textContent = '· ' + [S.house, S.lanes].filter(Boolean).join(' '); } } catch (_e) {}
     // One "Change something" panel: line, ball, LASER and Why together. Folds back after each shot.
@@ -2697,7 +2699,7 @@ function sessionSummary(shots) {
         shots: [...sessionShots],
         pairs: tourneyOn() ? Object.assign({}, gamePairs) : undefined,
         sensor: sensorCtx(),
-        hurt: (() => { try { const H = JSON.parse(localStorage.getItem('bt_gd_hurt_v1') || 'null'); return H && H.on ? { on: true, note: H.note || '' } : undefined; } catch (_e) { return undefined; } })(),
+        hurt: (() => { try { const H = JSON.parse(localStorage.getItem('bt_gd_hurt_v1') || 'null'); return H && H.on ? { on: true, note: H.note || '', games: H.games || [] } : undefined; } catch (_e) { return undefined; } })(),
       };
       let sessions = BT.lsGet(BT.KEYS.GAME_SESSIONS, []);
       // Saving the same night twice (double tap, or save → reopen → save) replaces it instead of adding a copy.
