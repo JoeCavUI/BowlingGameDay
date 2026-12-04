@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v197-beta134 (held)
+- 🩹 Playing hurt: a switch on Game Day (with "where?", e.g. hip) saved with the night, and a "Played hurt this night" switch in the night review to set it after the fact. Hurt nights are left out of your Witsee normal release range (lane map) and the Start here card, and late-night signs say to read release changes as the injury, not technique.
+
 ## Changes in v196-beta133
 - My Game Blueprint: "My limits" is now "My current challenges" (starting text reworded; your edits are kept), a new "My ideal ball reaction" section, "Right now" split into Physical and Lane strategy, carry by where the ball hits (high / flush / light), and your Witsee release in game 1 vs game 3 as a fatigue check. Spread labels instead of grades; print layout fixed.
 

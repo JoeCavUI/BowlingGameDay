@@ -128,6 +128,7 @@
             <div class="small" style="margin-top:6px">Fill shots (10th-frame bonus balls) are left out of coaching. The lane alternates automatically from your pair + starting lane.</div>
           </details>
         </details>
+        <div class="panel no-print" id="hurtBox" style="padding:10px 12px"><label class="gd-laneinfo" style="margin:0"><input type="checkbox" id="hurtOn" /> 🩹 Playing hurt tonight</label><input id="hurtNote" class="input" maxlength="40" placeholder="Where? e.g. hip" style="margin-top:6px;display:none" /><div class="small dim" id="hurtHelp" style="display:none;margin-top:4px">Tonight's release numbers stay out of your normal range, and release changes are read as the injury, not technique.</div></div>
         <a class="panel gd-sum no-print" id="tonightLink" href="tonight.html" style="display:none;text-decoration:none"><span>📋 <b>Tonight's plan</b> <span class="small" id="tonightLinkSub"></span></span><span class="gd-sum-i">Open ›</span></a>
         <details class="panel gd-fold" id="hbFold" style="display:none"><summary><span class="gd-fold-title">📒 House book</span> <span class="small" id="hbSum"></span></summary><div id="hbBody" style="margin-top:8px"></div></details>
 
@@ -766,6 +767,13 @@ function selectedPills(container) {
         x.addEventListener('change', () => { const v = x.value.trim(); if (v === '') { lastOk[k] = v; return; } const n = Number(v);
           if (!Number.isFinite(n) || n < -5 || n > 45) { const nm = { feet: 'Slide', arrows: 'Target', bp: 'Breakpoint' }[k]; x.value = lastOk[k] || ''; try { toast(`${nm} ${v} isn't a board (1 to 45). Kept ${x.value || 'blank'}: check the number.`); } catch (_e) {} try { paintFolds(); updateLineMath(); } catch (_e) {} }
           else lastOk[k] = v; }); }); }
+    // 🩹 Playing hurt: saved with the night so the reviews don't read an injury as technique.
+    const HURT_KEY = 'bt_gd_hurt_v1';
+    { const cb = document.getElementById('hurtOn'), nt = document.getElementById('hurtNote'), hp = document.getElementById('hurtHelp');
+      const paint = () => { const on = cb.checked; nt.style.display = on ? '' : 'none'; hp.style.display = on ? '' : 'none'; document.getElementById('hurtBox').style.borderColor = on ? '#f5b942' : ''; };
+      try { const H = JSON.parse(localStorage.getItem(HURT_KEY) || 'null'); if (H && H.on && Date.now() - (H.at || 0) < 18 * 3600e3) { cb.checked = true; nt.value = H.note || ''; } } catch (_e) {}
+      const save = () => { try { if (cb.checked) localStorage.setItem(HURT_KEY, JSON.stringify({ on: true, note: nt.value.trim().slice(0, 40), at: Date.now() })); else localStorage.removeItem(HURT_KEY); } catch (_e) {} paint(); };
+      cb.addEventListener('change', save); nt.addEventListener('change', save); paint(); }
     // 📋 Link to tonight's plan summary (built on the Plan page in the last 3 days).
     try { const S = JSON.parse(localStorage.getItem('bt_plan_summary_v1') || 'null'); if (S && S.html && Date.now() - (S.at || 0) < 3 * 864e5) { const a = document.getElementById('tonightLink'); a.style.display = ''; document.getElementById('tonightLinkSub').textContent = '· ' + [S.house, S.lanes].filter(Boolean).join(' '); } } catch (_e) {}
     // One "Change something" panel: line, ball, LASER and Why together. Folds back after each shot.
@@ -2689,6 +2697,7 @@ function sessionSummary(shots) {
         shots: [...sessionShots],
         pairs: tourneyOn() ? Object.assign({}, gamePairs) : undefined,
         sensor: sensorCtx(),
+        hurt: (() => { try { const H = JSON.parse(localStorage.getItem('bt_gd_hurt_v1') || 'null'); return H && H.on ? { on: true, note: H.note || '' } : undefined; } catch (_e) { return undefined; } })(),
       };
       let sessions = BT.lsGet(BT.KEYS.GAME_SESSIONS, []);
       // Saving the same night twice (double tap, or save → reopen → save) replaces it instead of adding a copy.
@@ -2696,6 +2705,7 @@ function sessionSummary(shots) {
       sessions.unshift(payload);
       BT.lsSet(BT.KEYS.GAME_SESSIONS, sessions);
       localStorage.removeItem(SESSION_KEY);
+      try { localStorage.removeItem('bt_gd_hurt_v1'); } catch (_e) {}
       if (eyeball && eyeball.n) {
         const p = eyeball.parts || {};
         const bits = [`Mark tracked ${p.mark ?? '—'}%`, `Pocket ${p.pocket ?? '—'}%`];

@@ -2316,14 +2316,14 @@
   const REL = [['speed', 'speed', 'mph', 1], ['rpm', 'revs', 'rpm', 0], ['rot', 'rotation', '°', 0], ['tilt', 'tilt', '°', 0], ['loft', 'loft', 'ft', 1]];
   function releaseRange(sessions) {
     const V = {}; REL.forEach(([k]) => { V[k] = []; });
-    (sessions || []).forEach(S => ((S && S.shots) || []).forEach(x => { const z = x && x.type !== 'gameStart' && x.sensor; if (!z) return; REL.forEach(([k]) => { const v = Number(z[k]); if (Number.isFinite(v)) V[k].push(v); }); }));
+    (sessions || []).filter(S => !(S && S.hurt && S.hurt.on)).forEach(S => ((S && S.shots) || []).forEach(x => { const z = x && x.type !== 'gameStart' && x.sensor; /* 🩹 hurt nights aren't your normal */ if (!z) return; REL.forEach(([k]) => { const v = Number(z[k]); if (Number.isFinite(v)) V[k].push(v); }); }));
     const out = { n: V.speed.length };
     REL.forEach(([k]) => { const a = V[k].sort((p, q) => p - q); if (a.length < 12) return; const q = (f) => a[Math.min(a.length - 1, Math.max(0, Math.round(f * (a.length - 1))))]; out[k] = { lo: q(0.1), hi: q(0.9), mid: q(0.5) }; });
     return out;
   }
   function inRange(z, R) { const off = []; REL.forEach(([k, nm, u, dp]) => { const r = R[k], v = Number(z[k]); if (!r || !Number.isFinite(v)) return; const pad = k === 'speed' ? 0.1 : k === 'loft' ? 0.1 : 1; if (v < r.lo - pad) off.push(`${nm} low (${v.toFixed(dp)} ${u})`); else if (v > r.hi + pad) off.push(`${nm} high (${v.toFixed(dp)} ${u})`); }); return off; }
   function laneMap(S, sessions, bowler) {
-    const prof = bowlerProfile(bowler || {}), lefty = prof.lefty, R = releaseRange(sessions && sessions.length ? sessions : [S]);
+    const prof = bowlerProfile(bowler || {}), lefty = prof.lefty, R = (() => { const r = releaseRange(sessions && sessions.length ? sessions : [S]); return r.speed ? r : releaseRange([Object.assign({}, S, { hurt: null })]); })();
     if (!R.speed) return null;
     const shots = ((S && S.shots) || []).filter(x => x && x.type !== 'gameStart' && x.sensor);
     if (shots.length < 6) return null;

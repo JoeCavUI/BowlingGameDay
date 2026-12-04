@@ -97,7 +97,7 @@
   // and your PinPal strike rate by ball here. Evidence for practice to confirm, not an order.
   function startHere(house, lanes, sessions, lefty) {
     const all = (sessions || []).filter(s => s && Array.isArray(s.shots));
-    const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
+    const at = all.filter(s => !(s.hurt && s.hurt.on)).filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
     const pairN = lanes ? at.filter(s => s.lanes === lanes) : [];
     const use = pairN.length >= 3 ? pairN : at, scope = pairN.length >= 3 ? 'pair' : 'house';
     const C = root.BTCoach; let R = null; try { R = C && C.releaseRange ? C.releaseRange(all) : null; } catch (_e) {}
