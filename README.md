@@ -59,6 +59,7 @@ Then open http://localhost:3000
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
 ## Changes in v197-beta134 (held)
+- 📡 Skid, then snap: on Witsee nights with a long skid (median 43+ ft), high hits read as a sharp backend, not the fronts reading early. Angle and the angle drill suggest a smoother or earlier-reading ball or lower tilt, not a later ball; the night's lane motion says so too.
 - 🩹 Playing hurt, by game: on Game Day the switch marks the game you're in (uncheck it in a game that feels fine); in the night review, check "Played hurt" and pick the games (none = the whole night) and where (e.g. hip). Hurt games' shots are left out of your Witsee normal release range (lane map) and the Start here card, and late-night signs say to read release changes there as the injury, not technique.
 
 ## Changes in v196-beta133
