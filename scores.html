@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=196" />
+  <link rel="stylesheet" href="styles.css?v=197" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=196"></script>
-  <script src="coach.js?v=196"></script>
-  <script src="eyes.js?v=196"></script>
-  <script src="pinpal.js?v=196"></script>
-  <script src="history.js?v=196"></script>
-  <script src="profile.js?v=196"></script>
-  <script src="stats.js?v=196"></script>
-  <script src="replay.js?v=196"></script>
-  <script src="trends.js?v=196"></script>
-  <script src="season.js?v=196"></script>
-  <script src="sensor.js?v=196"></script>
+  <script src="app.js?v=197"></script>
+  <script src="coach.js?v=197"></script>
+  <script src="eyes.js?v=197"></script>
+  <script src="pinpal.js?v=197"></script>
+  <script src="history.js?v=197"></script>
+  <script src="profile.js?v=197"></script>
+  <script src="stats.js?v=197"></script>
+  <script src="replay.js?v=197"></script>
+  <script src="trends.js?v=197"></script>
+  <script src="season.js?v=197"></script>
+  <script src="sensor.js?v=197"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -665,7 +665,7 @@
       try { const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
         const sp = BTCoach.shortPinNight({ shots: real }, bowler);
         if (sp.motion || sp.sp.n) { const pct = (a) => a.n ? Math.round(a.x / a.n * 100) + '%' : '–';
-          const mt = sp.motion ? `${BTCoach.MOTION_TXT[sp.motion]} (opening ball ${esc(sp.lm.ball)}: ${sp.motion === 'down' ? sp.lm.down : sp.motion === 'early' ? sp.lm.early : sp.lm.long} of ${sp.lm.n} good shots)` : 'not clear from the opening shots';
+          const ssn = sp.motion === 'early' && BTCoach.skidSnap ? BTCoach.skidSnap(s.shots || []) : null; const mt = ssn ? `backend too sharp (skid, then snap: Witsee skid ${ssn.skid} ft, so not the fronts reading early) (opening ball ${esc(sp.lm.ball)})` : sp.motion ? `${BTCoach.MOTION_TXT[sp.motion]} (opening ball ${esc(sp.lm.ball)}: ${sp.motion === 'down' ? sp.lm.down : sp.motion === 'early' ? sp.lm.early : sp.lm.long} of ${sp.lm.n} good shots)` : 'not clear from the opening shots';
           T.push({ k: '🎯 Lane motion & short pin', t: `Lane motion: ${mt}.${sp.sp.n ? ` Short pin (${sp.spBalls.map(esc).join(', ')}): ${sp.sp.x} strikes on ${sp.sp.n} (${pct(sp.sp)})${!sp.other.n ? ': every ball you threw tonight was a short pin, so there\'s nothing to compare it with' : ` vs ${pct(sp.other)} with the rest`}${sp.worked == null || !sp.other.n ? '' : sp.worked ? ': it beat your other balls' : sp.dropped ? ': dropped after a few shots, counts as didn\'t' : ': it didn\'t beat your other balls'}.` : ' No short pin thrown.'}${sp.motion === 'down' && !sp.sp.n ? ' A short-pin look you didn\'t use.' : ''}${sp.motion === 'early' && sp.worked === false ? ' Fits your rule: no short pin when the fronts read early.' : ''}` }); } } catch (_e) {}
       // 🖐️ Late-night signs: hand / fit / fatigue from your taps (game 1 vs your last game), plus how much you'd bowled that week.
       try { const L = BTCoach.lateSigns(real); if (L.length) { let wk = '';
