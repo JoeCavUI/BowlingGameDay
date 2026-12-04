@@ -144,7 +144,8 @@
     if (ctx.switchBall) { const s = scored.find(x => x.n === ctx.switchBall.to);
       // This house wins when it has a real record: 10+ games here, 5+ below your average here = the other-house switch record doesn't add it.
       const weakHere = s && s.os && s.os.n >= 10 && ctx.S && s.os.avg <= ctx.S.avg - 5;
-      if (weakHere) switchHere = { n: s.n, avg: s.os.avg, games: s.os.n, base: ctx.S.avg };
+      if (weakHere && picked.includes(s)) { /* already in the bag for its own record here (e.g. a game 2 ball): no "Not added" note */ }
+      else if (weakHere) switchHere ={ n: s.n, avg: s.os.avg, games: s.os.n, base: ctx.S.avg };
       else if (s && !picked.includes(s)) { picked.push(s); job.set(s, 'switch'); } else if (s && job.get(s) === 'recent') job.set(s, 'switch'); }
     // The bag is the size you asked for: if keep / switch balls pushed it over, the lowest-scored change-up comes out first, then the lowest recent ball.
     while (picked.length > count) { const pool = picked.slice(1).filter(q => job.get(q) !== 'switch'); const rm = pool.filter(q => job.get(q) !== 'recent').sort((a, z) => a.score - z.score)[0] || pool.sort((a, z) => a.score - z.score)[0]; if (!rm) break; picked.splice(picked.indexOf(rm), 1); }
@@ -175,7 +176,7 @@
       const rsN = (() => { try { const L = BT().resurfaceLog(p.n), last = L[L.length - 1], row = byName[p.n] && byName[p.n].row, now = row ? BT().ballSurface(row) : '';
         if (last && gd && gd.n >= 3 && gd.last && last.at > gd.last && (!c || !p.os)) return `🧽 resurfaced since this record${last.surface ? ` (now ${last.surface})` : now ? ` (now ${now})` : ''}`;
         if (gd && gd.surfs && gd.surfs.size && now && ![...gd.surfs].includes(now)) return `🧽 surface changed since this record (now ${now})`; } catch (_e) {} return ''; })();
-      return [rsN, c ? `${GN[j]} here ${c.avg} (${c.n}) vs your ${cBase[j]}` : p.os ? `${p.os.avg} over ${gm(p.os.n)} here` : gd && gd.n >= 3 ? `Game Day here: ${gd.x} strikes in ${gd.n} (${Math.round(gd.x / gd.n * 100)}%)` : p.predK ? 'untested here; picked for its specs' : 'no record here', p.po ? `pair ${p.po.avg} (${p.po.n})` : ''].filter(Boolean).join(' · '); };
+      return [rsN, c ? `${GN[j]} here ${c.avg} (${c.n}) vs your ${cBase[j]}` : p.os ? `${p.os.avg} over ${gm(p.os.n)} here` : gd && gd.n >= 3 ? `Game Day here: ${gd.x} strikes in ${gd.n} (${Math.round(gd.x / gd.n * 100)}%)` : p.ownN ? `only ${gm(p.ownN)} here; picked mostly for its specs` : p.predK ? 'untested here; picked for its specs' : 'no record here', p.po ? `pair ${p.po.avg} (${p.po.n})` : ''].filter(Boolean).join(' · '); };
     ordered.forEach(p => items.push(`<b>${role(p)}: ${esc(p.n)}</b> <span class="dim">${[p.t.cover, p.t.core && p.t.core.replace(/metric(al)?/i, '').trim(), (() => { let d = null; try { d = BT().ballPAP(byName[p.n].row); } catch (_e) {} return p.t.layout ? p.t.layout + (Number.isFinite(d) && d > 0 ? ` ${d}″` : '') : 'layout not entered'; })()].filter(Boolean).map(esc).join(' · ')}</span><br>${shortWhy(p)}`));
     items.push('<span class="dim">Keep the start ball while it\'s working. Change balls for a reason (reads early, goes long, carry drops), not a game number.</span>');
     if (picked.length < count) items.push(`Only ${picked.length} of your balls read far enough apart to be worth bringing; more would overlap.`);
@@ -605,7 +606,9 @@
         if (!cleaner.length && !bring) { const L = (b && b.laser) || {}; const order = ['Loft', 'Speed', 'Release'].map(k => ({ k, r: Number(L[k] ?? 3) + (k === 'Loft' ? 2 : 0) })).filter(o => Number(L[o.k] ?? 3) > 1).sort((a, z) => z.r - a.r).map(o => o.k);
           items.push(`<b>No ball in your arsenal goes longer than ${esc(out.firstBall)}</b>: use LASER instead, in this order for you: ${order.map(k => k === 'Loft' ? 'more loft (past the dry front)' : k === 'Speed' ? 'a touch more speed' : 'a bit more hand').join(', then ')}. Not deeper: that adds dry boards.`); }
         if (cleaner.length) items.push(`<b>${esc(cleaner[0])}</b>: the bag's cleaner ball (saves energy for the pins)${cleaner[1] ? `; then ${esc(cleaner[1])}` : ''}`);
-        Object.entries(ruled).forEach(([bn, why]) => items.push(`<span class="dim">Not ${esc(bn)} here for this: ${esc(why)}.</span>`));
+        Object.entries(ruled).forEach(([bn, why]) => items.push(bn === out.firstBall
+          ? `<span class="dim">${esc(bn)} stays your start ball; it just isn't the slow-burn fix here: ${esc(why)}.</span>`
+          : `<span class="dim">Not ${esc(bn)} as the slow-burn fix here: ${esc(why)}.</span>`));
         Object.entries(Hh).filter(([k, q]) => LBL[k] && q.n >= 2 && q.ok * 2 < q.n).forEach(([k, q]) => items.push(`<span class="dim">Not ${LBL[k].toLowerCase()} here: it fixed it only ${q.ok} of ${q.n}.</span>`));
         if (items.length) {           items.unshift('<span class="dim">Alarm: bucket (2-4-5 / 2-4-5-8), a lone 2 or 2-10, flat 10s, a weak 6 on good pocket shots (not the 2-8: that\'s the ball finishing late). Diagnosis: watch the next good shot. Picked up early and straightened = burn, use these steps; skidded long = it needs an earlier read instead.</span>'); if (out.gdSays === 'long' && out.gdReads) items.unshift(`<b>Less common here:</b> your Game Day reads lean long / light (${out.gdReads.long} vs ${out.gdReads.early} early). Use these steps only when you see the ball pick up early and die.`); sec('🕯️', 'If slow burn shows up here: next steps in order', items); }
       } catch (e) { console.error(e); }

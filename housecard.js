@@ -34,7 +34,7 @@
     const grid = Object.values(balls).filter(o => o.n >= 6).sort((a, b) => b.n - a.n).slice(0, 5);
     // where your feet went: median feet per game (and G1's first 3 shots)
     const feet = [1, 2, 3].map(g => ({ g, f: md(sh.filter(z => gOf(z) === g).map(z => Number(z.feet))) })).filter(o => o.f != null);
-    const f0 = md(use.map(s => { const a = shotsOf(s).filter(z => gOf(z) === 1).slice(0, 3); return md(a.map(z => Number(z.feet))); }));
+    const f0 = md(use.map(s => { const a = shotsOf(s).filter(z => gOf(z) === 1).sort((p, q) => (Number(p.frame) || 0) - (Number(q.frame) || 0) || (p.at || 0) - (q.at || 0)).slice(0, 3); /* first 3 frames of game 1: shots are stored newest-first */ return md(a.map(z => Number(z.feet))); }));
     // conditions
     let hb = null; try { hb = E().houseBook(house, scope === 'pair' ? lanes : '', all, lefty); } catch (_e) {}
     const chips = [];
