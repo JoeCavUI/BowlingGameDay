@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Day</title>
-  <link rel="stylesheet" href="styles.css?v=198" />
+  <link rel="stylesheet" href="styles.css?v=199" />
 </head>
 <body data-page="gameday">
   <div class="navlinks"></div>
@@ -336,18 +336,18 @@
     </div>
   </div>
 
-  <script src="app.js?v=198"></script>
-  <script src="coach.js?v=198"></script>
-  <script src="pinpal.js?v=198"></script>
-  <script src="history.js?v=198"></script>
-  <script src="profile.js?v=198"></script>
-  <script src="chart.js?v=198"></script>
-  <script src="plan.js?v=198"></script>
-  <script src="insight.js?v=198"></script>
-  <script src="eyes.js?v=198"></script>
-  <script src="cloud.js?v=198"></script>
-  <script src="sensor.js?v=198"></script>
-  <script src="housecard.js?v=198"></script>
+  <script src="app.js?v=199"></script>
+  <script src="coach.js?v=199"></script>
+  <script src="pinpal.js?v=199"></script>
+  <script src="history.js?v=199"></script>
+  <script src="profile.js?v=199"></script>
+  <script src="chart.js?v=199"></script>
+  <script src="plan.js?v=199"></script>
+  <script src="insight.js?v=199"></script>
+  <script src="eyes.js?v=199"></script>
+  <script src="cloud.js?v=199"></script>
+  <script src="sensor.js?v=199"></script>
+  <script src="housecard.js?v=199"></script>
   <script>
     BT.renderNav('gameday');
     BT.wireReadAloud(document.getElementById('coachSpeak'), () => { const q = document.querySelector('#coachText .gd-q1'), full = document.querySelector('#coachFull'); if (q && full && full.hidden) return q.innerText; return ((document.getElementById('coachText') || {}).innerText || '').split('\n').filter(l => !/^(Why & what's next|What Coach is using|Why ›|Less ‹)/i.test(l.trim())).join('\n'); });
@@ -570,7 +570,8 @@
     
     function renderQuickResults() {
       if (!el.quickResults) return;
-      el.quickResults.innerHTML = quickResults.map(t => `<button class="btn secondary" data-qr="${t}">${t}</button>`).join('');
+      el.quickResults.innerHTML = quickResults.map(t => `<button class="btn secondary" data-qr="${t}">${t}</button>`).join('') + '<button class="btn secondary" data-gutter type="button" title="Nothing knocked down: all 10 standing">Gutter</button>';
+      { const gb = el.quickResults.querySelector('[data-gutter]'); if (gb) gb.addEventListener('click', () => { resultTag = ''; selectedPins = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); updatePinDeckUI(); updateQuickResultUI(); markCoachDirty(); }); }
       BT.$all('button[data-qr]', el.quickResults).forEach(b => {
         b.addEventListener('click', () => {
           const tag = b.getAttribute('data-qr');
@@ -2433,7 +2434,7 @@ function saveCurrentSessionDraft() {
         const nL = leavePins.filter(p => LEFTP.includes(p)).length, nR = leavePins.filter(p => RIGHTP.includes(p)).length;
         const hasAny = (arr) => arr.some(p => leavePins.includes(p));
         const odd = leavePins.length >= 3 && ((lightRead && nR >= nL + 2 && !hasAny(LEFTP.slice(0, 2))) || (highRead && nL >= nR + 2 && !hasAny(RIGHTP.slice(0, 2))));
-        if (odd || leavePins.length >= 7) {
+        if (leavePins.length < 10 && (odd || leavePins.length >= 7)) { /* all 10 standing = a gutter ball (0), never "tapped the pins that fell": a strike is tap nothing */
           const flipped = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(p => !leavePins.includes(p));
           const msg = `Check the pins: you tapped ${leavePins.join('-')} standing${odd ? ` with a "${pk}" read` : ''}.\n\nOK = flip it (standing: ${flipped.join('-') || 'none, a strike'}), if you tapped the pins that fell.\nCancel = keep it as tapped.`;
           if (confirm(msg)) { leavePins = flipped; selectedPins.clear(); flipped.forEach(p => selectedPins.add(p)); }

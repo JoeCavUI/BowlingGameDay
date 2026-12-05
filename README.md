@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v199-beta136
+- Game Day: a Gutter button (all 10 standing, scored as a 0). Tapping all 10 pins no longer asks to flip it to a strike.
+- Angles: a small arrow under the picked pin shows the spot (left edge, left, center, right, right edge).
+- Night report: "What cost pins", the 10-pin story and the Angle "Which way" now give the same advice. With a Witsee skid-then-snap read, all point to a smoother ball or lower tilt; light hits that rolled out all point to loft or a cleaner ball.
+
 ## Changes in v198-beta135
 - Game plan: a ball already in the bag (e.g. as the game 2 ball) no longer also gets a "Not added" note.
 - Game plan: a ball with a game or two here says "only N games here" instead of "untested here".

@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=198" />
+  <link rel="stylesheet" href="styles.css?v=199" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=198"></script>
-  <script src="coach.js?v=198"></script>
-  <script src="eyes.js?v=198"></script>
-  <script src="pinpal.js?v=198"></script>
-  <script src="history.js?v=198"></script>
-  <script src="profile.js?v=198"></script>
-  <script src="stats.js?v=198"></script>
-  <script src="replay.js?v=198"></script>
-  <script src="trends.js?v=198"></script>
-  <script src="season.js?v=198"></script>
-  <script src="sensor.js?v=198"></script>
+  <script src="app.js?v=199"></script>
+  <script src="coach.js?v=199"></script>
+  <script src="eyes.js?v=199"></script>
+  <script src="pinpal.js?v=199"></script>
+  <script src="history.js?v=199"></script>
+  <script src="profile.js?v=199"></script>
+  <script src="stats.js?v=199"></script>
+  <script src="replay.js?v=199"></script>
+  <script src="trends.js?v=199"></script>
+  <script src="season.js?v=199"></script>
+  <script src="sensor.js?v=199"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -593,13 +593,15 @@
       // 📝 What your notes add: strikes that only just carried
       { const byBall = {}; real.forEach(x => { (byBall[x.ball || '?'] = byBall[x.ball || '?'] || []).push(x); });
         Object.entries(byBall).forEach(([bn, xs]) => { let m = null; try { m = BTCoach.noteMix(xs, lefty); } catch (_e) {} if (m && m.read !== 'mixed') T.push({ k: `What your notes say: ${bn}`, t: `${m.say}. ${m.text}` }); }); }
-      const lost = all.pocket - all.carry;
+      const lost = all.pocket - all.carry; let snapW = null;
       if (lost >= 3) {
         const bits = [all.lightLeft && `${all.lightLeft} light`, all.highLeft && `${all.highLeft} high`, all.flushLeft && `${all.flushLeft} flush that still left pins`].filter(Boolean);
         // Light hits that mostly rolled out off the deck are an energy problem, not an angle one: going deeper adds dry boards.
+        /* 📡 Witsee skid, then snap: one story for every section (Which way, What cost pins, the 10-pin story) */
+        snapW = (() => { try { return BTCoach.skidSnap ? BTCoach.skidSnap(real) : null; } catch (_e) { return null; } })();
         const rolled = real.filter(x => { try { const c = BTCoach.classifyShot ? BTCoach.classifyShot(x) : null; return c && c.pocketHit && !c.strike && c.finish === 'weak'; } catch (_e) { return false; } }).length;
         const why = all.lightLeft > all.highLeft && all.lightLeft >= all.flushLeft ? (rolled * 2 >= all.lightLeft ? `Light hits, and ${rolled} pocket hits rolled out off the deck: the ball ran out of energy. Not more angle (deeper adds dry boards): more loft or a cleaner ball.` : 'Light hits point to the ball arriving weak or late: a bit more angle (feet left, target same) or a stronger / earlier ball.')
-          : all.highLeft > all.lightLeft && all.highLeft >= all.flushLeft ? 'High hits point to the ball reading early: a bit less angle or a cleaner / later ball.'
+          : all.highLeft > all.lightLeft && all.highLeft >= all.flushLeft ? (snapW ? `High hits, and Witsee had the ball skidding ${snapW.skid} ft, then a short turn: a sharp backend (skid, then snap), not an early read. A smoother or earlier-reading ball, or lower tilt; not a later ball, and not more angle.` : 'High hits point to the ball reading early: a bit less angle or a cleaner / later ball.')
           : 'Flush hits that leave pins: watch the corner pin and the ball\'s finish next time before blaming your line or the ball.';
         T.push({ k: 'What cost pins', t: `${lost} pocket hits didn't strike (${bits.join(', ')}). ${why}` });
       }
@@ -640,7 +642,7 @@
           const parts = [k.kickback && `hit the kickback and missed ${k.kickback}×`, k.wrap && `wrapped / ringing ${k.wrap}×`, k.weak && `laid down flat ${k.weak}×`, k.unseen && `not seen ${k.unseen}×`].filter(Boolean).join(', ');
           const strongN = k.wrap + k.kickback;
           const verdict = strongN >= 2 && strongN > k.weak * 1.5 ? `Mostly the strong side: the ball is still carrying a lot of energy or coming in steep when it hits. Let it read sooner (feet and eyes ${lefty ? 'left' : 'right'} together) or go smoother.`
-            : k.weak >= 2 && k.weak > strongN ? `Mostly weak: the ball is running out of energy before the pins. A little more angle (feet ${lefty ? 'right' : 'left'}, eyes the same) or a stronger / longer ball.`
+            : k.weak >= 2 && k.weak > strongN ? (snapW ? `Mostly weak: the ball is running out of energy before the pins. With Witsee showing a long skid, then a snap, a smoother ball that reads a bit sooner, or lower tilt, saves energy for the pins; not more angle.` : `Mostly weak: the ball is running out of energy before the pins. A little more angle (feet ${lefty ? 'right' : 'left'}, eyes the same) or a stronger / longer ball.`)
             : `Tap what the ${K1}-pin did on each one (flat, kickback or ringing) so Coach can tell if the ball is weak or too strong.`;
           { const wc = T.find(t => t.k === 'What cost pins'); if (wc) wc.t = wc.t.replace(' Flush hits that leave pins: watch the corner pin and the ball\'s finish next time before blaming your line or the ball.', ''); }
           T.push({ k: `The ${C1}-pin story`, t: `${tens.length} pocket hits left only the ${C1}${lp ? ` (${lp})` : ''}. The ${K1}-pin: ${parts}. ${verdict}` });
