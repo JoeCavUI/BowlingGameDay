@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v200-beta137
+- Blueprint: a short "How this app thinks" note at the top (Observe → Understand → Match up → Execute → Learn; Mo Pinel, Rick Benoit, Brad Angelo).
+- Angles: the 📍 On the ball path spot is dropped on the lane drawing (where the ball first crosses it).
+
 ## Changes in v199-beta136
 - Game Day: a Gutter button (all 10 standing, scored as a 0). Tapping all 10 pins no longer asks to flip it to a strike.
 - Angles: a small arrow under the picked pin shows the spot (left edge, left, center, right, right edge).

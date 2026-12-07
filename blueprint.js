@@ -104,7 +104,15 @@
     const work = season && season.enough ? (season.work || []).slice(0, 2).map(w => `${esc(w.t)}${w.pins ? ` <span class="dim">(~${w.pins} pins a night; an opportunity, not a promise)</span>` : ''}`) : [];
     const sec = (n, t, sub, body) => `<div class="panel bp-sec"><h2><span class="bp-n">${n}</span>${t}</h2>${sub ? `<div class="small dim">${sub}</div>` : ''}${body}</div>`;
     const dataNote = season && season.enough ? `From ${season.nights} Game Day nights.` : 'Log 3 or more Game Day nights and your data fills in here.';
-    return `<div class="panel"><h1 style="margin:0">My Game Blueprint</h1><div class="small">Play within my natural game: build on my strengths, understand my variations, learn from what I actually see. The numbers update from your data; the words are yours and change only when you change them. Tap any line to edit it.</div></div>
+    return `<div class="panel"><h1 style="margin:0">My Game Blueprint</h1><div class="small">Play within my natural game: build on my strengths, understand my variations, learn from what I actually see. The numbers update from your data; the words are yours and change only when you change them. Tap any line to edit it.</div>
+      <div class="bp-h">How this app thinks</div>
+      <div class="small"><b>Observe → Understand → Match up → Execute → Learn.</b></div>
+      <ul class="bp-d small">
+        <li><b>Mo Pinel (match up):</b> put your feet in the right spot with the right ball in your hands.</li>
+        <li><b>Rick Benoit (friction):</b> you can't change directions in the mud. Know where the ball can turn.</li>
+        <li><b>Brad Angelo (observe):</b> your best ball is your eyeball. The data supports your eyes; it doesn't replace them.</li>
+        <li>A bad score isn't automatically a bad shot, and a good shot can still miss a bad matchup. Watch both the lane and yourself.</li>
+      </ul></div>
       ${sec(1, 'Who I am on the lane', 'Facts, not judgments.', who)}
       ${sec(2, 'My assets', dataNote, (assetsData.length ? `<div class="bp-h">What the data says</div>${ul(assetsData)}` : '') + `<div class="bp-h">In my words</div>${listEdit('assets', mine.assets, 'Add an asset')}`)}
       ${sec(3, 'My current challenges', 'Some may be temporary. Work with them, and keep testing them.', (limitsData.length ? `<div class="bp-h">What the data says</div>${ul(limitsData)}` : '') + carry + fat + `<div class="bp-h">In my words</div>${listEdit('limits', mine.limits, 'Add a challenge')}`)}
