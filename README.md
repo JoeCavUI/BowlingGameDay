@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v201-beta138
+- Arsenal: 🎯 Ball scores table (sortable). Score = strikes per 100 first balls at your usual on-target share; Forgiveness = off-target shots that still found the pocket (A–D). Small samples are pulled toward your averages; balls need 15 Game Day shots. A house picker narrows it to one house (10 shots there).
+- Arsenal: each ball's info line adds 🎯 forgiveness from Game Day: off-target first balls that still found the pocket and struck, next to its on-target strike rate (shows at 10+ off-target shots).
+
 ## Changes in v200-beta137
 - Blueprint: a short "How this app thinks" note at the top (Observe → Understand → Match up → Execute → Learn; Mo Pinel, Rick Benoit, Brad Angelo).
 - Angles: the 📍 On the ball path spot is dropped on the lane drawing (where the ball first crosses it).
