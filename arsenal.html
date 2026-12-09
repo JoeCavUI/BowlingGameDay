@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Arsenal</title>
-  <link rel="stylesheet" href="styles.css?v=203" />
+  <link rel="stylesheet" href="styles.css?v=204" />
 </head>
 <body data-page="arsenal">
   <div class="navlinks"></div>
@@ -385,13 +385,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=203"></script>
-  <script src="coach.js?v=203"></script>
-  <script src="chart.js?v=203"></script>
-  <script src="gaplab.js?v=203"></script>
-  <script src="pinpal.js?v=203"></script>
-  <script src="history.js?v=203"></script>
-  <script src="plan.js?v=203"></script>
+  <script src="app.js?v=204"></script>
+  <script src="coach.js?v=204"></script>
+  <script src="chart.js?v=204"></script>
+  <script src="gaplab.js?v=204"></script>
+  <script src="pinpal.js?v=204"></script>
+  <script src="history.js?v=204"></script>
+  <script src="plan.js?v=204"></script>
   <script>
     BT.renderNav('arsenal');
 
@@ -940,8 +940,8 @@
       info.textContent = games == null ? '' : games === 0 ? `No Game Day games logged on this ball${since} yet.` : `About ${games} game${games === 1 ? '' : 's'} logged on this ball${since}. Resurfacing is usually due every 60–100 games.`;
       // 🎯 Forgiveness: how this ball handles the shots that miss your target (Game Day, first balls you marked on or off target).
       try { const on = [0, 0], off = [0, 0, 0], key = String(nm).trim().toLowerCase();
-        (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).forEach(S => (S.shots || []).forEach(q => { if (!q || !q.miss || q.miss === 'didntTrack' || String(q.ball || '').trim().toLowerCase() !== key) return; const x = q.leaveTag === 'Strike';
-          if (q.miss === 'noMiss') { on[0]++; if (x) on[1]++; } else { off[0]++; if (x) off[2]++; if (/^Pocket/.test(String(q.pocket || '')) || q.pocket === 'Brooklyn') off[1]++; } }));
+        (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).forEach(S => (S.shots || []).forEach(q => { if (!q || !q.miss || q.miss === 'didntTrack' || String(q.ball || '').trim().toLowerCase() !== key) return; const x = (q.leaveTag === 'Strike' || (q.leaves || []).some(v => v === 'Strike' || v === 'Brooklyn'));
+          if (q.miss === 'noMiss') { on[0]++; if (x) on[1]++; } else { off[0]++; if (x) off[2]++; if (BT.isPocketHit(q)) off[1]++; } }));
         let fg = BT.$('#tuneForgive'); if (!fg) { fg = document.createElement('div'); fg.id = 'tuneForgive'; fg.className = 'small'; fg.style.marginTop = '6px'; info.parentNode.insertBefore(fg, info); }
         fg.textContent = '';
         if (off[0] >= 10) fg.textContent = `🎯 Forgiveness: off target, ${Math.round(off[1] / off[0] * 100)}% still found the pocket and ${Math.round(off[2] / off[0] * 100)}% struck (${off[0]} shots)${on[0] >= 10 ? `. On target: ${Math.round(on[1] / on[0] * 100)}% struck (${on[0]})` : ''}.`;
@@ -1511,12 +1511,12 @@
     // 🎯 Ball scores: one sortable number (+ a forgiveness grade) per ball from Game Day first balls.
     let scoreSort = 'score', scoreHouse = '';
     function ballScores(house) {
-      const pk = q => /^Pocket/.test(String(q.pocket || '')) || q.pocket === 'Brooklyn';
+      const pk = q => BT.isPocketHit(q);
       const by = new Map(), T = { on: 0, onX: 0, off: 0, offP: 0, offX: 0 };
       (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).forEach(S => { if (house && String(S.house || '').trim() !== house) return; (S.shots || []).forEach(q => {
         if (!q || !q.miss || q.miss === 'didntTrack' || !q.ball) return;
         const k = String(q.ball).trim(); if (!by.has(k)) by.set(k, { on: 0, onX: 0, off: 0, offP: 0, offX: 0 });
-        const x = q.leaveTag === 'Strike';
+        const x = (q.leaveTag === 'Strike' || (q.leaves || []).some(v => v === 'Strike' || v === 'Brooklyn'));
         [by.get(k), T].forEach(o => { if (q.miss === 'noMiss') { o.on++; if (x) o.onX++; } else { o.off++; if (pk(q)) o.offP++; if (x) o.offX++; } });
       }); });
       if (!T.on || !T.off) return { rows: [], pOn: 0 };
@@ -1546,8 +1546,8 @@
       let care = {}; try { care = BT.lsGet('bt_ball_care_v1', {}) || {}; } catch (_e) {}
       const left = new Set(Object.keys(care).filter(k => care[k] && care[k].leftPitch));
       if (!left.size) { box.innerHTML = ''; return; }
-      const G = { L: [], S: [] }, nights = { L: new Set(), S: new Set() }, pk = q => /^Pocket/.test(String(q.pocket || '')) || q.pocket === 'Brooklyn';
-      (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).forEach(S => (S.shots || []).forEach(q => { const w = q && q.sensor; if (!w || !q.ball || BT.isSpareBall(q.ball)) return; const k = left.has(String(q.ball).trim()) ? 'L' : 'S'; G[k].push({ w, P: pk(q), X: q.leaveTag === 'Strike' }); nights[k].add(S.id); }));
+      const G = { L: [], S: [] }, nights = { L: new Set(), S: new Set() }, pk = q => BT.isPocketHit(q);
+      (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).forEach(S => (S.shots || []).forEach(q => { const w = q && q.sensor; if (!w || !q.ball || BT.isSpareBall(q.ball)) return; const k = left.has(String(q.ball).trim()) ? 'L' : 'S'; G[k].push({ w, P: pk(q), X: (q.leaveTag === 'Strike' || (q.leaves || []).some(v => v === 'Strike' || v === 'Brooklyn')) }); nights[k].add(S.id); }));
       const med = a => { const v = a.filter(Number.isFinite).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
       const f = (k, key, d) => { const m = med(G[k].map(o => Number(o.w[key]))); return m == null ? '—' : m.toFixed(d); };
       const pc = (k, key) => G[k].length ? Math.round(G[k].filter(o => o[key]).length / G[k].length * 100) + '%' : '—';

@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v204-beta141
+- Fix: Bottom line, Ball scores, the forgiveness line and the grip comparison now count strikes and pocket hits the same way as the night report (strikes logged without the Strike tag were being missed; a Brooklyn isn't a pocket hit).
+
 ## Changes in v203-beta140
 - History: PinPal games with no lane pair take it (and each game's starting lane) from your Game Day night at that house on the same date, everywhere history is used: the History filters, Lane pairs, Starting lane, the plan and the house card.
 
