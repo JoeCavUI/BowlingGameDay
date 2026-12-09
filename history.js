@@ -9,7 +9,22 @@
   function load() {
     if (cache) return cache;
     try { cache = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_e) { cache = null; }
+    try { if (cache && cache.games) fillLanes(cache.games); } catch (_e) {}
     return cache;
+  }
+  // 🛣️ PinPal often has no lane pair; your Game Day night at the same house on the same date does. Borrow the pair and each
+  // game's starting lane (in memory only; the saved PinPal history isn't changed).
+  function fillLanes(games) {
+    let S = []; try { S = JSON.parse(localStorage.getItem('bt_game_sessions_v1') || '[]') || []; } catch (_e) { return; }
+    const hk = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    const day = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const pair = (v) => { const m = String(v || '').match(/(\d+)\D+(\d+)/); if (!m) return ''; const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]); return `${a}-${b}`; };
+    const by = {};
+    S.forEach(s0 => { if (!s0 || !s0.lanes || !s0.house) return; const sh = (s0.shots || []).filter(z => z && z.at); const t = sh.length ? Math.min(...sh.map(z => z.at)) : s0.savedAt; if (!t) return; const p = pair(s0.lanes); if (!p) return;
+      const st = {}; sh.filter(z => z.type !== 'gameStart' && z.lane).sort((a, b) => a.at - b.at).forEach(z => { const n = Number(z.gameNo) || 1; if (!st[n]) st[n] = String(z.lane); });
+      by[hk(s0.house) + '|' + day(t)] = { p, st }; });
+    if (!Object.keys(by).length) return;
+    games.forEach(g => { if (g.lanes) return; const o = by[hk(g.h) + '|' + g.d]; if (!o) return; g.lanes = o.p; if (!g.start && o.st[Number(g.gn) || 1]) g.start = o.st[Number(g.gn) || 1]; g.lanesFrom = 'gameday'; });
   }
   function save(h) { localStorage.setItem(KEY, JSON.stringify(h)); cache = h; }
   function clear() { localStorage.removeItem(KEY); cache = null; }
