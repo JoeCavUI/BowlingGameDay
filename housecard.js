@@ -125,8 +125,16 @@
       const map = H.ballMap ? H.ballMap(mine) : {}; const since = new Date(Date.now() - 3 * 365 * 864e5).toISOString().slice(0, 10); const P = {};
       h.games.filter(g => g && g.d >= since && g.h && (k(g.h) === k(house) || k(g.h).startsWith(k(house)) || k(house).startsWith(k(g.h)))).forEach(g => (g.f || []).forEach(x => { if (!Array.isArray(x) || x[0] > 9 || x[1] < 0) return; const nm = map[h.balls[x[1]]]; if (!nm || !mine.includes(nm)) return; const o = P[nm] = P[nm] || { ball: nm, n: 0, x: 0 }; o.n++; if (x[2] === 10) o.x++; }));
       pp = Object.values(P).filter(o => o.n >= 30).sort((p, q) => q.x / q.n - p.x / p.n).slice(0, 4); } } catch (_e) {}
+    // 4) 🎳 10s here: single 10s per pocket hit at this house (all nights here) vs everywhere, and by ball (10+ pocket hits)
+    let tens = null;
+    try { const is10 = (z) => { const st = BT().standingPins(z); return (st.length === 1 && Number(st[0]) === 10) || z.leaveTag === 'Flat 10' || z.leaveTag === 'Ringing 10'; };
+      const ph = (L0) => L0.filter(z => z && z.type !== 'gameStart' && !z.isFill && z.ball && !BT().isSpareBall(z.ball) && BT().isPocketHit(z));
+      const here = ph(at.flatMap(s => s.shots || [])), every = ph(all.flatMap(s => s.shots || []));
+      if (here.length >= 20) { const byB = {}; here.forEach(z => { const o = byB[z.ball] = byB[z.ball] || { ball: z.ball, n: 0, t: 0 }; o.n++; if (is10(z)) o.t++; });
+        const B = Object.values(byB).filter(o => o.n >= 10).map(o => ({ ...o, r: Math.round(o.t / o.n * 100) })).sort((p, q) => p.r - q.r);
+        tens = { r: Math.round(here.filter(is10).length / here.length * 100), n: here.length, all: every.length ? Math.round(every.filter(is10).length / every.length * 100) : null, B }; } } catch (_e) {}
     if (!lines.length && !pp.length && M.right.n + M.left.n < 3) return null;
-    return { house, lanes, scope, nights: use.length, lines, M, roomTxt, outS, pp };
+    return { house, lanes, scope, nights: use.length, lines, M, roomTxt, outS, pp, tens };
   }
   function startHereHtml(S, lefty) {
     if (!S) return '';
@@ -134,8 +142,9 @@
     const inS = S.outS === 'right' ? 'left' : 'right';
     const L = S.lines.length ? `<ol class="nr-list" style="margin-top:4px">${S.lines.map((o, i) => `<li><b>${esc(o.ball)}</b> at ${o.f}${o.a != null ? '/' + o.a : ''}: pocket ${pct(o.pk, o.n)}%, ${o.x} X in ${o.n} shots <span class="dim">(${o.nights} night${o.nights === 1 ? '' : 's'})</span></li>`).join('')}</ol>` : '<div class="small dim">Not enough game 1 shots on one ball and line yet (4+ each).</div>';
     const room = `<div class="hc-lbl">Room to miss <span class="dim">(your mark read; poor releases left out)</span></div><div class="small" style="opacity:1">Outside (${S.outS} of mark): ${S.roomTxt(S.outS)}<br>Inside (${inS} of mark): ${S.roomTxt(inS)}${S.M.on.n >= 3 ? `<br>On your mark: ${S.M.on.pk} of ${S.M.on.n} found the pocket` : ''}</div>`;
+    const T = S.tens, tens = T ? `<div class="hc-lbl">🎳 10s here <span class="dim">(single 10s per pocket hit, all your nights here)</span></div><div class="small" style="opacity:1"><b>${T.r}%</b> of ${T.n} pocket hits${T.all != null ? ` (your average ${T.all}%)` : ''}.${T.B.length >= 2 ? ` Fewest: ${T.B.slice(0, 2).map(o => `${esc(o.ball)} ${o.r}% <span class="dim">(${o.n})</span>`).join(', ')}. Most: ${esc(T.B[T.B.length - 1].ball)} ${T.B[T.B.length - 1].r}% <span class="dim">(${T.B[T.B.length - 1].n})</span>.` : ''}</div>` : '';
     const pp = S.pp.length ? `<div class="hc-lbl">PinPal here, last 3 years <span class="dim">(first-ball strike %)</span></div><div class="small" style="opacity:1">${S.pp.map(o => `${esc(o.ball)} ${pct(o.x, o.n)}% <span class="dim">(${o.n})</span>`).join(' · ')}</div>` : '';
-    return `<div class="hc-fc" style="border-color:rgba(99,230,210,.55)"><div class="hc-fcl" style="color:var(--accent)">🎯 Start here · from your nights ${S.scope === 'pair' && S.lanes ? 'on ' + esc(S.lanes) : 'at this house'} (${S.nights}) · practice decides</div><div class="small dim">Game 1, good releases only: ball and line that found the pocket</div>${L}${room}${pp}<div class="small dim" style="margin-top:6px">History says what to try first. If practice shows a different ball reading better, go with your eyes.</div></div>`;
+    return `<div class="hc-fc" style="border-color:rgba(99,230,210,.55)"><div class="hc-fcl" style="color:var(--accent)">🎯 Start here · from your nights ${S.scope === 'pair' && S.lanes ? 'on ' + esc(S.lanes) : 'at this house'} (${S.nights}) · practice decides</div><div class="small dim">Game 1, good releases only: ball and line that found the pocket</div>${L}${room}${pp}${tens}<div class="small dim" style="margin-top:6px">History says what to try first. If practice shows a different ball reading better, go with your eyes.</div></div>`;
   }
   root.BTHouseCard = { build, html, startHere, startHereHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

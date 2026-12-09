@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=206" />
+  <link rel="stylesheet" href="styles.css?v=207" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=206"></script>
-  <script src="coach.js?v=206"></script>
-  <script src="eyes.js?v=206"></script>
-  <script src="pinpal.js?v=206"></script>
-  <script src="history.js?v=206"></script>
-  <script src="profile.js?v=206"></script>
-  <script src="stats.js?v=206"></script>
-  <script src="replay.js?v=206"></script>
-  <script src="trends.js?v=206"></script>
-  <script src="season.js?v=206"></script>
-  <script src="sensor.js?v=206"></script>
+  <script src="app.js?v=207"></script>
+  <script src="coach.js?v=207"></script>
+  <script src="eyes.js?v=207"></script>
+  <script src="pinpal.js?v=207"></script>
+  <script src="history.js?v=207"></script>
+  <script src="profile.js?v=207"></script>
+  <script src="stats.js?v=207"></script>
+  <script src="replay.js?v=207"></script>
+  <script src="trends.js?v=207"></script>
+  <script src="season.js?v=207"></script>
+  <script src="sensor.js?v=207"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -1208,10 +1208,18 @@
       // Spare leaves
       const lv = S.leaves.filter(l => l.leave !== '—').slice(0, 15);
       const leaves = `<div class="panel"><b>Spare leaves</b> <span class="small">(most common first)</span><div><table class="st-tbl"><tr><th>Leave</th><th>Times</th><th>Made</th><th>%</th></tr>${lv.map(l => `<tr><td>${esc(l.leave)}${l.split ? ' <span class="sb-split">split</span>' : ''}</td><td>${l.n}</td><td>${l.made}</td><td class="${l.n >= 5 && l.made / l.n < 0.7 && !l.split ? 'bad' : ''}">${Math.round(l.made / l.n * 100)}%</td></tr>`).join('')}</table></div></div>`;
+      // 📅 Leaves by year (same filters): where lost strikes went
+      const lby = (() => { try { const Y = BTStats.leavesByYear(G); if (Y.length < 2) return ''; const f = Y[0], l = Y[Y.length - 1];
+        const ch = BTStats.LV_KEYS.map(([k, lab]) => ({ k, lab, d: Math.round((l.per[k] - f.per[k]) * 10) / 10 }));
+        const strikeD = ch[0].d, up = ch.slice(1).filter(o => o.d >= 0.5).sort((a, b) => b.d - a.d).slice(0, 3);
+        const access = ['958', '28', '610', 'split', 'multi'], carry = ['10', '7', '4'];
+        const acc = up.filter(o => access.includes(o.k)).reduce((t, o) => t + o.d, 0), car = up.filter(o => carry.includes(o.k)).reduce((t, o) => t + o.d, 0);
+        const verdict = strikeD <= -1 && up.length ? ` Strikes ${strikeD > 0 ? '+' : ''}${strikeD} per 100 from ${f.y} to ${l.y}; most went to ${up.map(o => `${o.lab.toLowerCase()} (+${o.d})`).join(', ')}${acc > car ? ': <b>missing the pocket</b> more than not carrying' : car > acc ? ': <b>not carrying</b> more than missing the pocket' : ''}.` : '';
+        return `<div class="panel"><b>📅 Leaves by year</b> <span class="small">(per 100 first balls, with your filters)</span><div style="overflow-x:auto"><table class="st-tbl"><tr><th>Leave</th>${Y.map(o => `<th>${o.y}</th>`).join('')}</tr>${BTStats.LV_KEYS.map(([k, lab]) => `<tr><td>${lab}</td>${Y.map(o => `<td>${o.per[k]}</td>`).join('')}</tr>`).join('')}<tr><td class="dim">First balls</td>${Y.map(o => `<td class="dim">${o.n}</td>`).join('')}</tr></table></div><div class="small" style="margin-top:4px">Carry leaves: 10, 7, 4 (you hit the pocket). Access leaves: 9 / 5 / 8, 2-8, 6-10, splits, multi-pin (you missed it).${verdict}</div></div>`; } catch (e) { console.error(e); return ''; } })();
       // Games behind the numbers
       const list = G.slice().reverse();
       const games = `<div class="panel"><button type="button" class="cl-link" id="stGames">${stShowGames ? '▾' : '▸'} The ${S.n} games behind these numbers</button>${stShowGames ? `<div class="st-games">${list.slice(0, 120).map(g => `<div class="st-g"><span>${esc(g.d)} · G${g.gn}</span><span>${esc(g.h)}${g.lanes ? ' ' + esc(g.lanes) : ''}</span><b>${g.s}</b><span class="small">${g.src === 'gd' ? 'Game Day' : 'PinPal'}</span></div>`).join('')}${list.length > 120 ? `<div class="small">…and ${list.length - 120} more. Narrow the filters to see them.</div>` : ''}</div>` : ''}</div>`;
-      BT.$('#stBody').innerHTML = `<div class="st-tiles">${tiles}</div>${charts}${elems}${table}${leaves}${games}`;
+      BT.$('#stBody').innerHTML = `<div class="st-tiles">${tiles}</div>${charts}${elems}${table}${leaves}${lby}${games}`;
       BT.$all('#stBody [data-night]').forEach(tr => tr.addEventListener('click', () => { try { openNight(tr.dataset.night); } catch (_e) {} }));
       BT.$('#stGroup').onchange = (e) => { stGroup = e.target.value; drawStats(); };
       BT.$('#stMin').onchange = (e) => { stMin = e.target.value; try { localStorage.setItem('bt_stats_min_v1', stMin); } catch (_e) {} drawStats(); };

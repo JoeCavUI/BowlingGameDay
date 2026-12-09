@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v207-beta144
+- House card → 🎯 Start here (also in the plan and Game Day's house book): 🎳 10s here: single 10s per pocket hit at this house vs your average, and the balls that leave the fewest and most.
+- Scores → Stats: 📅 Leaves by year (per 100 first balls, follows your filters), with which leaves took your lost strikes and whether that's access or carry.
+
 ## Changes in v206-beta143
 - Arsenal → Ball scores: a 10s column (single 10s per pocket hit, lower is better), sortable and by house.
 - Season review: 🏆 Best vs worst games (220+ vs 165 or less): pocket, carry, misses right / left, poor shots, 10s per pocket hit and the Witsee release.

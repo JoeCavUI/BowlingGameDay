@@ -68,6 +68,17 @@
     return [...pp, ...gd].sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.gn - b.gn));
   }
 
+  // 📅 Leaves by year: per 100 first balls, what was left standing (strikes, carry leaves, access leaves, splits).
+  const LV_KEYS = [['Strike', 'Strikes'], ['10', 'Single 10'], ['7', 'Single 7'], ['4', 'Single 4'], ['958', 'Single 9, 5 or 8'], ['28', '2-8 / 2-4-5'], ['610', '6-10 / 3-6-10'], ['split', 'Splits'], ['multi', 'Other multi-pin']];
+  function leavesByYear(G) {
+    const Y = {};
+    (G || []).forEach(g => { const y = String(g.d || '').slice(0, 4); if (!/^\d{4}$/.test(y)) return; const o = Y[y] = Y[y] || { y, n: 0, c: {} };
+      (g.frames || []).forEach(f => { o.n++; const L = (f.leave || []).map(Number).sort((a, b) => a - b), key = L.join('-');
+        const k = f.strike ? 'Strike' : L.length === 1 && [10, 7, 4].includes(L[0]) ? String(L[0]) : L.length === 1 ? '958' : ['2-8', '2-4-5', '2-4-5-8', '2-5', '2-4-8'].includes(key) ? '28' : ['6-10', '3-6-10', '6-9-10'].includes(key) ? '610' : f.split ? 'split' : 'multi';
+        o.c[k] = (o.c[k] || 0) + 1; }); });
+    const yrs = Object.values(Y).filter(o => o.n >= 100).sort((a, b) => a.y < b.y ? -1 : 1);
+    return yrs.map(o => ({ y: o.y, n: o.n, per: Object.fromEntries(LV_KEYS.map(([k]) => [k, Math.round((o.c[k] || 0) / o.n * 1000) / 10])) }));
+  }
   const pct = (a, b) => b ? Math.round(1000 * a / b) / 10 : null;
   function summarize(G) {
     const n = G.length; if (!n) return { n: 0 };
@@ -126,5 +137,5 @@
   function byFrame(G) { const s = Array(10).fill(0), c = Array(10).fill(0); G.forEach(g => { if (g.fs) g.fs.forEach((v, i) => { s[i] += v; c[i]++; }); }); return s.map((v, i) => c[i] ? Math.round(v / c[i] * 10) / 10 : null); }
   function trend(G, months) { const m = {}; G.forEach(g => { const k = (g.d || '').slice(0, 7); if (k) (m[k] = m[k] || []).push(g.s); }); return Object.keys(m).sort().slice(-(months || 18)).map(k => ({ k, avg: Math.round(m[k].reduce((a, b) => a + b, 0) / m[k].length * 10) / 10, n: m[k].length })); }
 
-  root.BTStats = { allGames, filter, summarize, groupBy, distribution, byFrame, trend, DIM, frameScores, fromPinPal, fromSession };
+  root.BTStats = { allGames, filter, summarize, groupBy, distribution, byFrame, trend, DIM, frameScores, fromPinPal, fromSession, leavesByYear, LV_KEYS };
 })(typeof window !== 'undefined' ? window : globalThis);
