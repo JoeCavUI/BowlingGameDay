@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v206-beta143
+- Arsenal → Ball scores: a 10s column (single 10s per pocket hit, lower is better), sortable and by house.
+- Season review: 🏆 Best vs worst games (220+ vs 165 or less): pocket, carry, misses right / left, poor shots, 10s per pocket hit and the Witsee release.
+
 ## Changes in v205-beta142
 - Night report balls: one question, "Bring it back here?" Yes · Maybe · No (plus an optional note). Why it came out, where it read (Witsee skid) and why it went away fill in from what you logged. Old Great/Good/OK/Poor ratings read as Yes/Yes/Maybe/No.
 - Night report: before calling a changing ball reaction "the lane", checks the Witsee for your own speed / rev drift and says so.

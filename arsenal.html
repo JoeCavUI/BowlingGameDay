@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Arsenal</title>
-  <link rel="stylesheet" href="styles.css?v=205" />
+  <link rel="stylesheet" href="styles.css?v=206" />
 </head>
 <body data-page="arsenal">
   <div class="navlinks"></div>
@@ -127,7 +127,7 @@
 
     <div class="panel" data-arpage="list" id="scorePanel">
       <h2>🎯 Ball scores</h2>
-      <div class="small dim">From your Game Day first balls (on target or not). <b>Score</b>: strikes per 100 shots at your usual accuracy, so every ball is judged on the same mix of good and off-target shots. <b>Forgiveness</b>: how often off-target shots still found the pocket (A 65%+, B 55%+, C 45%+, D under). Balls with few shots are pulled toward your averages. Tap a heading to sort, a ball to open it.</div>
+      <div class="small dim">From your Game Day first balls (on target or not). <b>Score</b>: strikes per 100 shots at your usual accuracy, so every ball is judged on the same mix of good and off-target shots. <b>Forgiveness</b>: how often off-target shots still found the pocket (A 65%+, B 55%+, C 45%+, D under). <b>10s</b>: single 10s per pocket hit (lower is better; shows at 10 pocket hits). Balls with few shots are pulled toward your averages. Tap a heading to sort, a ball to open it.</div>
       <select class="input" id="scoreHouse" style="margin-top:8px;max-width:260px"><option value="">All houses</option></select>
       <div id="scoreTable" style="margin-top:8px"></div>
       <div id="pitchBox" style="margin-top:12px"></div>
@@ -385,13 +385,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=205"></script>
-  <script src="coach.js?v=205"></script>
-  <script src="chart.js?v=205"></script>
-  <script src="gaplab.js?v=205"></script>
-  <script src="pinpal.js?v=205"></script>
-  <script src="history.js?v=205"></script>
-  <script src="plan.js?v=205"></script>
+  <script src="app.js?v=206"></script>
+  <script src="coach.js?v=206"></script>
+  <script src="chart.js?v=206"></script>
+  <script src="gaplab.js?v=206"></script>
+  <script src="pinpal.js?v=206"></script>
+  <script src="history.js?v=206"></script>
+  <script src="plan.js?v=206"></script>
   <script>
     BT.renderNav('arsenal');
 
@@ -1517,13 +1517,13 @@
         if (!q || !q.miss || q.miss === 'didntTrack' || !q.ball) return;
         const k = String(q.ball).trim(); if (!by.has(k)) by.set(k, { on: 0, onX: 0, off: 0, offP: 0, offX: 0 });
         const x = (q.leaveTag === 'Strike' || (q.leaves || []).some(v => v === 'Strike' || v === 'Brooklyn'));
-        [by.get(k), T].forEach(o => { if (q.miss === 'noMiss') { o.on++; if (x) o.onX++; } else { o.off++; if (pk(q)) o.offP++; if (x) o.offX++; } });
+        [by.get(k), T].forEach(o => { if (q.miss === 'noMiss') { o.on++; if (x) o.onX++; } else { o.off++; if (pk(q)) o.offP++; if (x) o.offX++; } if (pk(q)) { o.ph = (o.ph || 0) + 1; if ((Array.isArray(q.leavePins) && q.leavePins.length === 1 && Number(q.leavePins[0]) === 10) || q.leaveTag === 'Flat 10' || q.leaveTag === 'Ringing 10') o.t10 = (o.t10 || 0) + 1; } });
       }); });
       if (!T.on || !T.off) return { rows: [], pOn: 0 };
       const pOn = T.on / (T.on + T.off), gOn = T.onX / T.on, gOffX = T.offX / T.off, gOffP = T.offP / T.off, K = 10; // K: shots of "your average" mixed in, so small samples don't top the list
       const rows = [...by.entries()].filter(([, o]) => o.on + o.off >= (house ? 10 : 15)).map(([nm, o]) => {
         const on = (o.onX + K * gOn) / (o.on + K), offX = (o.offX + K * gOffX) / (o.off + K), offP = (o.offP + K * gOffP) / (o.off + K);
-        return { nm, n: o.on + o.off, score: Math.round(100 * (pOn * on + (1 - pOn) * offX)), fp: Math.round(offP * 100), grade: Math.round(offP * 100) >= 65 ? 'A' : Math.round(offP * 100) >= 55 ? 'B' : Math.round(offP * 100) >= 45 ? 'C' : 'D', onPct: o.on ? Math.round(o.onX / o.on * 100) : null };
+        return { nm, n: o.on + o.off, score: Math.round(100 * (pOn * on + (1 - pOn) * offX)), fp: Math.round(offP * 100), grade: Math.round(offP * 100) >= 65 ? 'A' : Math.round(offP * 100) >= 55 ? 'B' : Math.round(offP * 100) >= 45 ? 'C' : 'D', ten: (o.ph || 0) >= 10 ? Math.round((o.t10 || 0) / o.ph * 100) : null, ph: o.ph || 0, onPct: o.on ? Math.round(o.onX / o.on * 100) : null };
       });
       return { rows, pOn };
     }
@@ -1534,9 +1534,9 @@
         if (sel && !sel.dataset.ready) { sel.dataset.ready = '1'; sel.innerHTML = '<option value="">All houses</option>' + [...cnt.entries()].sort((a, b) => b[1] - a[1]).map(([h, n]) => `<option value="${escR(h)}">${escR(h)} (${n} night${n === 1 ? '' : 's'})</option>`).join(''); sel.addEventListener('change', () => { scoreHouse = sel.value; renderScores(); }); } }
       const { rows, pOn } = ballScores(scoreHouse);
       if (!rows.length) { box.innerHTML = `<div class="small dim">${scoreHouse ? `No ball has 10 Game Day shots at ${escR(scoreHouse)} yet.` : 'Log Game Day nights with your target read (on target / missed) and scores show here once a ball has 15 shots.'}</div>`; return; }
-      const f = { score: (a, b) => b.score - a.score || b.fp - a.fp, fp: (a, b) => b.fp - a.fp || b.score - a.score, n: (a, b) => b.n - a.n }[scoreSort] || ((a, b) => b.score - a.score);
+      const f = { score: (a, b) => b.score - a.score || b.fp - a.fp, fp: (a, b) => b.fp - a.fp || b.score - a.score, n: (a, b) => b.n - a.n, ten: (a, b) => (a.ten == null ? 999 : a.ten) - (b.ten == null ? 999 : b.ten) || b.score - a.score }[scoreSort] || ((a, b) => b.score - a.score);
       const H = (k, t) => `<th data-ssort="${k}" style="cursor:pointer">${t}${scoreSort === k ? ' ▾' : ''}</th>`;
-      box.innerHTML = `<table class="bs-tbl"><colgroup><col style="width:44%"><col style="width:17%"><col style="width:22%"><col style="width:17%"></colgroup><thead><tr><th>Ball</th>${H('score', 'Score')}${H('fp', 'Forgive')}${H('n', 'Shots')}</tr></thead><tbody>${rows.sort(f).map(r => `<tr><td><a href="#" data-sball="${escR(r.nm)}">${escR(r.nm)}</a></td><td><b>${r.score}</b></td><td>${r.grade} <span class="dim">${r.fp}%</span></td><td class="dim">${r.n}</td></tr>`).join('')}</tbody></table><div class="small dim" style="margin-top:4px">You're on target on ${Math.round(pOn * 100)}% of first balls${scoreHouse ? ` at ${escR(scoreHouse)}` : ''}; every score assumes that mix.${scoreHouse ? ' At one house, a ball needs 10 shots.' : ''}</div>`;
+      box.innerHTML = `<table class="bs-tbl"><colgroup><col style="width:36%"><col style="width:15%"><col style="width:19%"><col style="width:14%"><col style="width:16%"></colgroup><thead><tr><th>Ball</th>${H('score', 'Score')}${H('fp', 'Forgive')}${H('ten', '10s')}${H('n', 'Shots')}</tr></thead><tbody>${rows.sort(f).map(r => `<tr><td><a href="#" data-sball="${escR(r.nm)}">${escR(r.nm)}</a></td><td><b>${r.score}</b></td><td>${r.grade} <span class="dim">${r.fp}%</span></td><td>${r.ten == null ? '<span class="dim">—</span>' : r.ten + '%'}</td><td class="dim">${r.n}</td></tr>`).join('')}</tbody></table><div class="small dim" style="margin-top:4px">You're on target on ${Math.round(pOn * 100)}% of first balls${scoreHouse ? ` at ${escR(scoreHouse)}` : ''}; every score assumes that mix.${scoreHouse ? ' At one house, a ball needs 10 shots.' : ''}</div>`;
       box.querySelectorAll('[data-ssort]').forEach(th => th.addEventListener('click', () => { scoreSort = th.dataset.ssort; renderScores(); }));
       box.querySelectorAll('[data-sball]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openTune(a.dataset.sball); }));
     }

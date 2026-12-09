@@ -205,6 +205,15 @@
         if (W.need) return W.n ? `<div class="panel"><b>📡 Your strike window</b><div class="small dim" style="margin-top:4px">Needs 8+ strikes with matched Witsee data (you have ${W.n}). It builds itself as you import sensor files.</div></div>` : '';
         return `<div class="panel"><b>📡 Your strike window</b> <span class="small dim">· your ${W.n} strikes vs ${W.m} other first balls with Witsee data</span><ul class="sr-l small">${W.rows.map(o => `<li><b>${o.label}${o.measured ? '' : '*'}:</b> strikes mostly ${o.lo === o.hi ? o.lo : `${o.lo}–${o.hi}`}${o.u} (avg ${o.sMean} vs ${o.oMean} on the rest)${o.real ? ' <b>← a real difference</b>' : ''}</li>`).join('')}</ul><div class="small dim" style="margin-top:4px">* Hook and roll are less precise than tilt, rotation, revs and speed: best compared on the same ball with one change at a time (e.g. a surface step). Aim to repeat the strike window, not to chase a number.</div></div>`; } catch (e) { console.error(e); return ''; } })()}
       ${R.stageRows && R.stageRows.length ? `<div class="panel"><b>🎳 Ball by stage</b> <span class="small dim">· best strike rate in each game at each house (8+ shots)</span><div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse;margin-top:6px"><tr><th style="text-align:left">House</th><th style="text-align:left">Start (G1)</th><th style="text-align:left">Transition (G2)</th><th style="text-align:left">Late (G3)</th></tr>${R.stageRows.map(r => `<tr><td style="padding:3px 4px 3px 0">${esc(r.h)}</td>${r.g.map(o => `<td style="padding:3px 4px">${o ? `${esc(o.ball)} <span class="dim">${pc(o.x, o.n)}% (${o.n})</span>` : '<span class="dim">—</span>'}</td>`).join('')}</tr>`).join('')}</table></div><div class="small dim" style="margin-top:4px">Thin samples: a ball you only threw late can look like the late ball. Your record, not a rule.</div></div>` : ''}
+      ${(() => { try { const X = bestWorst(BT().lsGet(BT().KEYS.GAME_SESSIONS, []) || []); if (!X) return '';
+        if (X.need) return `<div class="panel"><b>🏆 Best vs worst games</b><div class="small dim" style="margin-top:4px">Needs 3 games of 220+ and 3 of 165 or less on Game Day (you have ${X.hi} and ${X.lo}).</div></div>`;
+        const H = X.hi, L = X.lo, f1 = (v, u) => v == null ? '—' : (Math.round(v * 10) / 10) + (u || ''), row = (lab, a, b, u) => `<tr><td>${lab}</td><td><b>${a == null ? '—' : a + (u || '')}</b></td><td>${b == null ? '—' : b + (u || '')}</td></tr>`;
+        const big = []; if (H.pocket != null && L.pocket != null && H.pocket - L.pocket >= 10) big.push(`pocket ${H.pocket}% vs ${L.pocket}%`); if (H.right != null && L.right != null && L.right - H.right >= 5) big.push(`misses right ${H.right}% vs ${L.right}%`); if (H.ten != null && L.ten != null && L.ten - H.ten >= 8) big.push(`10s on pocket hits ${H.ten}% vs ${L.ten}%`); if (H.carry != null && L.carry != null && H.carry - L.carry >= 15) big.push(`carry ${H.carry}% vs ${L.carry}%`);
+        return `<div class="panel"><b>🏆 Best vs worst games</b> <span class="small dim">· Game Day games of 220+ vs 165 or less (every first ball in those games)</span>
+          <table class="bs-tbl" style="margin-top:6px"><colgroup><col style="width:44%"><col style="width:28%"><col style="width:28%"></colgroup><thead><tr><th></th><th>220+</th><th>≤165</th></tr></thead><tbody>
+          ${row('Games (avg)', `${H.games} (${H.avg})`, `${L.games} (${L.avg})`)}${row('Pocket', H.pocket, L.pocket, '%')}${row('Carry', H.carry, L.carry, '%')}${row('Missed right', H.right, L.right, '%')}${row('Missed left', H.left, L.left, '%')}${row('Poor shots', H.poor, L.poor, '%')}${row('10s per pocket hit', H.ten, L.ten, '%')}
+          ${H.speed != null && L.speed != null ? `${row('📡 Speed', f1(H.speed, ' mph'), f1(L.speed, ' mph'))}${row('📡 Revs', f1(H.rpm), f1(L.rpm))}${row('📡 Tilt', f1(H.tilt, '°'), f1(L.tilt, '°'))}${row('📡 Rotation', f1(H.rot, '°'), f1(L.rot, '°'))}${row('📡 Loft', f1(H.loft, ' ft'), f1(L.loft, ' ft'))}<tr><td class="dim">Witsee shots</td><td class="dim">${H.w}</td><td class="dim">${L.w}</td></tr>` : ''}</tbody></table>
+          ${big.length ? `<div class="small" style="margin-top:6px;opacity:1"><b>The difference:</b> ${big.join(' · ')}.</div>` : ''}<div class="small dim" style="margin-top:4px">Typical (median) Witsee values. A night's drift (faster and more tilt late) can hide inside these averages.</div></div>`; } catch (e) { console.error(e); return ''; } })()}
       <div class="panel"><b>❌ Going wrong (repeats)</b>${ul(R.wrong)}</div>
       <div class="panel"><b>🔁 Habits</b>${ul(R.habits)}</div>`;
     // 💾 Save the review as a file (share sheet → Save to Files / Mail), or 📄 print to PDF.
@@ -224,6 +233,20 @@
       g.textContent = '✓ Set as your next goal'; g.disabled = true; });
   }
 
+  // 🏆 Best vs worst games: what your 220+ games had that your 165-and-under games didn't (Game Day shots, Witsee when matched).
+  function bestWorst(sessions) {
+    const B = BT(), G = { hi: [], lo: [] };
+    (sessions || []).forEach(S => { const sc = Array.isArray(S && S.scores) ? S.scores : []; const sh = (S && S.shots || []).filter(x => x && x.type !== 'gameStart' && x.ball && !B.isSpareBall(x.ball));
+      sc.forEach((v, i) => { v = Number(v); if (!(v > 0)) return; const k = v >= 220 ? 'hi' : v <= 165 ? 'lo' : ''; if (!k) return; const gs = sh.filter(x => (Number(x.gameNo) || 1) === i + 1); if (gs.length >= 6) G[k].push({ v, gs }); }); });
+    if (G.hi.length < 3 || G.lo.length < 3) return { need: true, hi: G.hi.length, lo: G.lo.length };
+    const isX = (q) => { const L = q.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || q.leaveTag === 'Strike'; };
+    const ten = (q) => (Array.isArray(q.leavePins) && q.leavePins.length === 1 && Number(q.leavePins[0]) === 10) || q.leaveTag === 'Flat 10' || q.leaveTag === 'Ringing 10';
+    const med = (a) => { a = a.filter(Number.isFinite).sort((x, y) => x - y); if (a.length < 5) return null; const m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+    const prof = (L) => { const sh = L.flatMap(o => o.gs), P = sh.filter(q => B.isPocketHit(q)), w = sh.map(q => q.sensor).filter(z => z && Number(z.speed) > 5), pc = (a, b) => b ? Math.round(a / b * 100) : null;
+      return { games: L.length, avg: Math.round(L.reduce((t, o) => t + o.v, 0) / L.length), pocket: pc(P.length, sh.length), carry: pc(P.filter(isX).length, P.length), right: pc(sh.filter(q => q.miss === 'rightMiss').length, sh.length), left: pc(sh.filter(q => q.miss === 'leftMiss').length, sh.length), poor: pc(sh.filter(q => Number(q.executionQuality) === 1).length, sh.length), ten: pc(P.filter(ten).length, P.length),
+        w: w.length, speed: med(w.map(z => Number(z.speed))), rpm: med(w.map(z => Number(z.rpm))), tilt: med(w.map(z => Number(z.tilt))), rot: med(w.map(z => Number(z.rot))), loft: med(w.map(z => Number(z.loft))) }; };
+    return { hi: prof(G.hi), lo: prof(G.lo) };
+  }
   // Game Day heads-up: is game 2 (or 3) usually your low game?
   function lowGame(sessions) {
     const g = { 1: [], 2: [], 3: [] }; (sessions || []).forEach(s => { const sc = s && ((Array.isArray(s.scores) && s.scores.length) ? s.scores : (s.pinpal && s.pinpal.scores)); if (Array.isArray(sc) && sc.length >= 3) [1, 2, 3].forEach(i => g[i].push(sc[i - 1])); });
@@ -231,5 +254,5 @@
     return gap >= 8 ? { game: lo + 1, gap, avgs: a.map(r0), nights: g[1].length } : null;
   }
 
-  root.BTSeason = { build, render, lowGame };
+  root.BTSeason = { build, render, lowGame, bestWorst };
 })(typeof window !== 'undefined' ? window : globalThis);
