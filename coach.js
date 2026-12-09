@@ -721,7 +721,7 @@
     const exitSeenN = ph.filter(seenX).length;
     return { score, label, n: C.length, parts: P, pocketHits: ph.length, exitSeen: exitSeenN, exitNotSeen: notSeen, cornerLeaves: cornerLeaves.length,
       weakest: weakest && weakest[1] < 70 ? { key: weakest[0], name: NAMES[weakest[0]], pct: weakest[1] } : null,
-      tip: weakest && weakest[1] < 70 ? (weakest[0] === 'exit' || weakest[0] === 'routine' ? `Watch it off the deck: ${exitSeenN} of ${ph.length} pocket hits tonight. Mark → breakpoint → pocket → off the deck, every shot.` : `Weakest: ${NAMES[weakest[0]]} (${weakest[1]}%).`) : '' };
+      tip: weakest && weakest[1] < 70 ? (weakest[0] === 'exit' || weakest[0] === 'routine' ? `Watch it off the deck: you tapped the exit on ${exitSeenN} of ${ph.length} pocket hits tonight. Mark → breakpoint → pocket → off the deck, every shot.` : `Weakest: ${NAMES[weakest[0]]} (${weakest[1]}%).`) : '' };
   }
 
   // ---------- Five Elements ----------
@@ -765,6 +765,7 @@
     const pct = (a, b) => b >= 5 ? Math.round(a / b * 100) : null; // under 5 shots: not enough to grade
     const of = (a, b) => `${a} of ${b}`;
     const sub = (label, score, text) => ({ label, score, text: score == null && /\b[0-4] of [1-4]\b/.test(text) ? text + " (not enough yet to grade)" : text });
+    let spTrend = null;
     const chg0 = (c, k) => Array.isArray(c.shot.changed) && c.shot.changed.includes(k);
     // A planned speed change carries on while you keep throwing it the same way (slower stays planned until you mark Same or change the other way).
     const carrySpd = new Set(); { let on = ''; C.slice().sort((a, b) => (a.shot.at || 0) - (b.shot.at || 0)).forEach(c => { if (chg0(c, 'speed') && c.speed && c.speed !== 'same') on = c.speed; else if (on && c.speed === on) carrySpd.add(c); else if (c.speed && c.speed !== 'unknown') on = ''; }); }
@@ -811,12 +812,18 @@
     const wIn = wMed != null ? wNorm.filter(v => Math.abs(v - wMed) <= 0.3 + 1e-9).length : 0;
     const tapScore = pct(same, unplanned.length);
     const sScore = wMed != null ? pct(wIn, wNorm.length) : tapScore;
+    // 📈 Speed drift across the night (Witsee): game-to-game creep is more useful than shot-to-shot scatter.
+    spTrend = null;
+    { const byG = {}; C.forEach(c => { const v = mph(c); if (v == null || isPlan(c)) return; const g = Number(c.shot && c.shot.gameNo) || 1; (byG[g] = byG[g] || []).push(v); });
+      const gs = Object.keys(byG).map(Number).filter(g => byG[g].length >= 4).sort((a, b) => a - b);
+      if (gs.length >= 2) { const m = g => byG[g].reduce((t, v) => t + v, 0) / byG[g].length, a = m(gs[0]), z = m(gs[gs.length - 1]); if (Math.abs(z - a) >= 0.6) spTrend = { g1: gs[0], gL: gs[gs.length - 1], a, z }; } }
     const tapLine = unplanned.length ? ` Your feel: normal speed on ${of(same, unplanned.length)} shots.` : '';
     const sSubs = [
       wMed != null
         ? sub('Total', sScore, `Witsee: normal speed ${wMed.toFixed(1)} mph; ${of(wIn, wNorm.length)} shots within ±0.3 mph (${wNorm[0].toFixed(1)}–${wNorm[wNorm.length - 1].toFixed(1)}).${tapLine}${spCaused ? ` ${spCaused} miss${spCaused > 1 ? 'es were' : ' was'} from speed, not the lane.` : ''}`)
         : sub('Total', sScore, (prof.mph ? `${prof.mph} mph (${prof.label}). ` : '') + (unplanned.length ? `Repeated your normal speed on ${of(same, unplanned.length)} shots${spCaused ? `; ${spCaused} miss${spCaused > 1 ? 'es were' : ' was'} from speed, not the lane` : ''}.` : 'Tap Speed vs normal to grade speed control.')),
     ];
+    if (spTrend) sSubs.push(sub('Drift', null, `Game ${spTrend.g1} ${spTrend.a.toFixed(1)} mph → game ${spTrend.gL} ${spTrend.z.toFixed(1)} mph: ${spTrend.z > spTrend.a ? 'you sped up as the night went on' : 'you slowed down as the night went on'}.`));
     if (planned.length) {
       const worked = planned.filter(c => c.strike || c.pocketHit).length;
       const nF = planned.filter(c => c.speed === 'faster').length, nS = planned.filter(c => c.speed === 'slower').length;
@@ -870,7 +877,7 @@
     const hand = C.filter(c => chg(c, 'hand'));
     if (hand.length) { const w = hand.filter(c => c.strike || c.pocketHit).length; rSubs.push(sub('Versatility', pct(w, hand.length), `You changed your hand on purpose ${hand.length}×; ${of(w, hand.length)} found the pocket.`)); }
     else rSubs.push(sub('Versatility', null, 'To grade a planned rev change: tap Release (hand) in the LASER row.'));
-    out.push({ key: 'Revs', icon: '🔄', score: rScore, subs: rSubs, text: (() => { const R = C.map(c => c.shot && c.shot.sensor ? Number(c.shot.sensor.rpm) : NaN).filter(v => Number.isFinite(v) && v > 50).sort((a, b) => a - b); if (R.length >= 5) { const m = Math.round(R[Math.floor(R.length / 2)]); const off = prof.rpm && Math.abs(prof.rpm - m) >= 8 ? ` Your Bowler page says ${prof.rpm}: worth updating.` : ''; return `Witsee: ${m} rpm on ${R.length} shots (±${Math.round((R[Math.floor(R.length * 0.84)] - R[Math.floor(R.length * 0.16)]) / 2)}).${off} `; } return prof.rpm ? `Profile: ${prof.rpm} rpm (your Bowler page, not measured tonight). ` : ''; })() + (rd.length ? `The right amount of hook on ${of(right, rd.length)} shots.` : rSubs[0].text) });
+    out.push({ key: 'Revs', icon: '🔄', score: rScore, subs: rSubs, text: (() => { const R = C.map(c => c.shot && c.shot.sensor ? Number(c.shot.sensor.rpm) : NaN).filter(v => Number.isFinite(v) && v > 50).sort((a, b) => a - b); if (R.length >= 5) { const m = Math.round(R[Math.floor(R.length / 2)]); const off = prof.rpm && Math.abs(prof.rpm - m) >= 8 ? ` Your Bowler page says ${prof.rpm}: worth updating.` : ''; return `Witsee: ${m} rpm typical (median) on ${R.length} shots (±${Math.round((R[Math.floor(R.length * 0.84)] - R[Math.floor(R.length * 0.16)]) / 2)}).${off} `; } return prof.rpm ? `Profile: ${prof.rpm} rpm (your Bowler page, not measured tonight). ` : ''; })() + (rd.length ? `The right amount of hook on ${of(right, rd.length)} shots.` : rSubs[0].text) });
 
     // 5. ROLL: how the ball finished: exit off the deck and the key pin
     // Graded only on pocket hits you watched off the deck (strikes included); each shot lands in exactly one bucket.
@@ -879,13 +886,13 @@
     const fin = ph.length - weak - strong;
     const unwatched = C.filter(c => c.pocketHit && !c.finish).length;
     const roScore = ph.length >= 3 ? pct(fin, ph.length) : null;
-    out.push({ key: 'Roll', icon: '🌀', score: roScore, subs: [], text: ph.length ? `Of ${ph.length} pocket hits you watched off the deck: finished right ${fin}${weak ? `, rolled out (weak exit) ${weak}` : ''}${strong ? `, still turning too hard ${strong}` : ''}.${unwatched ? ` ${unwatched} not watched, not graded.` : ''}${ph.length < 3 ? ' Needs 3 to grade.' : ''}` : 'Tap the exit off the deck to grade roll.' });
+    out.push({ key: 'Roll', icon: '🌀', score: roScore, subs: [], text: ph.length ? `Of ${ph.length} pocket hits with a finish read (the exit you tapped, or the 6-pin): finished right ${fin}${weak ? `, rolled out (weak exit) ${weak}` : ''}${strong ? `, still turning too hard ${strong}` : ''}.${unwatched ? ` ${unwatched} not watched, not graded.` : ''}${ph.length < 3 ? ' Needs 3 to grade.' : ''}` : 'Tap the exit off the deck to grade roll.' });
 
     const scored = out.filter(x => x.score != null);
     const weakest = scored.length ? scored.slice().sort((a, b) => a.score - b.score)[0] : null;
     const DRILL = {
       Direction: 'Spot drill: 10 shots, same feet and target. Goal: 8 of 10 over your mark, holding your finish.',
-      Speed: 'Speed ladder: 3 shots at normal speed, 3 a touch slower, 3 a touch faster, same line. Check the monitor and watch where each one turns.',
+      Speed: spTrend && spTrend.z > spTrend.a ? `Your speed climbed from ${spTrend.a.toFixed(1)} to ${spTrend.z.toFixed(1)} mph by game ${spTrend.gL}. Next time, check the monitor every few frames late in the night: same slow first step and same backswing as game ${spTrend.g1}.` : spTrend ? `Your speed dropped from ${spTrend.a.toFixed(1)} to ${spTrend.z.toFixed(1)} mph by game ${spTrend.gL}: tired legs. Keep the same tempo as game ${spTrend.g1}; a slower ball reads earlier.` : 'Speed ladder: 3 shots at normal speed, 3 a touch slower, 3 a touch faster, same line. Check the monitor and watch where each one turns.',
       Angle: 'Angle drill: keep the same target and try 3 different feet positions, 3 shots each. Watch how the entry and the 6-pin change.',
       Revs: 'Hand drill: 3 shots with your normal hand, 3 with less (quieter hand), 3 with more. Same line. Watch how much the ball hooks.',
       Roll: 'Finish drill: 10 pocket shots. Call the exit (left / straight / right) and the 6-pin out loud before the pins settle.',
@@ -937,6 +944,11 @@
       release: 'Your release varied most. Slow your last step and hold your finish until the ball passes your target.',
       reaction: "The ball's reaction varied most from the same line. If your mark and speed held, that's the lane changing: read it before you move.",
     };
+    // 📡 Before blaming the lane: did the Witsee see your release drift (first third vs last third)?
+    try { const W = (shots || []).filter(x => x && x.sensor && Number(x.sensor.speed) > 5).sort((a, b) => (a.at || 0) - (b.at || 0));
+      if (W.length >= 9) { const k = Math.floor(W.length / 3), av = (L, f) => L.reduce((t, x) => t + Number(x.sensor[f] || 0), 0) / L.length;
+        const a = W.slice(0, k), z = W.slice(-k), dS = av(z, 'speed') - av(a, 'speed'), dR = av(z, 'rpm') - av(a, 'rpm');
+        if (Math.abs(dS) >= 0.6 || Math.abs(dR) >= 8) TIP.reaction = `The ball's reaction varied most from the same line, but your release changed too: Witsee had your speed ${dS >= 0 ? 'up' : 'down'} ${Math.abs(dS).toFixed(1)} mph and revs ${dR >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(dR))} rpm from your first shots to your last. Check that before reading it as the lane.`; } } catch (_e) {}
     return { score, parts, weakest: weakest ? weakest.k : '', tip: weakest && weakest.score < 80 ? TIP[weakest.k] : '' };
   }
   function repeatByGame(shots, bowler) {
@@ -1222,7 +1234,7 @@
     const lsr = [nLoft && `${nLoft} loft`, nSpd && `${nSpd} speed`, nRel && `${nRel} release`].filter(Boolean).join(', ');
     const bits = [`${res.made} changes (${nLine} line move${nLine === 1 ? '' : 's'}${nBall ? `, ${nBall} ball-only change${nBall === 1 ? '' : 's'}` : ''}${nBoth ? `; ${nBoth} changed ball and line together` : ''}; a line move counts per lane)${lsr ? ` + ${lsr} change${/,/.test(lsr) || /^[2-9]|^\d\d/.test(lsr) ? 's' : ''} (not in the count)` : ''}`];
     if (res.made) bits.push(`${res.good} good call${res.good === 1 ? '' : 's'}`);
-    if (res.worked) bits.push(`${res.worked} worked`);
+    if (res.worked) bits.push(`${res.worked} worked (3 of the next 4 shots good, or clearly better than before)`);
     if (res.didnt) bits.push(`${res.didnt} didn't help`);
     if (res.afterPoor) bits.push(`${res.afterPoor} right after a poor shot${res.afterPoorBad && res.afterPoorBad < res.afterPoor ? ` (${res.afterPoorBad} of them didn't help)` : ''}`);
     if (res.tooSoon) bits.push(`${res.tooSoon} before 2 good shots`);
@@ -2025,6 +2037,7 @@
 
   // ---------- 📝 End-of-night ball notes: what each ball did, in your words, checked against the night's logs ----------
   const BALL_NOTE = {
+    back: { label: 'Bring it back here?', opts: { yes: 'Yes', maybe: 'Maybe', no: 'No' } },
     grade: { label: 'Rating', opts: { great: 'Great', good: 'Good', ok: 'OK', poor: 'Poor' } },
     why: { label: 'Why I threw it', opts: { open: 'Opening ball', lanes: 'Lanes changed', carry: 'Carry', pocket: 'Missing the pocket', test: 'Testing it' } },
     read: { label: 'Where it read', opts: { fronts: 'Fronts', mid: 'Midlane', back: 'Backend', long: 'Went long' } },
@@ -2035,8 +2048,9 @@
     if (!n) return '';
     const p = ['read', 'finish', 'room'].map(k => n[k] && BALL_NOTE[k].opts[n[k]] ? (k === 'read' ? `read ${BALL_NOTE[k].opts[n[k]].toLowerCase()}` : k === 'room' ? `${BALL_NOTE[k].opts[n[k]].toLowerCase()} miss room` : BALL_NOTE[k].opts[n[k]].toLowerCase()) : '').filter(Boolean);
     if (n.read === 'long') p[0] = 'went long';
-    if (n.grade && BALL_NOTE.grade.opts[n.grade]) p.unshift(`rated ${BALL_NOTE.grade.opts[n.grade].toLowerCase()}`);
+    { const bk = n.back || ({ great: 'yes', good: 'yes', ok: 'maybe', poor: 'no' })[n.grade]; if (bk && BALL_NOTE.back.opts[bk]) p.unshift(`bring it back: ${BALL_NOTE.back.opts[bk].toLowerCase()}`); }
     if (n.why && BALL_NOTE.why.opts[n.why]) p.push(`thrown for: ${BALL_NOTE.why.opts[n.why].toLowerCase()}`);
+    if (n.auto) p.push(n.auto);
     return p.join(', ') + (n.text ? `${p.length ? '. ' : ''}"${n.text}"` : '');
   }
   // How much the night's shots with that ball back up the note.
@@ -2228,10 +2242,13 @@
       const bits = [], rot = d('rot'), sw = d('swing'), lo = d('loft'), sp = d('speed'), rp = d('rpm');
       if (rot != null && rot >= 6) bits.push(`axis rotation up ${Math.round(rot)}° (the hand coming around the ball: that's the chicken wing / spin you feel)`);
       if (sw != null && sw <= -0.25) bits.push(`backswing ${Math.abs(Math.round(sw * 10) / 10)} ft lower`);
+      if (sw != null && sw >= 0.4) bits.push(`backswing ${Math.round(sw * 10) / 10} ft higher`);
       if (lo != null && lo <= -0.3) bits.push(`loft down ${Math.abs(Math.round(lo * 10) / 10)} ft`);
       if (sp != null && sp <= -0.4) bits.push(`speed down ${Math.abs(Math.round(sp * 10) / 10)} mph`);
-      if (rp != null && rp <= -12) bits.push(`revs down ${Math.abs(Math.round(rp))} rpm`);
-      if (bits.length) out.push({ k: 'sensor', t: `📡 Witsee, game ${sg[0]} vs game ${sg[sg.length - 1]}: ${bits.join(', ')}. ${bits.length >= 2 ? 'Together that\'s a tiring arm and hand, not the lane: slow down, stay behind the ball, and let the swing go.' : 'A change in you, not the lane.'}` }); }
+      if (sp != null && sp >= 0.6) bits.push(`speed up ${Math.round(sp * 10) / 10} mph (often tension: a bigger, harder swing)`);
+      { const tl = d('tilt'); if (tl != null && tl >= 4) bits.push(`axis tilt up ${Math.round(tl)}°`); }
+      if (rp != null && rp <= -8) bits.push(`revs down ${Math.abs(Math.round(rp))} rpm`);
+      if (bits.length) out.push({ k: 'sensor', t: `📡 Witsee, game ${sg[0]} vs game ${sg[sg.length - 1]}: ${bits.join(', ')}. ${bits.length >= 2 ? `Measured in your release, so check fatigue or tension before blaming the lane: ${sp != null && sp >= 0.6 ? 'slow down, stay behind the ball, and let the swing go' : sp != null && sp <= -0.4 ? 'keep the same tempo and legs as game ' + sg[0] + ', and stay behind the ball' : 'stay behind the ball and let the swing go'}.` : 'Measured in your release; check it before reading the lane.'}` }); }
     return out;
   }
   // 🔁 Your ball switches, all houses: from X to Y, did the next shots beat the last ones? Dropping Y after 1–2 shots counts as didn't.

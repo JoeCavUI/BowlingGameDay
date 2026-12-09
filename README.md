@@ -58,6 +58,14 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v205-beta142
+- Night report balls: one question, "Bring it back here?" Yes · Maybe · No (plus an optional note). Why it came out, where it read (Witsee skid) and why it went away fill in from what you logged. Old Great/Good/OK/Poor ratings read as Yes/Yes/Maybe/No.
+- Night report: before calling a changing ball reaction "the lane", checks the Witsee for your own speed / rev drift and says so.
+- Speed (5 elements): adds a game-by-game drift line (e.g. game 1 15.1 → game 3 16.4 mph) and swaps the speed ladder for a late-night tempo note when you sped up.
+- Late-night signs: catch speed going up, tilt going up and a higher backswing (not only drops); wording states the measured change instead of assigning the cause.
+- Tilt note offers options (less tilt, or a smoother ball / more surface) instead of an order, without the unproven 15–19° claim. "Finished out in the dry" → "may have finished out in drier boards (estimate)".
+- Clearer labels: matched shots include fill balls and spare tries with that ball; off-the-deck counts say what they count; revs say median; "worked" moves say how they were judged.
+
 ## Changes in v204-beta141
 - Fix: Bottom line, Ball scores, the forgiveness line and the grip comparison now count strikes and pocket hits the same way as the night report (strikes logged without the Strike tag were being missed; a Brooklyn isn't a pocket hit).
 
