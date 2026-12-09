@@ -310,6 +310,10 @@
     const sec = (icon, h, items, lead) => { if ((items && items.length) || lead) out.sections.push({ icon, h, lead: lead || '', items: items || [] }); };
 
     let G = house ? hist.filter({ house }) : [];
+    // 🛣️ PinPal games often have no lane pair; a Game Day night at this house on the same date does. Borrow it, so a night
+    // like Nov 18 on 63-64 counts in this pair's numbers (copies only; your PinPal history isn't changed).
+    try { const byDay = {}; sess.forEach(s0 => { if (!s0 || !s0.lanes) return; const ts = (s0.shots || []).map(z => z && z.at).filter(Boolean); const d = BT().localDate(ts.length ? Math.min(...ts) : s0.savedAt); if (!d) return; const st = {}; (s0.shots || []).filter(z => z && z.type !== 'gameStart' && z.lane).sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(z => { const n = Number(z.gameNo) || 1; if (!st[n]) st[n] = String(z.lane); }); byDay[d] = { pair: pairKey(s0.lanes), st }; });
+      if (Object.keys(byDay).length) G = G.map(g => (!g.lanes && byDay[g.d]) ? Object.assign({}, g, { lanes: byDay[g.d].pair, start: g.start || byDay[g.d].st[Number(g.gn) || 1] || '', lanesFrom: 'gameday' }) : g); } catch (_e) {}
     // 🏁 Sport pattern picked (ratio 3:1 or less, USBC's line): house-shot records don't transfer.
     // Use PinPal games on this pattern (any house), else games on any named tournament pattern; else warn.
     const patPick = (opts.patternName && patterns().find(p => p.name === opts.patternName)) || null;
@@ -752,7 +756,7 @@
           const s = hist.summary(L), d = r1(s.avg - S.avg);
           items.push(`Lanes ${lanes}: <b>${s.avg}</b> over ${s.n} games (${Math.abs(d) < 3 ? 'about your house average' : `${d > 0 ? '+' : ''}${d} vs your house average`}), ${s.strike}% strikes.`);
           const st = hist.groupBy(L, 'start', 3).sort((a, b) => b.avg - a.avg);
-          if (st.length === 2 && st[0].avg - st[1].avg >= 6) items.push(`Starting on ${st[0].key}: ${st[0].avg} vs starting on ${st[1].key}: ${st[1].avg}.`);
+          if (st.length === 2 && st[0].avg - st[1].avg >= 6) items.push(`Starting on ${st[0].key}: ${st[0].avg} (${st[0].n}) vs starting on ${st[1].key}: ${st[1].avg} (${st[1].n}), from the games where the starting lane is known.`);
         } else items.push(L.length ? `Only ${L.length} game${L.length === 1 ? '' : 's'} on lanes ${lanes} so far: not enough to read.` : `No games on lanes ${lanes} yet.`);
       }
       if (pairs.length >= 3) items.push(`Best pairs here: ${pairs.slice(0, 2).map(r => `${r.key} (${r.avg})`).join(', ')}. Toughest: ${pairs.slice(-2).reverse().map(r => `${r.key} (${r.avg})`).join(', ')}.`);

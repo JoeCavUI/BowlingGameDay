@@ -1020,3 +1020,8 @@ body.gd-seasoned .gd-help{display:none}
 #shotPanel.gd-editing .gd-log{background:#f5b942;color:#1a1a1a}
 .gd-hide-edit{display:none !important}
 .pl-sum .pl-h3{font-size:15px;margin:10px 0 4px}.pl-sum ul{margin:0;padding-left:18px}.pl-sum li{margin:3px 0}
+
+table.bs-tbl{min-width:0;width:100%;table-layout:fixed;font-size:14px}
+table.bs-tbl th,table.bs-tbl td{padding:6px 4px;white-space:normal;overflow-wrap:anywhere}
+table.bs-tbl th{position:static;font-size:11px;letter-spacing:0;white-space:nowrap;overflow-wrap:normal}
+table.bs-tbl a{color:var(--accent);text-decoration:none}

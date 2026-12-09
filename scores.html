@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=201" />
+  <link rel="stylesheet" href="styles.css?v=202" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=201"></script>
-  <script src="coach.js?v=201"></script>
-  <script src="eyes.js?v=201"></script>
-  <script src="pinpal.js?v=201"></script>
-  <script src="history.js?v=201"></script>
-  <script src="profile.js?v=201"></script>
-  <script src="stats.js?v=201"></script>
-  <script src="replay.js?v=201"></script>
-  <script src="trends.js?v=201"></script>
-  <script src="season.js?v=201"></script>
-  <script src="sensor.js?v=201"></script>
+  <script src="app.js?v=202"></script>
+  <script src="coach.js?v=202"></script>
+  <script src="eyes.js?v=202"></script>
+  <script src="pinpal.js?v=202"></script>
+  <script src="history.js?v=202"></script>
+  <script src="profile.js?v=202"></script>
+  <script src="stats.js?v=202"></script>
+  <script src="replay.js?v=202"></script>
+  <script src="trends.js?v=202"></script>
+  <script src="season.js?v=202"></script>
+  <script src="sensor.js?v=202"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -859,7 +859,47 @@
         const P = BTSensor.parse(text); if (P.error) return alert(P.error);
         const linked = P.ballName ? (BTSensor.lsGet(BTSensor.MAP_KEY, {}) || {})[P.ballName] : '';
         const o = BTSensor.newSession(P, name, linked || ''); renderList(); showSensorSession(o.id); }); }; }
-    function jumpToShots() { const L = BT.$('#nrShotLog'); if (L) L.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    // 🧭 Bottom line: tonight, the pattern at this house (all your nights here), and one thing for next time. The rest folds under Full report.
+    let nrFullOpen = false;
+    function bottomLine(s, R) {
+      const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      const pk = q => /^Pocket/.test(String(q.pocket || '')) || q.pocket === 'Brooklyn';
+      const first = S => (S.shots || []).filter(x => x && x.type !== 'gameStart' && x.ball && !BT.isSpareBall(x.ball));
+      const gOf = x => Number(x.gameNo) || 1;
+      const out = [];
+      // 1) Tonight
+      const sh = first(s); if (!sh.length) return null;
+      const by = new Map(); sh.forEach(x => { const k = x.ball; if (!by.has(k)) by.set(k, { n: 0, X: 0, P: 0, at: null }); const o = by.get(k); o.n++; if (x.leaveTag === 'Strike') o.X++; if (pk(x)) o.P++; const t = [gOf(x), Number(x.frame) || 0]; if (!o.at || t[0] < o.at[0] || (t[0] === o.at[0] && t[1] < o.at[1])) o.at = t; });
+      const best = [...by.entries()].filter(([, o]) => o.n >= 4).sort((a, b) => b[1].X / b[1].n - a[1].X / a[1].n || b[1].n - a[1].n)[0];
+      const miss = sh.filter(x => !pk(x)).length, ns = sh.filter(x => pk(x) && x.leaveTag !== 'Strike').length;
+      const gs = [...new Set(sh.map(gOf))].sort((a, b) => a - b), poor = g => { const L = sh.filter(x => gOf(x) === g); return L.length ? Math.round(L.filter(x => Number(x.executionQuality) === 1).length / L.length * 100) : 0; };
+      const p1 = poor(gs[0]), pL = poor(gs[gs.length - 1]), tired = gs.length >= 2 && pL >= 30 && pL >= 2 * Math.max(p1, 5);
+      let t1 = best ? `<b>${esc(best[0])}</b>${best[1].at && (best[1].at[0] > 1 || best[1].at[1] > 1) ? ` from G${best[1].at[0]} F${best[1].at[1]}` : ''}: ${best[1].X} of ${best[1].n} strikes${best[1].P ? `, carry ${Math.round(best[1].X / best[1].P * 100)}%` : ''}.` : '';
+      t1 += ` Cost: ${miss >= ns ? `${miss} shot${miss === 1 ? '' : 's'} missed the pocket` : `${ns} pocket hit${ns === 1 ? '' : 's'} didn't carry`}${tired ? `; poor shots ${p1}% → ${pL}% by game ${gs[gs.length - 1]}` : ''}.`;
+      out.push(['Tonight', t1.trim()]);
+      // 2) The pattern here (this night + every other night at this house)
+      const house = String(s.house || '').trim();
+      const here = house ? (sessions || []).filter(S => S && String(S.house || '').trim() === house && first(S).length) : [];
+      let bestHere = null, facts = [];
+      if (here.length >= 3) {
+        const B = new Map(); here.forEach(S => first(S).forEach(x => { if (!B.has(x.ball)) B.set(x.ball, { n: 0, X: 0, nights: new Set(), g: [] }); const o = B.get(x.ball); o.n++; if (x.leaveTag === 'Strike') o.X++; if (!o.nights.has(S.id)) { o.nights.add(S.id); o.g.push(Math.min(...first(S).filter(z => z.ball === x.ball).map(gOf))); } }));
+        bestHere = [...B.entries()].filter(([, o]) => o.n >= 10 && o.nights.size >= 2).sort((a, b) => b[1].X / b[1].n - a[1].X / a[1].n)[0] || null;
+        if (bestHere) facts.push(`<b>${esc(bestHere[0])}</b> leads here: ${Math.round(bestHere[1].X / bestHere[1].n * 100)}% strikes on ${bestHere[1].n} shots over ${bestHere[1].nights.size} nights`);
+        const avgG = g => { const v = here.map(S => (S.scores || [])[g - 1]).filter(n => Number(n) > 0).map(Number); return v.length >= 3 ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+        const a1 = avgG(1), a3 = avgG(3); if (a1 && a3 && a1 - a3 >= 10) facts.push(`game 3 averages ${a3} vs ${a1} in game 1`);
+        const early = here.filter(S => (S.shots || []).some(x => x && /hook(ed)? early|uncontrollable hook|read early/i.test(String(x.why || '')))).length;
+        if (early >= 2 && facts.length < 2) facts.push(`"hooked early" came up on ${early} of ${here.length} nights`);
+        if (facts.length) out.push([`Here (${here.length} nights)`, facts.slice(0, 2).join('; ') + '.']);
+      }
+      // 3) Next time here
+      const next = [];
+      if (bestHere) { const g = bestHere[1].g.slice().sort((a, b) => a - b), m = g[g.length >> 1]; next.push(m > 1 ? `have ${esc(bestHere[0])} ready by game ${m}` : `start with ${esc(bestHere[0])}`); }
+      const mv = R && R.moves && String(R.moves.text || '').match(/(\d+) right after a poor shot/); if (mv && Number(mv[1]) >= 3) next.push("repeat the shot after a poor one before you move");
+      if (tired) next.push(`in game ${gs[gs.length - 1]}, slow the feet and don't chase it with moves`);
+      if (next.length) out.push(['Next time here', next.slice(0, 2).join('; ').replace(/^./, c => c.toUpperCase()) + '.']);
+      return out;
+    }
+    function jumpToShots() { nrFullOpen = true; const F = BT.$('#nrFull'); if (F) F.open = true; const L = BT.$('#nrShotLog'); if (L) L.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     // Double tap (works on iPhone, where dblclick isn't reliable): two taps within 350 ms.
     function onDoubleTap(node, fn) { if (!node) return; let t = 0; node.addEventListener('click', (e) => { const now = Date.now(); if (now - t < 350) { t = 0; e.preventDefault(); fn(e); } else t = now; }); }
 
@@ -950,6 +990,7 @@
             return `<div class="nr-pair no-print">🛢️ On the pair: plastic <select id="nrPl" class="input nr-pairsel">${opt(t && t.plastic)}</select> urethane <select id="nrUr" class="input nr-pairsel">${opt(t && t.ure)}</select> <span class="small dim" id="nrPairNote">${!t ? 'not set' : t.est ? 'from your league roster: fix it if it\'s wrong' : 'saved'}</span></div>`; })()}
           <div class="small dim" style="margin-top:6px">${statLine(R.all)} · good or OK shots ${R.okPct}%<span class="no-print"> · double tap for the shot log</span></div>
         </div>
+        ${(() => { let L = null; try { L = bottomLine(s, R); } catch (_e) {} return L && L.length ? `<div class="panel nr-sec" id="nrBottom" style="padding:12px;margin-top:10px;border:1px solid var(--accent,#5fd3b3)"><b>🧭 Bottom line</b>${L.map(l => `<div class="nr-row" style="opacity:1"><b>${l[0]}:</b> ${l[1]}</div>`).join('')}</div>` : ''; })()}
         ${wrapOn ? (() => { const bl = R.balls.map(b => b.ball), rated = bl.filter(b => ((s.ballNotes || {})[b] || {}).grade).length, ld = !!String(s.learned || '').trim();
           return `<div class="panel nr-sec no-print" id="nrWrap" style="padding:12px;margin-top:10px;border:1px solid var(--accent,#5fd3b3)"><b>🧾 Wrap up tonight</b> <span class="small dim">· about a minute, while it's fresh</span>
             <button type="button" class="gd-sum" data-wrapgo="nrBalls" style="margin-top:8px"><span>${rated >= bl.length && bl.length ? '✅' : '①'} 🎳 Rate your balls and why you threw them <span class="small">(${rated} of ${bl.length})</span></span><span class="gd-sum-i">Go ▾</span></button>
@@ -964,6 +1005,7 @@
             <div class="no-print" style="${H ? '' : 'display:none'}"><div class="gd-chg" style="margin-top:6px"><span class="small dim" style="align-self:center">Which games?</span>${gs.map(g => `<button type="button" data-hurtg="${g}" class="${sel.includes(g) ? 'on' : ''}">Game ${g}</button>`).join('')}</div><div class="small dim" style="margin-top:2px">None picked = the whole night.</div>
             <input id="nrHurtNote" class="input" maxlength="40" placeholder="Where? e.g. hip" value="${esc((H && H.note) || '')}" style="margin-top:6px" /></div>
             ${H ? `<div class="small" style="margin-top:6px;opacity:1">🩹 <b>Played hurt in ${esc(BTCoach.hurtLabel(s))}.</b> Those shots are left out of your normal Witsee range and the Start here card; release changes there read as the injury, not technique.</div>` : ''}</div>`; })()}
+        <details class="nr-full" id="nrFull"${nrFullOpen ? ' open' : ''}><summary class="panel" style="padding:10px 12px;margin-top:10px;cursor:pointer"><b>📖 Full report</b> <span class="small dim">· sensor, lanes, balls, moves, the 5 elements, shot log</span></summary>
         ${pinpalPanel(s, true)}
         <div class="panel nr-sec" id="nrSensorBox" style="padding:12px;margin-top:10px;${s.sensorData ? '' : 'display:none'}">${s.sensorData ? `<b>📡 Sensor</b>${window.BTSensor ? BTSensor.reviewHTML(s) : ''}${(() => { try { return BTCoach.laneMapHtml(BTCoach.laneMap(s, sessions, BT.lsGet(BT.KEYS.BOWLER, {})), esc); } catch (_e) { return ''; } })()}` : ''}</div>
         ${R.takeaways.length ? `<div class="panel nr-sec" style="padding:12px;margin-top:10px"><b>💡 What tonight says</b><ol class="nr-list">${R.takeaways.map(t => `<li><b>${t.k}:</b> ${t.t}</li>`).join('')}</ol></div>` : ''}
@@ -995,7 +1037,9 @@
             </div>`).join(''); }).join('')}
           <div class="nr-add" style="margin-top:10px"><span class="small">Bowled a game you didn't log?</span><button type="button" class="btn secondary small" id="nrAddGame">＋ Add a game</button></div>
         </div>
+        </details>
       `;
+      { const F = BT.$('#nrFull'); if (F) F.addEventListener('toggle', () => { nrFullOpen = F.open; }); }
       lastReviewText = R.speech;
       BT.$('#nrShots').onclick = () => jumpToShots();
       { const b = BT.$('#nrSensor'); if (b && window.BTSensor) b.onclick = () => sensorImport(s); }
@@ -1013,7 +1057,7 @@
           hn.addEventListener('change', () => { if (s.hurt) { s.hurt.note = (hn.value || '').trim().slice(0, 40); redraw(); } });
           document.querySelectorAll('[data-hurtg]').forEach(b => b.addEventListener('click', () => { if (!s.hurt) return; const g = Number(b.dataset.hurtg), L = new Set((s.hurt.games || []).map(Number)); if (L.has(g)) L.delete(g); else L.add(g); s.hurt.games = [...L].sort((a, z) => a - z); redraw(); })); } }
       // 🧾 Wrap up: jump to a step; save what you learned.
-      document.querySelectorAll('[data-wrapgo]').forEach(b => b.addEventListener('click', () => { const t = document.getElementById(b.dataset.wrapgo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+      document.querySelectorAll('[data-wrapgo]').forEach(b => b.addEventListener('click', () => { nrFullOpen = true; { const F = BT.$('#nrFull'); if (F) F.open = true; } const t = document.getElementById(b.dataset.wrapgo); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
       { const ta = document.getElementById('nrLearned'); if (ta) ta.addEventListener('change', () => { const v = String(ta.value || '').trim().slice(0, 300); if (v) s.learned = v; else delete s.learned; BT.lsSet(BT.KEYS.GAME_SESSIONS, sessions); const m = document.getElementById('nrLearnedMsg'); if (m) m.textContent = v ? '✓ Saved.' : ''; const y = window.scrollY; showDetails(s.id); window.scrollTo(0, y); }); }
       // ↔️ Fill in lanes after the fact: pair + game 1's starting lane; the app works out every shot (alternating frames).
       let nrStartSel = '';
@@ -1039,7 +1083,7 @@
       }; }
       BT.$('#nrFile').onclick = () => {
         // Save the review as a file through the iPhone share sheet (Save to Files, Mail, Messages…). No printing involved.
-        const box = el.details.cloneNode(true); box.querySelectorAll('.nr-bn button.on, .gd-chg button.on').forEach(b => { const t = document.createElement('b'); t.textContent = ' ' + b.textContent.trim(); b.replaceWith(t); }); box.querySelectorAll('.nr-bn').forEach(r => { if (!r.querySelector('b')) r.remove(); }); box.querySelectorAll('input.nr-bntext').forEach(i => { const t = document.createElement('div'); t.className = 'small'; t.textContent = i.value ? '“' + i.value + '”' : ''; i.replaceWith(t); }); { const ta = box.querySelector('#nrLearned'); if (ta) { const t = document.createElement('div'); t.style.marginTop = '6px'; t.textContent = ta.value || ta.textContent || '—'; ta.replaceWith(t); } } box.querySelectorAll('button, .no-print, .ra-btn, script').forEach(n => n.remove()); box.querySelectorAll('details').forEach(d => d.setAttribute('open', ''));
+        const box = el.details.cloneNode(true); box.querySelectorAll('details.nr-full').forEach(d => d.setAttribute('open', '')); box.querySelectorAll('.nr-bn button.on, .gd-chg button.on').forEach(b => { const t = document.createElement('b'); t.textContent = ' ' + b.textContent.trim(); b.replaceWith(t); }); box.querySelectorAll('.nr-bn').forEach(r => { if (!r.querySelector('b')) r.remove(); }); box.querySelectorAll('input.nr-bntext').forEach(i => { const t = document.createElement('div'); t.className = 'small'; t.textContent = i.value ? '“' + i.value + '”' : ''; i.replaceWith(t); }); { const ta = box.querySelector('#nrLearned'); if (ta) { const t = document.createElement('div'); t.style.marginTop = '6px'; t.textContent = ta.value || ta.textContent || '—'; ta.replaceWith(t); } } box.querySelectorAll('button, .no-print, .ra-btn, script').forEach(n => n.remove()); box.querySelectorAll('details').forEach(d => d.setAttribute('open', ''));
         const day = new Date(s.savedAt), stamp = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
         const name = `Bowling night ${stamp}${s.house ? ' ' + String(s.house).replace(/[^A-Za-z0-9 ]+/g, '').trim() : ''}.html`;
         const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name.replace(/\.html$/, ''))}</title><style>${reviewCss}\nbody{background:#fff;color:#111;padding:16px}.panel{background:#fff!important;color:#111;border:1px solid #ccc}.small,.dim{color:#444!important;opacity:1!important}</style></head><body>${box.innerHTML}</body></html>`;
@@ -1047,7 +1091,7 @@
         if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(() => {}); return; }
         const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
       };
-      BT.$('#nrPdf').onclick = () => { document.body.classList.add('print-review'); try { window.print(); } catch (_e) { alert('Printing isn\'t available here.'); } setTimeout(() => document.body.classList.remove('print-review'), 800); };
+      BT.$('#nrPdf').onclick = () => { { const F = BT.$('#nrFull'); if (F) F.open = true; } document.body.classList.add('print-review'); try { window.print(); } catch (_e) { alert('Printing isn\'t available here.'); } setTimeout(() => document.body.classList.remove('print-review'), 800); };
       if (!BT.$('#nrSpeak').dataset.wired) { BT.$('#nrSpeak').dataset.wired = '1'; BT.wireReadAloud(BT.$('#nrSpeak'), () => lastReviewText); }
       onDoubleTap(BT.$('#nrHead'), jumpToShots);
 

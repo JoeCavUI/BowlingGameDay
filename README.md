@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v202-beta139
+- Game plan: PinPal games with no lane pair borrow it from your Game Day night at that house on the same date, so the pair's numbers include nights like Nov 18 on Imperial 63-64. The starting-lane split now shows its game counts.
+- Night report: 🧭 Bottom line at the top (Tonight · the pattern at this house over all your nights there · Next time here). Everything else folds under 📖 Full report (opens for PDF, Save to Files, the shot log and the wrap-up).
+- Arsenal: 🖐️ Tune → "Grip pitched left" checkbox; Ball scores adds a Witsee comparison of left-pitched vs standard grips (tilt, rotation, revs, loft, skid, speed, pocket, strikes) once each has 15 shots.
+- Arsenal: Ball scores table fits a phone screen (no sideways scrolling).
+
 ## Changes in v201-beta138
 - Arsenal: 🎯 Ball scores table (sortable). Score = strikes per 100 first balls at your usual on-target share; Forgiveness = off-target shots that still found the pocket (A–D). Small samples are pulled toward your averages; balls need 15 Game Day shots. A house picker narrows it to one house (10 shots there).
 - Arsenal: each ball's info line adds 🎯 forgiveness from Game Day: off-target first balls that still found the pocket and struck, next to its on-target strike rate (shows at 10+ off-target shots).
