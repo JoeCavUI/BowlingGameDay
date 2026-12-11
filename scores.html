@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=210" />
+  <link rel="stylesheet" href="styles.css?v=211" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=210"></script>
-  <script src="coach.js?v=210"></script>
-  <script src="eyes.js?v=210"></script>
-  <script src="pinpal.js?v=210"></script>
-  <script src="history.js?v=210"></script>
-  <script src="profile.js?v=210"></script>
-  <script src="stats.js?v=210"></script>
-  <script src="replay.js?v=210"></script>
-  <script src="trends.js?v=210"></script>
-  <script src="season.js?v=210"></script>
-  <script src="sensor.js?v=210"></script>
+  <script src="app.js?v=211"></script>
+  <script src="coach.js?v=211"></script>
+  <script src="eyes.js?v=211"></script>
+  <script src="pinpal.js?v=211"></script>
+  <script src="history.js?v=211"></script>
+  <script src="profile.js?v=211"></script>
+  <script src="stats.js?v=211"></script>
+  <script src="replay.js?v=211"></script>
+  <script src="trends.js?v=211"></script>
+  <script src="season.js?v=211"></script>
+  <script src="sensor.js?v=211"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -884,6 +884,8 @@
           const CN = { lane: ['lane (your call)', 'lane (your call)'], ball: ['ball (your call)', 'ball (your call)'], exec: ['poor shot', 'poor shots'], nohold: ["inside miss that didn't hold", "inside misses that didn't hold"], outside: ['outside miss, no recovery', 'outside misses, no recovery'], good: ['on mark', 'on mark'] };
           const pins = lost.reduce((a, r) => a + (r.cost || 0), 0), hc = BT.holdCount([s]);
           t1 += ` Splits: ${SR.length}${lost.length ? `, ${lost.length === SR.length ? (SR.length === 2 ? 'both' : 'all') : lost.length} open${pins ? ` (about ${pins} pins)` : ''}` : ''}: ${Object.entries(c).sort((a, b) => b[1].n - a[1].n).map(([k, o]) => `${o.n} ${CN[k][o.n === 1 ? 0 : 1]}${o.d.length ? ` (${esc(o.d.join(', '))})` : ''}`).join('; ')}.${hc.n >= 3 ? ` Inside misses held ${hc.held} of ${hc.n}.` : ''}`; } } catch (_e) {}
+      try { if (window.BTEyes && BTEyes.laneStory) { const lf = /^l/i.test(String((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).handedness || '')), st = BTEyes.laneStory(s, lf);
+          if (st && (st.differ || Math.abs(st.lanes[st.pair[0]].net - st.lanes[st.pair[1]].net) >= 2)) t1 += ` Lanes: ${esc(BTEyes.laneStoryText(st))}`; } } catch (_e) {}
       try { const W = { me: 0, ball: 0, lane: 0 }; (s.shots || []).forEach(z => { if (z && W[z.who] != null && z.type !== 'gameStart') W[z.who]++; });
         if (W.me + W.ball + W.lane >= 3) t1 += ` Your calls: 🙋 me ${W.me} · 🎳 ball ${W.ball} · 🛣️ lane ${W.lane}.`; } catch (_e) {}
       out.push(['Tonight', t1.trim()]);
@@ -1041,6 +1043,9 @@
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="small">Lanes</span><input id="nrLaneA" class="input" placeholder="9" inputmode="numeric" style="width:64px"><span>–</span><input id="nrLaneB" class="input" placeholder="10" inputmode="numeric" style="width:64px"></div><div class="small" style="margin-top:8px">Game 1 started on:</div><div class="gd-chg" id="nrStartPick" style="margin-top:4px"><span class="small dim">enter the lanes first</span></div><button type="button" class="btn" id="nrPairSet" style="margin-top:8px">Fill in lanes</button><div class="small dim" id="nrPairMsg" style="margin-top:4px"></div></div>` : ''}
         ${R.lanes.length ? `<div class="panel nr-sec" style="padding:12px;margin-top:10px"><b>↔️ Lanes</b>${R.lanes.map(l => `<div class="nr-row"><b>Lane ${esc(l.lane)}</b><div class="small">${statLine(l.m)}</div><div class="small dim">${l.miss ? `missed the pocket ${l.miss}× (${l.poorMiss} poor shot${l.poorMiss === 1 ? '' : 's'}) · ` : ''}good shots to the pocket ${l.goodP} of ${l.good}${l.ten ? ` · single ${lefty0 ? '7' : '10'}: ${l.ten}` : ''}</div>${l.byG.length > 1 ? `<div class="small dim">${l.byG.map(o => `G${o.g}: pocket ${o.m.pocket}/${o.m.n}, ${o.m.strikes} X`).join(' · ')}</div>` : ''}</div>`).join('')}${R.laneNote ? `<div class="small nr-note">${R.laneNote}</div>` : ''}</div>` : ''}
         ${(() => { try { const SR = BT.splitRows(s); if (!SR.length) return ''; return `<div class="panel nr-sec" id="nrSplits" style="padding:12px;margin-top:10px"><b>🪓 Splits: what led to each</b> <span class="small dim">· the shot, the cause, and what it cost</span><ul class="nr-list" style="margin:6px 0 0;padding-left:18px">${SR.map(r => `<li><b>G${Number(r.z.gameNo) || 1} F${r.z.frame}</b> · ${r.pins.join('-')} · ${esc(r.label)} · ${esc(r.z.ball || '')}${r.z.feet != null && r.z.feet !== '' ? ` ${esc(r.z.feet)}/${esc(r.z.arrows)}` : ''} · ${r.made ? '✅ made' : `open${r.cost != null ? ` (−${r.cost})` : ''}`}</li>`).join('')}</ul></div>`; } catch (_e) { return ''; } })()}
+        ${(() => { try { if (!window.BTEyes || !BTEyes.laneStory) return ''; const lf = /^l/i.test(String((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).handedness || '')), st = BTEyes.laneStory(s, lf); if (!st) return '';
+          const row = (ln, side) => { const o = st.lanes[ln]; return `<li><b>${side === 'L' ? '🟦' : '🟧'} Lane ${esc(ln)}</b> · ${o.X} X in ${o.n}, pocket ${o.n ? Math.round(o.P / o.n * 100) : 0}%${o.hi + o.lo ? ` · misses ${o.hi} high, ${o.lo} light` : ''}${o.calls ? ` · you called the lane ${o.calls}×` : ''}<div class="small">${o.moves.length ? `Started ${esc(o.start)}${o.moves.map(m => ` → ${esc(m.to)} at G${m.g} F${m.f}`).join('')}${o.net ? ` (net ${Math.abs(o.net)} ${o.netDir})` : ''}` : `Held ${esc(o.start || 'one line')} all night`}</div></li>`; };
+          return `<div class="panel nr-sec" id="nrLanes" style="padding:12px;margin-top:10px"><b>🛣️ Lane by lane</b> <span class="small dim">· ${st.differ ? 'you played different lines on the two lanes' : 'same line on both lanes'}${st.differ && st.first ? ` · ${esc(st.first)} moved first` : ''}</span><ul class="nr-list" style="margin:6px 0 0;padding-left:18px">${row(st.pair[0], 'L')}${row(st.pair[1], 'R')}</ul></div>`; } catch (_e) { return ''; } })()}
         ${R.balls.length ? `<div class="panel nr-sec" id="nrBalls" style="padding:12px;margin-top:10px"><b>🎳 Balls, in the order you threw them</b> <span class="small dim">· how each started, how it ended, why you switched</span>${R.balls.map(b => { const nt = (s.ballNotes || {})[b.ball] || {}; const ck = BTCoach.ballNoteCheck(nt, s.shots, b.ball, BT.lsGet(BT.KEYS.BOWLER, {}));
           return `<div class="nr-row"><b>${esc(b.ball)}</b>${b.span ? ` <span class="small dim">· ${b.span}</span>` : ''}${b.start ? `<div class="small" style="opacity:1">${b.end ? 'Start (first 5)' : 'Tonight'}: ${b.start}</div>` : ''}${b.end ? `<div class="small" style="opacity:1">End (last 5): ${b.end}</div>` : ''}${(b.sw || []).map(t => `<div class="small" style="margin-top:2px;opacity:1">${t}</div>`).join('')}<div class="small dim" style="margin-top:2px">Night: ${statLine(b.m)}</div><div class="small" style="margin-top:4px;opacity:1">${esc(ballAuto(b.ball, true))}</div>${(() => { const bk = nt.back || ({ great: 'yes', good: 'yes', ok: 'maybe', poor: 'no' })[nt.grade] || ''; return `<div class="gd-chg nr-bn" style="margin-top:6px"><span class="small" style="align-self:center;min-width:92px"><b>Bring it back here?</b></span>${Object.entries(BTCoach.BALL_NOTE.back.opts).map(([v, l]) => `<button type="button" class="${bk === v ? 'on' : ''}" data-bn="${esc(b.ball)}" data-f="back" data-v="${v}">${l}</button>`).join('')}</div>`; })()}<details style="margin-top:4px"${nt.text ? ' open' : ''}><summary class="small dim">＋ A note</summary><input type="text" class="nr-bntext" data-bn="${esc(b.ball)}" maxlength="80" placeholder="＋ My own words (optional)" value="${esc(nt.text || '')}" style="margin-top:6px;width:100%"></details>${ck.text ? `<div class="small" style="margin-top:4px;opacity:1">🔎 ${esc(ck.text)}</div>` : ''}</div>`; }).join('')}</div>` : ''}
         <div class="panel nr-sec" id="nrLearnedBox" style="padding:12px;margin-top:10px"><b>📓 What I learned tonight</b> <span class="small dim">· your own words, kept for next time (shows in the House book here and the Season review)</span><textarea id="nrLearned" class="input" maxlength="300" rows="3" placeholder="e.g. Zero Mercy Pearl was too clean on 11-12 by game 2; slower speed fixed the skid." style="width:100%;margin-top:6px">${esc(s.learned || '')}</textarea><div class="small dim" id="nrLearnedMsg"></div></div>

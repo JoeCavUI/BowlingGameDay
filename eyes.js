@@ -135,6 +135,36 @@
   }
 
   // ---------- 📒 House book: what you did here before, on one page (from your Game Day nights)
+  // 🛣️ Lane by lane: each lane's line story for one night (start, moves with game/frame, end), results, and whether the two lanes played different lines.
+  function laneStory(sess, lefty) {
+    const m = String((sess && sess.lanes) || '').match(/(\d{1,3})\D+(\d{1,3})/); if (!m) return null;
+    const pair = [m[1], m[2]], inW = lefty ? 'right' : 'left', outW = lefty ? 'left' : 'right';
+    const fr = ((sess && sess.shots) || []).filter(z => z && z.type !== 'gameStart' && !z.isFill && !(Number(z.shotNo) >= 2)).sort((a, b) => (a.at || 0) - (b.at || 0));
+    const has = (z) => z.feet != null && z.feet !== '' && z.arrows != null && z.arrows !== '';
+    const fmt = (z) => z ? `${z.feet}/${z.arrows}` : '';
+    const lanes = {};
+    pair.forEach(ln => {
+      const all = fr.filter(z => String(z.lane || '') === ln), seq = all.filter(has); if (!all.length) return;
+      const moves = []; for (let i = 1; i < seq.length; i++) { const a = seq[i - 1], b = seq[i]; if (Number(a.feet) !== Number(b.feet) || Number(a.arrows) !== Number(b.arrows)) { const d = Number(b.feet) - Number(a.feet); moves.push({ g: Number(b.gameNo) || 1, f: b.frame, at: b.at || 0, from: fmt(a), to: fmt(b), d, dir: d ? (d > 0 ? inW : outW) : '' }); } }
+      const X = all.filter(z => !BT().standingPins(z).length).length, P = all.filter(z => BT().isPocketHit(z)).length;
+      const hi = all.filter(z => /high|Brooklyn/i.test(String(z.pocket || ''))).length, lo = all.filter(z => /light/i.test(String(z.pocket || ''))).length;
+      const net = seq.length >= 2 ? Number(seq[seq.length - 1].feet) - Number(seq[0].feet) : 0;
+      lanes[ln] = { n: all.length, X, P, hi, lo, calls: all.filter(z => z.who === 'lane').length, start: fmt(seq[0]), end: fmt(seq[seq.length - 1]), moves, net, netDir: net ? (net > 0 ? inW : outW) : '' };
+    });
+    if (!lanes[pair[0]] || !lanes[pair[1]]) return null;
+    // Did the two lanes ever play lines 2+ boards apart?
+    // Counts only when it lasts: 3+ shots in a row with the two lanes' lines 2+ boards apart (one move carried a frame late doesn't count).
+    const cur = {}; let differ = false, run = 0; fr.forEach(z => { if (!has(z)) return; cur[String(z.lane || '')] = z; const a = cur[pair[0]], b = cur[pair[1]]; if (a && b && (Math.abs(a.feet - b.feet) >= 2 || Math.abs(a.arrows - b.arrows) >= 2)) { if (++run >= 3) differ = true; } else run = 0; });
+    const m0 = lanes[pair[0]].moves[0], m1 = lanes[pair[1]].moves[0];
+    const first = m0 && (!m1 || m0.at <= m1.at) ? pair[0] : m1 ? pair[1] : '';
+    return { pair, lanes, differ, first, inW, outW };
+  }
+  function laneStoryText(st) {
+    if (!st) return '';
+    const one = (ln) => { const o = st.lanes[ln]; if (!o.moves.length) return `${ln} held ${o.start || 'its line'} all night`;
+      const m = o.moves[0]; return `${ln} moved ${m === o.moves[0] && st.first === ln ? 'first ' : ''}at G${m.g} F${m.f}${o.net ? ` and finished ${Math.abs(o.net)} ${o.netDir}` : ''} (${o.start} → ${o.end})`; };
+    return `${one(st.pair[0])}; ${one(st.pair[1])}.`;
+  }
   function houseBook(house, lanes, sessions, lefty) {
     const hk = String(house || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (!hk) return null;
     const nights = (sessions || []).filter(s => s && String(s.house || '').toLowerCase().replace(/[^a-z0-9]/g, '') === hk).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
@@ -167,7 +197,12 @@
       rep = { lean: runOf(lean), fault: runOf(faults) }; } catch (_e) {}
     const moves = rows.filter(r => r.mv), worked = moves.filter(r => r.mv.ok);
     const avgMove = moves.length ? { g: Math.round(moves.reduce((a, r) => a + r.mv.g, 0) / moves.length), deeper: moves.filter(r => deep(r.mv.d) === 'deeper').length } : null;
-    return { house, lanes, pair: onPair.length > 0, nights: rows, lm, cs, tough, moves, worked, avgMove, deep, mix, cd, rep };
+    // 🛣️ Lane by lane on this pair, across your nights: which lane moved first, when, and where each finished.
+    let lanesBy = null; try { if (onPair.length >= 2) { const st = onPair.map(s => laneStory(s, lefty)).filter(Boolean);
+      if (st.length >= 2) { const pr = st[0].pair, agg = {}; pr.forEach(ln => { const mv = st.map(x => x.lanes[ln].moves[0]).filter(Boolean), nets = st.map(x => x.lanes[ln].net);
+          agg[ln] = { first: st.filter(x => x.differ && x.first === ln).length, moved: mv.length, g: mv.length ? Math.round(mv.reduce((a, m) => a + m.g, 0) / mv.length) : null, net: Math.round(nets.reduce((a, b) => a + b, 0) / nets.length * 2) / 2, X: st.reduce((a, x) => a + x.lanes[ln].X, 0), n: st.reduce((a, x) => a + x.lanes[ln].n, 0), hi: st.reduce((a, x) => a + x.lanes[ln].hi, 0), lo: st.reduce((a, x) => a + x.lanes[ln].lo, 0) }; });
+        lanesBy = { pair: pr, nights: st.length, differ: st.filter(x => x.differ).length, agg, inW: st[0].inW, outW: st[0].outW }; } } } catch (_e) {}
+    return { house, lanes, pair: onPair.length > 0, nights: rows, lm, cs, tough, moves, worked, avgMove, deep, mix, cd, rep, lanesBy };
   }
 
   function houseBookHtml(hb, lefty, opt) {
@@ -180,6 +215,9 @@
     if (best && !opt.noLines) L.push(`<li><b>Open with:</b> ${esc(best.ball)} ${esc(best.feet)}/${esc(best.arrows)}: ${best.x} strikes in ${best.n}${hb.lm.byGame[1] ? ' in game 1s' : ''}.</li>`);
     if (!opt.noLines) [2, 3].forEach(g => { const b = hb.lm && hb.lm.byGame[g]; if (b && (!best || b.feet !== best.feet || b.arrows !== best.arrows || b.ball !== best.ball)) L.push(`<li><b>Game ${g}:</b> ${esc(b.ball)} ${esc(b.feet)}/${esc(b.arrows)} has worked best (${b.x} in ${b.n}).</li>`); });
     if (hb.avgMove) L.push(`<li><b>First move:</b> usually in game ${hb.avgMove.g}; ${hb.avgMove.deeper} of ${hb.moves.length} nights you went deeper. ${hb.worked.length} of ${hb.moves.length} first moves worked (2 of the next 3 in the pocket).</li>`);
+    if (hb.lanesBy) { const B = hb.lanesBy, w = (n) => n ? `${Math.abs(n)} ${n > 0 ? B.inW : B.outW}` : 'no net move';
+      const lane = (ln) => { const a = B.agg[ln]; return `<b>${esc(ln)}</b>: ${B.differ ? `moved first ${a.first} of ${B.differ} two-line nights, ` : ''}${a.g ? `first move about game ${a.g}, ` : ''}finished ${w(a.net)} on average · ${a.X} X in ${a.n}${a.hi + a.lo ? ` · misses ${a.hi} high, ${a.lo} light` : ''}`; };
+      L.push(`<li><b>🛣️ Lane by lane:</b> ${lane(B.pair[0])}; ${lane(B.pair[1])}.${B.differ ? ` You played different lines on the two lanes ${B.differ} of ${B.nights} nights: turn on ↔️ Different line on each lane.` : ''}</li>`); }
     if (hb.tough && hb.tough.tough) L.push(`<li><b>Lanes:</b> ${esc(hb.tough.tough.l)} has been tougher ${hb.tough.kind === 'pocket' ? 'to get to the pocket' : 'to strike'} (pocket ${hb.tough.tough.p}/${hb.tough.tough.n} vs ${hb.tough.easy.p}/${hb.tough.easy.n}).</li>`);
     if (hb.rep && (hb.rep.lean || hb.rep.fault)) { const r = hb.rep, inW = lefty ? 'right' : 'left', outW = lefty ? 'left' : 'right';
       const parts = [];
@@ -374,5 +412,5 @@
     if (best && real.length <= 1 && game === 1) out.push({ id: 'map', text: `🗺️ Your best line here: ${best.ball} ${best.feet}/${best.arrows}${best.bp != null ? '/' + best.bp : ''}: ${best.x} strikes in ${best.n}.`, why: `From ${nt(best.nights)} you logged ${lm.pair ? 'on this pair' : 'at this house'}: pocket ${Math.round(best.p / best.n * 100)}%.`, angle: { slide: best.feet, target: best.arrows, bp: best.bp } });
     return out.filter(x => !x.late).concat(out.filter(x => x.late));
   }
-  root.BTEyes = { signals, tenMix, trafficOf, carrySign, carryCompare, houseBook, houseBookHtml, cornerSpares, tonightLanes, tonightTough, pairHistory, transition, ballFade, laneMap, leaveSide };
+  root.BTEyes = { laneStory, laneStoryText, signals, tenMix, trafficOf, carrySign, carryCompare, houseBook, houseBookHtml, cornerSpares, tonightLanes, tonightTough, pairHistory, transition, ballFade, laneMap, leaveSide };
 })(typeof window !== 'undefined' ? window : globalThis);

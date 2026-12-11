@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v211-beta148
+
+- 🛣️ Lane by lane (no new inputs): each lane's line story for the night: start, every move with game/frame, end and net boards, strikes, pocket %, high/light misses and your "Lane" calls.
+  - Night report: a Lane by lane section; the Bottom line adds a "Lanes:" line when the two lanes played different lines (2+ boards apart for 3+ shots in a row) or finished 2+ boards apart.
+  - House book (Game Day and Plan), with 2+ nights on the pair: each lane's first move, average finish and results; on two-line nights, which lane moved first; a nudge to turn on ↔️ Different line on each lane when you've played two lines there.
+
 ## Changes in v210-beta147
 
 - Game Day: "Was it… 🙋 Me · 🎳 Ball · 🛣️ Lane" one-tap chips above Log this shot (optional; "Me" counts as a poor shot when execution isn't rated).
