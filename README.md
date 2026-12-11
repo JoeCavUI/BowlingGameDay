@@ -58,6 +58,13 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v208-beta145
+
+- Night report Bottom line: "Next time here" names an opener (tonight's best ball, 45%+ strikes on 8+ shots) along with the house's later-game ball.
+- Bottom line "Tonight" adds open frames (spares made of tries) when there are 3 or more; carry counts only strikes that were pocket hits.
+- Slow-start line shows the opening ball's own numbers up to the first ball switch, not game 1's total.
+- Sensor: throws before your first logged shot are labelled practice. Under 6 matched game shots, the release table uses every throw and the start-to-finish, warm-up, by-ball, shape and feel reads are skipped.
+
 ## Changes in v207-beta144
 - House card → 🎯 Start here (also in the plan and Game Day's house book): 🎳 10s here: single 10s per pocket hit at this house vs your average, and the balls that leave the fewest and most.
 - Scores → Stats: 📅 Leaves by year (per 100 first balls, follows your filters), with which leaves took your lost strikes and whether that's access or carry.

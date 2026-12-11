@@ -304,21 +304,26 @@
     const T = D.throws;
     const pairs = [];
     if (session && !sensorOnly) (session.shots || []).forEach(sh => { if (!sh) return; if (sh.sensor) pairs.push({ sh, x: sh.sensor, first: true }); if (sh.second && sh.second.sensor) pairs.push({ sh: sh.second, x: sh.second.sensor, first: false }); });
-    const used = pairs.length ? pairs.map(p => p.x) : T;
+    // Throws before your first logged shot are practice. Under 6 matched game shots, the release table uses every throw (practice included) and the game-only reads are skipped.
+    let firstAt = null; if (session && !sensorOnly) (session.shots || []).forEach(sh => { if (sh && sh.at && (firstAt == null || sh.at < firstAt)) firstAt = sh.at; });
+    const prac = firstAt != null ? T.filter(x => x.t < firstAt - 5000).length : 0;
+    const few = !sensorOnly && pairs.length < 6;
+    const used = pairs.length && !few ? pairs.map(p => p.x) : T;
     const base = session && session.sensor && session.sensor.baseline ? session.sensor.baseline.stats : null;
     const first = new Date(T[0].t), last = new Date(T[T.length - 1].t);
     const tm = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     const parts = [];
-    parts.push(`<div class="small">${T.length} throw${T.length === 1 ? '' : 's'} from ${esc(D.sensorName || 'the sensor')}${D.sensorBall ? ` (${esc(D.sensorBall)})` : ''}, ${tm(first)}–${tm(last)}${D.moved ? ' · <b>moved with you</b> (every ball but your spare ball)' : ''}${D.ball ? ` · in <b>${esc(D.ball)}</b>` : ''}${!sensorOnly && D.events ? ` · matched <b>${D.matched} of ${D.events}</b> ${D.moved ? "strike-ball" : esc(D.ball)} shots <span class="dim">(first balls, fill balls and spare tries with that ball)</span>${D.delaySec != null && D.matched ? ` (you logged about ${D.delaySec} s after each throw)` : ''}` : ''}${!sensorOnly && D.extra ? ` · ${D.extra} throw${D.extra === 1 ? '' : 's'} not matched (practice or extra balls)` : ''}</div>`);
-    parts.push(`<div style="margin-top:8px"><b>Your release${pairs.length ? ' on the matched shots' : ''}</b>${summaryTable(used, base)}</div>`);
+    parts.push(`<div class="small">${T.length} throw${T.length === 1 ? '' : 's'} from ${esc(D.sensorName || 'the sensor')}${D.sensorBall ? ` (${esc(D.sensorBall)})` : ''}, ${tm(first)}–${tm(last)}${D.moved ? ' · <b>moved with you</b> (every ball but your spare ball)' : ''}${D.ball ? ` · in <b>${esc(D.ball)}</b>` : ''}${!sensorOnly && D.events ? ` · matched <b>${D.matched} of ${D.events}</b> ${D.moved ? "strike-ball" : esc(D.ball)} shots <span class="dim">(first balls, fill balls and spare tries with that ball)</span>${D.delaySec != null && D.matched ? ` (you logged about ${D.delaySec} s after each throw)` : ''}` : ''}${!sensorOnly && prac ? ` · ${prac} practice throw${prac === 1 ? '' : 's'} before game 1` : ''}${!sensorOnly && D.extra - prac > 0 ? ` · ${D.extra - prac} throw${D.extra - prac === 1 ? '' : 's'} not matched (extra balls or a missed log)` : ''}</div>`);
+    if (few) parts.push(`<div class="small" style="margin-top:6px">⚠️ Only <b>${pairs.length}</b> game shot${pairs.length === 1 ? '' : 's'} matched${D.events ? ` of ${D.events}` : ''}: too few to read your game release. The table below is every throw${prac ? ` (${prac} in practice)` : ''}. Keep the sensor connected all night for game reads.</div>`);
+    parts.push(`<div style="margin-top:8px"><b>Your release${pairs.length && !few ? ' on the matched shots' : few ? ', every throw' : ''}</b>${summaryTable(used, base)}</div>`);
     // Tilt and the hook window: high tilt = more skid and a short, abrupt turn (the "short hook window" that needs perfect shots).
     { const tl = stats(used).tilt; if (tl && tl.avg >= 21) parts.push(`<div class="small" style="margin-top:6px">🎯 <b>Axis tilt ${fmt('tilt', tl.avg)}°:</b> high tilt tends to mean more skid and a shorter, more abrupt turn: a short hook window. If the ball is snapping or still turning at the pins, two options: a little less tilt (hand behind the ball, turn the fingers, not the elbow), or a smoother ball or more surface.</div>`); }
     const roll = stats(used).roll, skid = stats(used).skid;
     if (roll && skid && roll.avg < 4) parts.push(`<div class="small" style="margin-top:6px">The ball skidded about <b>${fmt('skid', skid.avg)} ft</b> and rolled only about <b>${fmt('roll', roll.avg)} ft</b> before the pins: it's still finishing its hook at the pins, not rolling into them.</div>`);
-    const dr = driftList(pairs.length ? pairs.map(p => p.x).sort((a, b) => a.t - b.t) : T);
-    parts.push(`<div style="margin-top:10px"><b>Start to finish</b> <span class="small dim">(first third vs last third)</span>${dr.length ? `<ul class="nr-list">${dr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Your release held steady from start to finish.</div>'}</div>`);
-    if (base) { const ch = changes(session.sensor.baseline.throws || [], used).map(changeText); parts.push(`<div style="margin-top:10px"><b>Tonight vs your warm-up</b>${ch.length ? `<ul class="nr-list">${ch.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Same release as your warm-up.</div>'}</div>`); }
-    if (pairs.length) {
+    const dr = driftList(pairs.length && !few ? pairs.map(p => p.x).sort((a, b) => a.t - b.t) : T);
+    if (!few) parts.push(`<div style="margin-top:10px"><b>Start to finish</b> <span class="small dim">(first third vs last third)</span>${dr.length ? `<ul class="nr-list">${dr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Your release held steady from start to finish.</div>'}</div>`);
+    if (base && !few) { const ch = changes(session.sensor.baseline.throws || [], used).map(changeText); parts.push(`<div style="margin-top:10px"><b>Tonight vs your warm-up</b>${ch.length ? `<ul class="nr-list">${ch.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Same release as your warm-up.</div>'}</div>`); }
+    if (pairs.length && !few) {
       // By ball (Game Day's ball for each matched shot)
       { const by = {}; pairs.forEach(p => { const b = p.sh.ball || '?'; (by[b] = by[b] || []).push(p.x); }); const B = Object.entries(by).filter(([, a]) => a.length >= 2);
         if (B.length >= 2) { const F = ['speed', 'rpm', 'rot', 'tilt', 'skid', 'hook'].filter(f => M[f]);

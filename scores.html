@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=207" />
+  <link rel="stylesheet" href="styles.css?v=208" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=207"></script>
-  <script src="coach.js?v=207"></script>
-  <script src="eyes.js?v=207"></script>
-  <script src="pinpal.js?v=207"></script>
-  <script src="history.js?v=207"></script>
-  <script src="profile.js?v=207"></script>
-  <script src="stats.js?v=207"></script>
-  <script src="replay.js?v=207"></script>
-  <script src="trends.js?v=207"></script>
-  <script src="season.js?v=207"></script>
-  <script src="sensor.js?v=207"></script>
+  <script src="app.js?v=208"></script>
+  <script src="coach.js?v=208"></script>
+  <script src="eyes.js?v=208"></script>
+  <script src="pinpal.js?v=208"></script>
+  <script src="history.js?v=208"></script>
+  <script src="profile.js?v=208"></script>
+  <script src="stats.js?v=208"></script>
+  <script src="replay.js?v=208"></script>
+  <script src="trends.js?v=208"></script>
+  <script src="season.js?v=208"></script>
+  <script src="sensor.js?v=208"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -578,13 +578,14 @@
           if (gap >= 20) {
             const g1 = real.filter(x => (Number(x.gameNo) || 1) === gNos[0]), m1 = metrics(g1);
             const open = g1.find(x => !x.isFill) || g1[0];
+            const o1 = []; for (const x of g1) { if (x.ball !== open.ball) break; o1.push(x); } const mo = metrics(o1), swapped = o1.length < g1.length;
             const r1 = m1.n ? m1.strikes / m1.n : 0; let fix = null;
             for (let i = 1; i < real.length; i++) { const a = real[i - 1], b = real[i], gb = Number(b.gameNo) || 1; if (gb > gNos[1] || (gb === gNos[1] && Number(b.frame) > 3)) break; // a fix belongs to game 1 or the start of game 2
               if (a.ball !== b.ball || a.feet !== b.feet || a.arrows !== b.arrows) { const nx = real.slice(i, i + 6); const mx = metrics(nx); if (mx.n >= 4 && mx.strikes / mx.n >= r1 + 0.2 && mx.strikes >= 2) { fix = { at: b, from: a, m: mx, n: nx.length }; break; } } }
             const spareCost = m1.strikes / Math.max(1, m1.n) >= 0.4 ? ' Your strikes were fine: the pins went on spares.' : '';
             const chg = fix ? [fix.from.ball !== fix.at.ball ? `${fix.from.ball} → ${fix.at.ball}` : '', (fix.from.feet !== fix.at.feet || fix.from.arrows !== fix.at.arrows) ? `${lineKey(fix.from)} → ${lineKey(fix.at)}` : ''].filter(Boolean).join(', ') : '';
             slow = { gap, g1: g1s, ra: Math.round(ra), open, m1, fix, chg, spare: spareCost };
-            headline = `Slow start: game 1 cost about ${gap} pins vs your other games (${g1s} vs ${Math.round(ra)}). ${open.ball || 'Your opening ball'} on ${lineKey(open)}: pocket ${pc(m1.pocket, m1.n)}%, carry ${pc(m1.carry, m1.pocket)}%, ${m1.strikes} strike${m1.strikes === 1 ? '' : 's'}.${spareCost}${fix ? ` The change that fixed it: ${chg} at G${fix.at.gameNo || 1} F${fix.at.frame} (${fix.m.strikes} strikes in the next ${fix.n}).` : ''}`;
+            headline = `Slow start: game 1 cost about ${gap} pins vs your other games (${g1s} vs ${Math.round(ra)}). ${open.ball || 'Your opening ball'} on ${lineKey(open)}${swapped ? ` (${o1.length} shot${o1.length === 1 ? '' : 's'} before you switched)` : ''}: pocket ${pc(mo.pocket, mo.n)}%${mo.pocket ? `, carry ${pc(mo.carry, mo.pocket)}%` : ''}, ${mo.strikes} strike${mo.strikes === 1 ? '' : 's'}.${spareCost}${fix ? ` The change that fixed it: ${chg} at G${fix.at.gameNo || 1} F${fix.at.frame} (${fix.m.strikes} strikes in the next ${fix.n}).` : ''}`;
             T.push({ k: 'Start faster', t: spareCost ? 'Game 1 strikes were fine: shoot a few spares in practice, starting with your 10-pin.' : `${fix && fix.from.ball !== fix.at.ball ? `Open with ${fix.at.ball} here next time, ` : 'Settle your ball and line in practice, '}and if game 1 is in the pocket but not carrying after 3 shots, change balls right away.` });
           } } }
       const byLine = {}; real.forEach(x => { const k = `${x.ball || '?'}|${lineKey(x)}`; (byLine[k] = byLine[k] || []).push(x); });
@@ -869,13 +870,14 @@
       const out = [];
       // 1) Tonight
       const sh = first(s); if (!sh.length) return null;
-      const by = new Map(); sh.forEach(x => { const k = x.ball; if (!by.has(k)) by.set(k, { n: 0, X: 0, P: 0, at: null }); const o = by.get(k); o.n++; if (isX(x)) o.X++; if (pk(x)) o.P++; const t = [gOf(x), Number(x.frame) || 0]; if (!o.at || t[0] < o.at[0] || (t[0] === o.at[0] && t[1] < o.at[1])) o.at = t; });
+      const by = new Map(); sh.forEach(x => { const k = x.ball; if (!by.has(k)) by.set(k, { n: 0, X: 0, P: 0, XP: 0, at: null }); const o = by.get(k); o.n++; if (isX(x)) o.X++; if (pk(x)) { o.P++; if (isX(x)) o.XP++; } const t = [gOf(x), Number(x.frame) || 0]; if (!o.at || t[0] < o.at[0] || (t[0] === o.at[0] && t[1] < o.at[1])) o.at = t; });
       const best = [...by.entries()].filter(([, o]) => o.n >= 4).sort((a, b) => b[1].X / b[1].n - a[1].X / a[1].n || b[1].n - a[1].n)[0];
       const miss = sh.filter(x => !pk(x)).length, ns = sh.filter(x => pk(x) && !isX(x)).length;
       const gs = [...new Set(sh.map(gOf))].sort((a, b) => a - b), poor = g => { const L = sh.filter(x => gOf(x) === g); return L.length ? Math.round(L.filter(x => Number(x.executionQuality) === 1).length / L.length * 100) : 0; };
       const p1 = poor(gs[0]), pL = poor(gs[gs.length - 1]), tired = gs.length >= 2 && pL >= 30 && pL >= 2 * Math.max(p1, 5);
-      let t1 = best ? `<b>${esc(best[0])}</b>${best[1].at && (best[1].at[0] > 1 || best[1].at[1] > 1) ? ` from G${best[1].at[0]} F${best[1].at[1]}` : ''}: ${best[1].X} of ${best[1].n} strikes${best[1].P ? `, carry ${Math.round(best[1].X / best[1].P * 100)}%` : ''}.` : '';
-      t1 += ` Cost: ${miss >= ns ? `${miss} shot${miss === 1 ? '' : 's'} missed the pocket` : `${ns} pocket hit${ns === 1 ? '' : 's'} didn't carry`}${tired ? `; poor shots ${p1}% → ${pL}% by game ${gs[gs.length - 1]}` : ''}.`;
+      let t1 = best ? `<b>${esc(best[0])}</b>${best[1].at && (best[1].at[0] > 1 || best[1].at[1] > 1) ? ` from G${best[1].at[0]} F${best[1].at[1]}` : ''}: ${best[1].X} of ${best[1].n} strikes${best[1].P ? `, carry ${Math.round(best[1].XP / best[1].P * 100)}%` : ''}.` : '';
+      const tl = R && R.tally, opens = tl && tl.second ? tl.second - tl.spares : 0;
+      t1 += ` Cost: ${miss >= ns ? `${miss} shot${miss === 1 ? '' : 's'} missed the pocket` : `${ns} pocket hit${ns === 1 ? '' : 's'} didn't carry`}${opens >= 3 ? `; ${opens} open frames (spares ${tl.spares} of ${tl.second})` : ''}${tired ? `; poor shots ${p1}% → ${pL}% by game ${gs[gs.length - 1]}` : ''}.`;
       out.push(['Tonight', t1.trim()]);
       // 2) The pattern here (this night + every other night at this house)
       const house = String(s.house || '').trim();
@@ -893,7 +895,11 @@
       }
       // 3) Next time here
       const next = [];
-      if (bestHere) { const g = bestHere[1].g.slice().sort((a, b) => a - b), m = g[g.length >> 1]; next.push(m > 1 ? `have ${esc(bestHere[0])} ready by game ${m}` : `start with ${esc(bestHere[0])}`); }
+      const opener = best && best[1].n >= 8 && best[1].X / best[1].n >= 0.45 ? best : null;
+      if (bestHere) { const g = bestHere[1].g.slice().sort((a, b) => a - b), m = g[g.length >> 1];
+        const op = opener && opener[0] !== bestHere[0] ? `open with ${esc(opener[0])} (${opener[1].X} of ${opener[1].n} strikes tonight)` : '';
+        next.push(m > 1 ? `${op ? op + ', then ' : ''}have ${esc(bestHere[0])} ready by game ${m}` : `start with ${esc(bestHere[0])}${op ? `; if it isn't carrying, ${esc(opener[0])} (${opener[1].X} of ${opener[1].n} strikes tonight)` : ''}`); }
+      else if (opener) next.push(`open with ${esc(opener[0])} (${opener[1].X} of ${opener[1].n} strikes tonight)`);
       const mv = R && R.moves && String(R.moves.text || '').match(/(\d+) right after a poor shot/); if (mv && Number(mv[1]) >= 3) next.push("repeat the shot after a poor one before you move");
       if (tired) next.push(`in game ${gs[gs.length - 1]}, slow the feet and don't chase it with moves`);
       if (next.length) out.push(['Next time here', next.slice(0, 2).join('; ').replace(/^./, c => c.toUpperCase()) + '.']);
