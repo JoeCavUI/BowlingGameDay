@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=209" />
+  <link rel="stylesheet" href="styles.css?v=210" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=209"></script>
-  <script src="coach.js?v=209"></script>
-  <script src="eyes.js?v=209"></script>
-  <script src="pinpal.js?v=209"></script>
-  <script src="history.js?v=209"></script>
-  <script src="profile.js?v=209"></script>
-  <script src="stats.js?v=209"></script>
-  <script src="replay.js?v=209"></script>
-  <script src="trends.js?v=209"></script>
-  <script src="season.js?v=209"></script>
-  <script src="sensor.js?v=209"></script>
+  <script src="app.js?v=210"></script>
+  <script src="coach.js?v=210"></script>
+  <script src="eyes.js?v=210"></script>
+  <script src="pinpal.js?v=210"></script>
+  <script src="history.js?v=210"></script>
+  <script src="profile.js?v=210"></script>
+  <script src="stats.js?v=210"></script>
+  <script src="replay.js?v=210"></script>
+  <script src="trends.js?v=210"></script>
+  <script src="season.js?v=210"></script>
+  <script src="sensor.js?v=210"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -881,9 +881,11 @@
       // 🪓 Splits: cause → effect, and the inside hold tonight
       try { const SR = BT.splitRows(s), lost = SR.filter(r => !r.made);
         if (SR.length >= 2 || lost.length) { const c = {}; SR.forEach(r => { const o = c[r.cause] = c[r.cause] || { n: 0, d: [] }; o.n++; const d = r.cause === 'good' ? r.label.replace(/^on mark, /, '') : r.cause === 'exec' ? (r.label.match(/\(([^)]+)\)/) || [])[1] : ''; if (d) o.d.push(d); });
-          const CN = { exec: ['poor shot', 'poor shots'], nohold: ["inside miss that didn't hold", "inside misses that didn't hold"], outside: ['outside miss, no recovery', 'outside misses, no recovery'], good: ['on mark', 'on mark'] };
+          const CN = { lane: ['lane (your call)', 'lane (your call)'], ball: ['ball (your call)', 'ball (your call)'], exec: ['poor shot', 'poor shots'], nohold: ["inside miss that didn't hold", "inside misses that didn't hold"], outside: ['outside miss, no recovery', 'outside misses, no recovery'], good: ['on mark', 'on mark'] };
           const pins = lost.reduce((a, r) => a + (r.cost || 0), 0), hc = BT.holdCount([s]);
           t1 += ` Splits: ${SR.length}${lost.length ? `, ${lost.length === SR.length ? (SR.length === 2 ? 'both' : 'all') : lost.length} open${pins ? ` (about ${pins} pins)` : ''}` : ''}: ${Object.entries(c).sort((a, b) => b[1].n - a[1].n).map(([k, o]) => `${o.n} ${CN[k][o.n === 1 ? 0 : 1]}${o.d.length ? ` (${esc(o.d.join(', '))})` : ''}`).join('; ')}.${hc.n >= 3 ? ` Inside misses held ${hc.held} of ${hc.n}.` : ''}`; } } catch (_e) {}
+      try { const W = { me: 0, ball: 0, lane: 0 }; (s.shots || []).forEach(z => { if (z && W[z.who] != null && z.type !== 'gameStart') W[z.who]++; });
+        if (W.me + W.ball + W.lane >= 3) t1 += ` Your calls: 🙋 me ${W.me} · 🎳 ball ${W.ball} · 🛣️ lane ${W.lane}.`; } catch (_e) {}
       out.push(['Tonight', t1.trim()]);
       // 2) The pattern here (this night + every other night at this house)
       const house = String(s.house || '').trim();
@@ -1236,11 +1238,12 @@
       const spl = (() => { try { const SS = (sessions || []).filter(x => x && (x.shots || []).length); if (!SS.length) return '';
         const by = {}; SS.forEach(x => { const h = String(x.house || '').trim() || '—'; (by[h] = by[h] || []).push(x); }); by['All houses'] = SS;
         const fb = (L0) => L0.flatMap(x => (x.shots || []).filter(z => z && z.type !== 'gameStart' && !z.isFill && !(Number(z.shotNo) >= 2))).length;
-        const rows = Object.entries(by).map(([h, L0]) => { const R0 = L0.flatMap(x => BT.splitRows(x)), n = fb(L0), c = { exec: 0, nohold: 0, outside: 0, good: 0, hi: 0, lo: 0 }; R0.forEach(r => { c[r.cause]++; if (r.cause === 'good') { const pk = String(r.z.pocket || ''); if (/high|Brooklyn/i.test(pk) || pk === (BT.isLefty && BT.isLefty() ? 'Missed right' : 'Missed left')) c.hi++; else if (/light|Missed/i.test(pk)) c.lo++; } }); const hc = BT.holdCount(L0); return { h, n, k: R0.length, made: R0.filter(r => r.made).length, c, hc }; }).filter(r => r.n >= 30).sort((a, z) => (a.h === 'All houses') - (z.h === 'All houses') || z.k / z.n - a.k / a.n);
+        const rows = Object.entries(by).map(([h, L0]) => { const R0 = L0.flatMap(x => BT.splitRows(x)), n = fb(L0), c = { exec: 0, nohold: 0, outside: 0, good: 0, hi: 0, lo: 0, lane: 0, ball: 0 }; R0.forEach(r => { c[r.cause]++; if (r.cause === 'good') { const pk = String(r.z.pocket || ''); if (/high|Brooklyn/i.test(pk) || pk === (BT.isLefty && BT.isLefty() ? 'Missed right' : 'Missed left')) c.hi++; else if (/light|Missed/i.test(pk)) c.lo++; } }); const hc = BT.holdCount(L0); return { h, n, k: R0.length, made: R0.filter(r => r.made).length, c, hc }; }).filter(r => r.n >= 30).sort((a, z) => (a.h === 'All houses') - (z.h === 'All houses') || z.k / z.n - a.k / a.n);
         if (rows.length < 2) return '';
+        const yc = rows.some(r => r.c.lane || r.c.ball);
         const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
         return `<div class="panel" style="padding:12px;margin-top:10px"><b>🪓 Splits by house</b> <div class="small dim">Game Day first balls. What led to each split: <b>Poor</b> shot · missed inside, <b>no hold</b> · missed <b>out</b>side, no recovery · on your <b>mark</b>, hit high / light. <b>Held</b> = inside misses that still held (good and OK shots).</div>
-          <div style="overflow-x:auto"><table class="bs-tbl" style="margin-top:6px;font-size:13px"><tr style="white-space:nowrap"><th>House</th><th>Splits</th><th>Made</th><th>Poor</th><th>No<br>hold</th><th>Out</th><th>Mark<br>hi/lt</th><th>Held</th></tr>${rows.map(r => `<tr${r.h === 'All houses' ? ' style="font-weight:800"' : ''}><td>${esc(r.h.replace(/\s+Lanes?$/i, ''))}</td><td style="white-space:nowrap">${pc(r.k, r.n)} <span class="dim">${r.k}</span></td><td>${r.made}</td><td>${r.c.exec}</td><td>${r.c.nohold}</td><td>${r.c.outside}</td><td style="white-space:nowrap">${r.c.hi}/${r.c.lo}</td><td style="white-space:nowrap">${r.hc.n ? `${pc(r.hc.held, r.hc.n)} <span class="dim">${r.hc.n}</span>` : '–'}</td></tr>`).join('')}</table></div></div>`; } catch (_e) { return ''; } })();
+          <div style="overflow-x:auto"><table class="bs-tbl" style="margin-top:6px;font-size:13px"><tr style="white-space:nowrap"><th>House</th><th>Splits</th><th>Made</th><th>Poor</th><th>No<br>hold</th><th>Out</th>${yc ? '<th>Your call<br>lane/ball</th>' : ''}<th>Mark<br>hi/lt</th><th>Held</th></tr>${rows.map(r => `<tr${r.h === 'All houses' ? ' style="font-weight:800"' : ''}><td>${esc(r.h.replace(/\s+Lanes?$/i, ''))}</td><td style="white-space:nowrap">${pc(r.k, r.n)} <span class="dim">${r.k}</span></td><td>${r.made}</td><td>${r.c.exec}</td><td>${r.c.nohold}</td><td>${r.c.outside}</td>${yc ? `<td>${r.c.lane}/${r.c.ball}</td>` : ''}<td style="white-space:nowrap">${r.c.hi}/${r.c.lo}</td><td style="white-space:nowrap">${r.hc.n ? `${pc(r.hc.held, r.hc.n)} <span class="dim">${r.hc.n}</span>` : '–'}</td></tr>`).join('')}</table></div></div>`; } catch (_e) { return ''; } })();
       BT.$('#stBody').innerHTML = `<div class="st-tiles">${tiles}</div>${charts}${elems}${table}${leaves}${lby}${spl}${games}`;
       BT.$all('#stBody [data-night]').forEach(tr => tr.addEventListener('click', () => { try { openNight(tr.dataset.night); } catch (_e) {} }));
       BT.$('#stGroup').onchange = (e) => { stGroup = e.target.value; drawStats(); };

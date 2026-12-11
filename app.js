@@ -6,7 +6,7 @@
 
 (function () {
   // Bump this string each build so pages can display it and cache-bust resources.
-  const APP_VERSION = 'v209-beta146';
+  const APP_VERSION = 'v210-beta147';
   const KEYS = {
     CSV_CACHE: 'bt_csv_cache_v1',          // stringified { savedAt, name, rows }
     BOWLER: 'bt_bowler_v1',               // stringified object
@@ -1946,6 +1946,7 @@
   function isLefty() { try { return /^l/i.test(String((lsGet(KEYS.BOWLER, {}) || {}).handedness || '')); } catch (_e) { return false; } }
   function splitCause(z, lefty) {
     if (lefty == null) lefty = isLefty();
+    const w = z && z.who; if (w === 'me') return 'exec'; if (w === 'lane') return 'lane'; if (w === 'ball') return 'ball';
     const f = String((z && z.fault) || '');
     if (Number(z && z.executionQuality) === 1 || (f && !/^(none|unsure)$/i.test(f))) return 'exec';
     const m = String((z && z.miss) || ''), inMiss = lefty ? 'rightMiss' : 'leftMiss', outMiss = lefty ? 'leftMiss' : 'rightMiss';
@@ -1953,7 +1954,7 @@
     if (m === outMiss) return 'outside';
     return 'good';
   }
-  const SPLIT_CAUSE = { exec: 'poor shot', nohold: "missed inside, didn't hold", outside: 'missed outside, no recovery', good: 'on mark' };
+  const SPLIT_CAUSE = { exec: 'poor shot', nohold: "missed inside, didn't hold", outside: 'missed outside, no recovery', good: 'on mark', lane: 'lane (your call)', ball: 'ball (your call)' };
   function splitRows(sess, lefty) {
     if (lefty == null) lefty = isLefty();
     const all = ((sess && sess.shots) || []).filter(z => z && z.type !== 'gameStart');

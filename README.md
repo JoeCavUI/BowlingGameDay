@@ -58,6 +58,13 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v210-beta147
+
+- Game Day: "Was it… 🙋 Me · 🎳 Ball · 🛣️ Lane" one-tap chips above Log this shot (optional; "Me" counts as a poor shot when execution isn't rated).
+  - Coach: two "Me" calls → don't move, reset; "Lane" twice on the same lane (no strike) → move on that lane (high → in, light → out); "Ball" twice on the same ball (no strike) → switch.
+  - Your call replaces the app's guess on split causes; the night report Bottom line counts your calls; Stats Splits by house adds a "Your call lane/ball" column when used.
+- Game Day: "↔️ Different line on each lane" switch under your line. On: the slide / target / breakpoint boxes switch to your last line on the lane you're about to bowl on, and the line panel turns that lane's color (🟦 left lane, 🟧 right lane) with a flash on each switch. Off: a hint appears when your two lanes' last lines are 2+ boards apart. Stays on for the night (18 hours).
+
 ## Changes in v209-beta146
 
 - Game plan opens with 🎒 Your bag tonight: one line per ball you picked (job tonight, Game Day strikes and pocket %, 10s per pocket hit, PinPal average on the pair and at the house, best line, last "Bring it back here?"), then 📚 up to 3 balls not in the bag that beat the house average here (evidence, not a pick). Everything else sits under 📖 Details (open).

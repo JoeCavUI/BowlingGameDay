@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Day</title>
-  <link rel="stylesheet" href="styles.css?v=209" />
+  <link rel="stylesheet" href="styles.css?v=210" />
 </head>
 <body data-page="gameday">
   <div class="navlinks"></div>
@@ -143,8 +143,10 @@
         </div>
 
         <!-- My line + ball -->
-        <div class="panel">
+        <div class="panel" id="linePanel">
+          <div id="twoBadge" class="gd-2badge" hidden></div>
           <button type="button" class="gd-sum" id="lineSum" aria-expanded="false" aria-controls="lineWrap"></button>
+          <div class="gd-2row"><label class="gd-laneinfo" style="margin:0"><input type="checkbox" id="twoLines" /> ↔️ Different line on each lane</label><div id="twoHint" class="small" style="display:none"></div></div>
           <div id="lineWrap">
           <div class="gd-line">
             <div class="gd-step"><label>Slide</label>
@@ -243,6 +245,7 @@
           </details>
 
           <div class="gd-swing" id="swingRow"><span class="small">Swing felt</span><button type="button" class="gd-swc" data-swing="free">🙂 Free</button><button type="button" class="gd-swc" data-swing="tight">😬 Tight</button></div>
+          <div class="gd-swing" id="whoRow"><span class="small"><b>Was it…</b></span><button type="button" class="gd-swc" data-who="me">🙋 Me</button><button type="button" class="gd-swc" data-who="ball">🎳 Ball</button><button type="button" class="gd-swc" data-who="lane">🛣️ Lane</button></div>
           <button class="btn gd-log" id="log">Log this shot</button>
           <div id="faultNote" class="gd-faultnote" style="display:none"></div>
         </div>
@@ -336,18 +339,18 @@
     </div>
   </div>
 
-  <script src="app.js?v=209"></script>
-  <script src="coach.js?v=209"></script>
-  <script src="pinpal.js?v=209"></script>
-  <script src="history.js?v=209"></script>
-  <script src="profile.js?v=209"></script>
-  <script src="chart.js?v=209"></script>
-  <script src="plan.js?v=209"></script>
-  <script src="insight.js?v=209"></script>
-  <script src="eyes.js?v=209"></script>
-  <script src="cloud.js?v=209"></script>
-  <script src="sensor.js?v=209"></script>
-  <script src="housecard.js?v=209"></script>
+  <script src="app.js?v=210"></script>
+  <script src="coach.js?v=210"></script>
+  <script src="pinpal.js?v=210"></script>
+  <script src="history.js?v=210"></script>
+  <script src="profile.js?v=210"></script>
+  <script src="chart.js?v=210"></script>
+  <script src="plan.js?v=210"></script>
+  <script src="insight.js?v=210"></script>
+  <script src="eyes.js?v=210"></script>
+  <script src="cloud.js?v=210"></script>
+  <script src="sensor.js?v=210"></script>
+  <script src="housecard.js?v=210"></script>
   <script>
     BT.renderNav('gameday');
     BT.wireReadAloud(document.getElementById('coachSpeak'), () => { const q = document.querySelector('#coachText .gd-q1'), full = document.querySelector('#coachFull'); if (q && full && full.hidden) return q.innerText; return ((document.getElementById('coachText') || {}).innerText || '').split('\n').filter(l => !/^(Why & what's next|What Coach is using|Why ›|Less ‹)/i.test(l.trim())).join('\n'); });
@@ -1051,7 +1054,31 @@ function selectedPills(container) {
       function afterFix() { box.style.display = 'none'; saveCurrentSessionDraft(); renderLog(); syncNextLane(); updateFrameUI(); markCoachDirty(); toast(`Next: frame ${computeFrameInfo().frame}${nextLaneNumber() ? ` on lane ${nextLaneNumber()}` : ''}.`); }
     }
 
+    // ↔️ Different line on each lane: the line boxes switch to your last line on the lane you're about to bowl on, and the panel turns that lane's color.
+    const TWO_KEY = 'bt_gd_two_lines_v1'; let twoLast = null;
+    const twoOn = () => { try { const t = JSON.parse(localStorage.getItem(TWO_KEY) || 'null'); return !!(t && t.on && Date.now() - (t.at || 0) < 18 * 3600e3); } catch (_e) { return false; } };
+    function laneLineFor(ln) { const x = (sessionShots || []).find(z => z && z.type !== 'gameStart' && !z.isFill && !(Number(z.shotNo) >= 2) && String(z.lane || '') === String(ln) && z.feet != null && z.feet !== ''); return x ? { feet: x.feet, arrows: x.arrows, bp: x.bp } : null; }
+    function applyTwoLines(force) {
+      const cb = BT.$('#twoLines'), panel = BT.$('#linePanel'), badge = BT.$('#twoBadge'), hint = BT.$('#twoHint'); if (!cb || !panel) return;
+      const on = twoOn(), ln = String(nextLaneNumber() || ''), pr = parseLanePair(el.lanes.value), side = pr.length === 2 ? (String(pr[0]) === ln ? 'L' : String(pr[1]) === ln ? 'R' : '') : '';
+      cb.checked = on; panel.classList.toggle('gd-2L', on && side === 'L'); panel.classList.toggle('gd-2R', on && side === 'R');
+      const fmt = (L) => L ? `${L.feet}/${L.arrows}${L.bp != null && L.bp !== '' ? '/' + L.bp : ''}` : '';
+      if (on && ln) {
+        badge.hidden = false; const L = laneLineFor(ln);
+        badge.innerHTML = `${side === 'R' ? '🟧' : '🟦'} <b>Lane ${escapeHtml(ln)} line</b>${L ? ` · your last here ${escapeHtml(fmt(L))}` : ' · first shot here: set your line'}`;
+        if (ln !== twoLast || force) { if (L && (twoLast !== null || force)) { el.feet.value = L.feet; el.arrows.value = L.arrows ?? ''; el.bp.value = L.bp ?? ''; try { paintFolds(); updateLineMath(); } catch (_e) {} }
+          panel.classList.remove('gd-2flash'); void panel.offsetWidth; panel.classList.add('gd-2flash'); }
+        twoLast = ln;
+      } else { badge.hidden = true; twoLast = on ? ln : null; }
+      // Off: say so when your two lanes' last lines are 2+ boards apart.
+      let h = ''; if (!on && pr.length === 2) { const a = laneLineFor(pr[0]), b = laneLineFor(pr[1]);
+        if (a && b && (Math.abs(Number(a.feet) - Number(b.feet)) >= 2 || Math.abs(Number(a.arrows) - Number(b.arrows)) >= 2)) h = `Your lanes have different lines now (${pr[0]}: ${fmt(a)} · ${pr[1]}: ${fmt(b)}). Turn this on to switch automatically.`; }
+      hint.textContent = h; hint.style.display = h ? '' : 'none';
+    }
+    setTimeout(() => { const cb = BT.$('#twoLines'); if (cb) cb.addEventListener('change', () => { try { localStorage.setItem(TWO_KEY, JSON.stringify({ on: cb.checked, at: Date.now() })); } catch (_e) {} twoLast = null; applyTwoLines(true); });
+      try { twoLast = twoOn() ? String(nextLaneNumber() || '') : null; applyTwoLines(); } catch (_e) {} }, 0);
     function syncNextLane() {
+      try { setTimeout(() => applyTwoLines(), 0); } catch (_e) {}
       const lane = nextLaneNumber();
       // Disable manual lane picking; this is auto.
       el.lanePick.disabled = true;
@@ -1114,7 +1141,12 @@ function selectedPills(container) {
     // 🙂/😬 How your swing felt: free (you could relax and let it go) or tight (steering, forcing, guiding)
     let swingFeel = '';
     BT.$all('#swingRow [data-swing]').forEach(b => b.addEventListener('click', () => { swingFeel = swingFeel === b.dataset.swing ? '' : b.dataset.swing; BT.$all('#swingRow [data-swing]').forEach(x => x.classList.toggle('on', x.dataset.swing === swingFeel)); }));
+    // 🙋 / 🎳 / 🛣️ Was it me, the ball or the lane? One tap, optional. "Me" also counts as a poor shot if you didn't rate execution.
+    let whoSel = '';
+    const paintWho = () => BT.$all('#whoRow [data-who]').forEach(x => x.classList.toggle('on', x.dataset.who === whoSel));
+    BT.$all('#whoRow [data-who]').forEach(b => b.addEventListener('click', () => { whoSel = whoSel === b.dataset.who ? '' : b.dataset.who; paintWho(); }));
     function resetSection3AfterLog() {
+      whoSel = ''; paintWho();
       swingFeel = ''; BT.$all('#swingRow [data-swing]').forEach(x => x.classList.remove('on'));
       // Reset everything in section 3 to avoid previous-shot confusion.
       clearPills();
@@ -2301,7 +2333,18 @@ function saveCurrentSessionDraft() {
       let eyes = []; try { if (window.BTEyes) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}; eyes = BTEyes.signals({ shots: sessionShots.slice().reverse(), lanes: BT.formatLanes ? BT.formatLanes(el.lanes.value) : el.lanes.value.trim(), house: el.house.value, gameNow: currentGameNumber(), ball: el.ball.value, sessions: BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lefty: /^l/i.test(String(bw.handedness || bw.hand || '')), userRead: laneReadFor(currentGameNumber()), setRoles: (() => { try { const st = (BT.lsGet(BT.KEYS.ARSENAL_SETS, []) || []).find(x => x && x.name === el.set.value); return st && st.roles ? st.roles : null; } catch (_e) { return null; } })(), setBalls: (() => { try { const st = (BT.lsGet(BT.KEYS.ARSENAL_SETS, []) || []).find(x => x && x.name === el.set.value); return st ? setBallNames(st) : []; } catch (_e) { return []; } })(), bowler: bw, tourney: tourneyOn(), pairNow: pairFor(currentGameNumber()) }); } } catch (e) { console.error(e); }
       const angleHref = (a) => `angle.html?from=gameday&slide=${encodeURIComponent(a.slide)}&target=${encodeURIComponent(a.target)}${a.bp != null ? '&bp=' + encodeURIComponent(a.bp) : ''}${el.pattern.value ? '&pattern=' + encodeURIComponent(el.pattern.value) : ''}`;
       const eyesHtml = eyes.length ? `<div class="gd-eyes"><div class="small" style="opacity:1"><b>👀 Second set of eyes</b></div>${eyes.map(x => `<div class="small" style="margin-top:4px;opacity:1">${escapeHtml(x.text)}<div class="dim">${escapeHtml(x.why)}</div>${x.angle ? `<a class="small" style="color:var(--accent)" href="${angleHref(x.angle)}">📐 Check this line on Angles →</a>` : ''}</div>`).join('')}</div>` : '';
-      el.coachText.innerHTML = headsHtml + meterHtml + eyesHtml + `
+      // 🙋 / 🎳 / 🛣️ Your own calls on the last two shots beat the app's guess: "me" = don't move, "lane" twice on a lane = move, "ball" twice = switch.
+      let W = null; try { const L = sessionShots.filter(x => x && x.type !== 'gameStart' && !x.isFill && !(Number(x.shotNo) >= 2));
+        const a = L[0], b = L[1], lf = isLeftyBowler(), inW = lf ? 'right' : 'left', outW = lf ? 'left' : 'right';
+        const sx = (x) => { const lv = x.leaves || []; return lv.includes('Strike') || lv.includes('Brooklyn') || x.leaveTag === 'Strike'; }; // a "lane" or "ball" call only counts on a shot that didn't strike
+        if (a && b && a.who === 'me' && b.who === 'me') W = { tone: 'warn', key: 'who:me:' + a.id, text: `🙋 You called your last two shots yourself: don't move. Reset your speed and target, and make your shot.` };
+        else if (a && a.who === 'lane' && !sx(a)) { const b2 = L.slice(1).find(x => String(x.lane || '') === String(a.lane || '')); if (b2 && b2.who === 'lane' && !sx(a) && !sx(b2)) { const hi = (x) => /high|Brooklyn/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed right' : 'Missed left'), lo = (x) => /light/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed left' : 'Missed right');
+          const dir = hi(a) && hi(b2) ? `both high: move ${inW} (feet and eyes)` : lo(a) && lo(b2) ? `both light: move ${outW} (feet and eyes)` : 'move with the miss';
+          W = { tone: 'move', key: 'who:lane:' + a.id, text: `🛣️ You called the lane twice on lane ${a.lane || ''}, ${dir}. Adjust on that lane only.` }; } }
+        else if (a && b && a.who === 'ball' && b.who === 'ball' && a.ball === b.ball && !sx(a) && !sx(b)) W = { tone: 'move', key: 'who:ball:' + a.id, text: `🎳 You called ${a.ball} twice: time to switch balls${r && r.ballSuggestion && r.ballSuggestion !== a.ball ? ` (Coach's pick: ${r.ballSuggestion})` : ''}.` };
+      } catch (_e) { W = null; }
+      const whoHtml = W ? `<div class="gd-meter ${W.tone === 'warn' ? 'watch' : 'switch'}" style="margin-bottom:8px"><b>${escapeHtml(W.text)}</b></div>` : '';
+      el.coachText.innerHTML = whoHtml + headsHtml + meterHtml + eyesHtml + `
         <div style="border-left:4px solid ${border};background:${color};border-radius:0 12px 12px 0;padding:10px 12px">
           ${(r.lens || r.element) ? `<div class="small" style="opacity:1;font-weight:800;letter-spacing:.3px;margin-bottom:4px">${escapeHtml([r.lens, r.element].filter(Boolean).join(' · '))}</div>` : ''}
           ${r.compass && r.compass.badge ? `<div style="font-weight:800;font-size:15px;margin-bottom:6px;line-height:1.35;color:var(--text)">${escapeHtml(r.compass.badge)}</div>` : ''}
@@ -2324,6 +2367,7 @@ function saveCurrentSessionDraft() {
         let line = '', tone = r.tone || 'info', key = '';
         const nNow = sessionShots.filter(x => x && x.type !== 'gameStart').length;
         if (quietMemo && quietMemo.n === nNow) ({ line, tone, key } = quietMemo); // same shot, same line (Coach redraws a few times)
+        else if (W) { line = W.text; tone = W.tone; key = W.key; }
         else if (r.status === 'move') { line = firstSentence(r.headline); key = 'move:' + line; }
         else if ((() => { const t = sessionShots.find(x => x && x.type !== 'gameStart'); return t && Array.isArray(t.noteRead) && t.noteRead.length && !shownEyes.has('nr:' + t.id); })()) { const t = sessionShots.find(x => x && x.type !== 'gameStart'); line = `📝 Noted: ${t.noteRead.join(' · ')}.${/weak side/.test(t.noteRead.join(' ')) ? ' Coach won\'t count it as proof your line is right.' : /messenger|drove through/.test(t.noteRead.join(' ')) ? ' Strong entry: a good sign for this ball and line.' : /wrapped/.test(t.noteRead.join(' ')) ? ' Lots of energy at the pins.' : ''}`; key = 'nr:' + t.id; shownEyes.add(key); tone = 'info'; }
         else if (r.heads && r.heads.text) { line = firstSentence(r.heads.text); tone = 'warn'; key = 'heads:' + line; }
@@ -2453,6 +2497,7 @@ function saveCurrentSessionDraft() {
       const execQuality = qSel.includes('Good execution') ? 5
         : qSel.includes('OK execution') ? 3
         : qSel.includes('Poor execution') ? 1
+        : whoSel === 'me' ? 1
         : 3;
       // Backward-compatible flag used throughout Coach: treat Good/OK as quality, Poor as non-quality.
       const missRead = (selectedPills(el.readsMiss)[0] || 'didntTrack');
@@ -2493,7 +2538,8 @@ function saveCurrentSessionDraft() {
         // Observations
         obs: selectedPills(el.readsBallObs),
         executionQuality: execQuality,
-        execTapped: qSel.length > 0,
+        execTapped: qSel.length > 0 || whoSel === 'me',
+        who: whoSel || '',
         qualityShot,
         missTarget,
 
@@ -3374,7 +3420,7 @@ function sessionSummary(shots) {
       try {
         const pills = {}; DRAFT_BOXES.forEach(id => { const c = document.getElementById(id); if (c) pills[id] = selectedPills(c); });
         const fs = document.getElementById('faultSel');
-        BT.lsSet(SHOT_DRAFT_KEY, { at: Date.now(), n: sessionShots.length, pills, pins: [...selectedPins], result: resultTag || '', swing: swingFeel || '', changed: [...changedSel], why: whySel || '', fault: fs ? fs.value : '', notes: (document.getElementById('notes') || {}).value || '', laneReads: Object.assign({}, laneReads) });
+        BT.lsSet(SHOT_DRAFT_KEY, { at: Date.now(), n: sessionShots.length, pills, pins: [...selectedPins], result: resultTag || '', swing: swingFeel || '', who: whoSel || '', changed: [...changedSel], why: whySel || '', fault: fs ? fs.value : '', notes: (document.getElementById('notes') || {}).value || '', laneReads: Object.assign({}, laneReads) });
       } catch (_e) {}
     }
     function restoreShotDraft() {
@@ -3384,12 +3430,13 @@ function sessionSummary(shots) {
         applyDraft(d);
       } catch (_e) {}
     }
-    function draftNow() { const pills = {}; DRAFT_BOXES.forEach(id => { const c = document.getElementById(id); if (c) pills[id] = selectedPills(c); }); const fs = document.getElementById('faultSel'); return { pills, pins: [...selectedPins], result: resultTag || '', swing: swingFeel || '', changed: [...changedSel], why: whySel || '', fault: fs ? fs.value : '', notes: (document.getElementById('notes') || {}).value || '', keyPin: keyPinRead, keyAsked: keyPinAsked }; }
+    function draftNow() { const pills = {}; DRAFT_BOXES.forEach(id => { const c = document.getElementById(id); if (c) pills[id] = selectedPills(c); }); const fs = document.getElementById('faultSel'); return { pills, pins: [...selectedPins], result: resultTag || '', swing: swingFeel || '', who: whoSel || '', changed: [...changedSel], why: whySel || '', fault: fs ? fs.value : '', notes: (document.getElementById('notes') || {}).value || '', keyPin: keyPinRead, keyAsked: keyPinAsked }; }
     function applyDraft(d) {
       try {
         Object.entries(d.pills || {}).forEach(([id, vals]) => { const c = document.getElementById(id); if (!c) return; (vals || []).forEach(v => { const b = BT.$all('button[data-pill]', c).find(x => x.getAttribute('data-pill') === v); if (b && !b.classList.contains('active')) b.click(); }); });
         if (Array.isArray(d.pins) && d.pins.length) { selectedPins = new Set(d.pins.map(Number)); updatePinDeckUI(); }
         if (d.result) { resultTag = d.result; try { updateQuickResultUI(); } catch (_e) {} }
+        if (d.who) { whoSel = d.who; paintWho(); }
         if (d.swing) { swingFeel = d.swing; BT.$all('#swingRow [data-swing]').forEach(x => x.classList.toggle('on', x.dataset.swing === swingFeel)); }
         if (Array.isArray(d.changed)) { d.changed.forEach(k => changedSel.add(k)); try { paintChanged(); } catch (_e) {} }
         if (d.why) { whySel = d.why; try { paintWhy(); } catch (_e) {} }
@@ -3506,7 +3553,7 @@ function sessionSummary(shots) {
       const ql = { 5: 'Good execution', 3: 'OK execution', 1: 'Poor execution' }[Number(E.executionQuality)];
       const auto = new Set(['feet', 'ball']);
       applyDraft({ pills: { readsMiss: E.miss && E.miss !== 'didntTrack' ? [E.miss] : [], readsPocket: E.pocket && E.pocket !== 'Unknown' ? [E.pocket] : [], readsExit: E.exit && E.exit !== "Didn't notice" ? [E.exit] : [], readsQuality: E.execTapped !== false && ql && (E.execTapped || ql !== 'OK execution') ? [ql] : [], readsBallObs: (E.obs || []).filter(o => !(E.noteTags || []).includes(o)), readsSpeed: E.speedTrend && E.speedTrend !== 'unknown' ? [E.speedTrend] : [] },
-        pins: E.leavePins || [], result: E.leaveTag || '', swing: E.swing || '', changed: (E.changed || []).filter(k => !auto.has(k)), why: E.why || '', fault: E.fault || '', notes: E.notes || '' });
+        pins: E.leavePins || [], result: E.leaveTag || '', swing: E.swing || '', who: E.who || '', changed: (E.changed || []).filter(k => !auto.has(k)), why: E.why || '', fault: E.fault || '', notes: E.notes || '' });
       keyPinRead = E.keyPin || ''; keyPinAsked = true;
       { const li = BT.$('#laneInfo'); if (li) li.checked = E.laneInfo === true; }
       el.feet.value = E.feet ?? ''; el.arrows.value = E.arrows ?? ''; el.bp.value = E.bp ?? '';
