@@ -82,6 +82,10 @@
     const pairNote = lanes ? (P && P.tg.length >= 12 ? '' : ` Lanes ${lanes} have ${pairG.length} game${pairG.length === 1 ? '' : 's'}${pairG.length ? ` (${tag(pairG).length} with balls in your arsenal)` : ''}, so patterns come from the whole house and the pair only adjusts them.`) : '';
     if (P && P.lines.length) items.push(`<b>What works on ${esc(lanes)}:</b> ${P.lines.join(' · ')}`);
     if (H.lines.length) items.push(`<b>What works at the house:</b> ${H.lines.join(' · ')}`);
+    // Pair over house: with 30+ games on the pair, its cover leader beats the house-wide one when they disagree.
+    { const top = (pt) => { const g = pt && pt.eff.cover ? Object.values(pt.eff.cover).sort((a, z) => z.avg - a.avg) : []; return g.length >= 2 ? g[0] : null; };
+      const pt = pairG.length >= 30 ? top(P) : null, ht = top(H);
+      if (pt && ht && pt.k !== ht.k) items.push(`<b>Pair over house:</b> on ${esc(lanes)}, <b>${esc(pt.k)}</b> leads (${pt.avg} over ${pt.n} g) while ${esc(ht.k).toLowerCase()} leads house-wide. With ${pairG.length} games on this pair, trust the pair.`); }
     if (!H.lines.length && !(P && P.lines.length) && H.tg.length < 12) items.push('Match more ball names (Scores → History → Ball names) to see cover / layout trends.');
     // Score: what the traits predict at the house (+ pair where it has data), blended with the ball's own record.
     const yrCut = new Date(Date.parse(today) - 365 * 864e5).toISOString().slice(0, 10);
@@ -598,7 +602,10 @@
           .forEach(([k, q]) => items.push(`<b>${LBL[k]}</b>: fixed "gave up / slow burn" (${q.ok} of ${q.n})`));
         // Balls you ruled out here in your ball notes (read early / rolled flat / slow burn) are skipped and named.
         const ruled = {}; sess.forEach(S => Object.entries(S.ballNotes || {}).forEach(([bn, nt]) => { if (nt && (nt.read === 'fronts' || nt.read === 'mid' || nt.finish === 'burn' || nt.finish === 'flat')) { const d = S.savedAt ? new Date(S.savedAt) : null; ruled[bn] = `you saw it ${nt.finish === 'burn' ? 'slow burn' : nt.finish === 'flat' && !nt.read ? 'roll flat' : 'read early'}${d ? ` (${d.getMonth() + 1}/${d.getDate()})` : ''}`; } }));
-        const cleaner0 = out.recRoles ? Object.entries(out.recRoles).filter(([n, r]) => /reads early|carry drops|Cleaner/i.test(r) && !ruled[n]).map(([n]) => n) : [];
+        // Every bag ball but the opener, spare balls and balls ruled out here; the ones the plan already ranks as cleaner / for an early read come first.
+        const isSp = (n) => { try { return BT().isSpareBall && BT().isSpareBall(n); } catch (_e) { return false; } };
+        const fit = (r) => /reads early|carry drops|Cleaner/i.test(r || '') ? 0 : 1;
+        const cleaner0 = out.recRoles ? Object.entries(out.recRoles).filter(([n]) => n !== out.firstBall && !ruled[n] && !isSp(n) && (!bag.length || bag.includes(n))).sort((a, z) => fit(a[1]) - fit(z[1])).map(([n]) => n) : [];
         // A slow-burn ball has to go longer than your opener: keep only bag balls that do, and name one from the arsenal if none.
         let cleaner = cleaner0, bring = '';
         try { const byN = {}; arsenalRows().forEach(r => { byN[BT().ballName(r)] = r; }); const op = byN[out.firstBall];
@@ -781,6 +788,11 @@
 
     const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     if (opts.setName) { const dn = DAYS.find(d => String(opts.setName).toLowerCase().includes(d)); const td = DAYS[new Date(today + 'T12:00:00').getDay()]; if (dn && dn !== td) out.sub.push(`⚠️ Bag "${opts.setName}" on a ${td[0].toUpperCase() + td.slice(1)}: is that the right bag?`); }
+    // Wrong bag: the bag's name names another house you've logged, not this one.
+    if (opts.setName) { const first = (h) => (String(h || '').toLowerCase().match(/[a-z0-9]+/) || [''])[0]; const nm = String(opts.setName).toLowerCase(), me = first(house);
+      let hs = []; try { hs = houseOptions().map(o => o.name); } catch (_e) {}
+      const other = hs.map(first).filter(w => w.length >= 4 && w !== me).find(w => new RegExp('\\b' + w + '\\b').test(nm));
+      if (other && me && !nm.includes(me)) out.sub.push(`⚠️ Built from your "${opts.setName}" bag: pick tonight's bag above and build again`); }
     out.basedOn = [G.length ? `${G.length} PinPal games at ${house}` : '', sess.length ? `${sess.length} Game Day night${sess.length === 1 ? '' : 's'} here` : '', arsenal.length ? `${arsenal.length} balls in your arsenal` : '', bag.length ? `bag "${opts.setName}"` : ''].filter(Boolean);
     return out;
   }
@@ -806,5 +818,5 @@
     let r = null; try { r = build(ctx); } catch (e) { console.error(e); }
     _cache[key] = r; return r;
   }
-  root.BTPlan = { build, forContext, toText, houseOptions, sets, patterns, pairKey };
+  root.BTPlan = { build, forContext, toText, houseOptions, sets, setBalls, patterns, pairKey };
 })(typeof window !== 'undefined' ? window : globalThis);

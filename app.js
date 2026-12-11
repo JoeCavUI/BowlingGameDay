@@ -6,7 +6,7 @@
 
 (function () {
   // Bump this string each build so pages can display it and cache-bust resources.
-  const APP_VERSION = 'v208-beta145';
+  const APP_VERSION = 'v209-beta146';
   const KEYS = {
     CSV_CACHE: 'bt_csv_cache_v1',          // stringified { savedAt, name, rows }
     BOWLER: 'bt_bowler_v1',               // stringified object
@@ -1941,6 +1941,40 @@
   // Touching pins: diagonal neighbors, plus double wood (a pin directly behind another: 1-5, 2-8, 3-9), which isn't a split.
   // Side-by-side pins (2-3, 4-5, 8-9…) with the headpin down ARE splits (fit-in splits).
   const DIAG = [[1, 2], [1, 3], [2, 4], [2, 5], [3, 5], [3, 6], [4, 7], [4, 8], [5, 8], [5, 9], [6, 9], [6, 10], [1, 5], [2, 8], [3, 9]];
+  // 🪓 Split chain: what led to each split (the shot), whether it was made, and about what it cost.
+  // Cause: poor shot (rated poor or a fault) → missed inside and it didn't hold → missed outside, no recovery → good shot (high / light / flush).
+  function isLefty() { try { return /^l/i.test(String((lsGet(KEYS.BOWLER, {}) || {}).handedness || '')); } catch (_e) { return false; } }
+  function splitCause(z, lefty) {
+    if (lefty == null) lefty = isLefty();
+    const f = String((z && z.fault) || '');
+    if (Number(z && z.executionQuality) === 1 || (f && !/^(none|unsure)$/i.test(f))) return 'exec';
+    const m = String((z && z.miss) || ''), inMiss = lefty ? 'rightMiss' : 'leftMiss', outMiss = lefty ? 'leftMiss' : 'rightMiss';
+    if (m === inMiss) return 'nohold';
+    if (m === outMiss) return 'outside';
+    return 'good';
+  }
+  const SPLIT_CAUSE = { exec: 'poor shot', nohold: "missed inside, didn't hold", outside: 'missed outside, no recovery', good: 'on mark' };
+  function splitRows(sess, lefty) {
+    if (lefty == null) lefty = isLefty();
+    const all = ((sess && sess.shots) || []).filter(z => z && z.type !== 'gameStart');
+    const firsts = all.filter(z => !z.isFill && !(Number(z.shotNo) >= 2));
+    return firsts.filter(z => isSplit(standingPins(z))).sort((a, b) => ((Number(a.gameNo) || 1) - (Number(b.gameNo) || 1)) || (Number(a.frame) - Number(b.frame))).map(z => {
+      const pins = standingPins(z), sec = z.second || null, made = !!(sec && sec.spare);
+      let cost = null;
+      if (!made && sec && Array.isArray(sec.left)) { const g = Number(z.gameNo) || 1, fr = Number(z.frame) || 0;
+        const nx = firsts.find(q => (Number(q.gameNo) || 1) === g && Number(q.frame) === fr + 1);
+        cost = sec.left.length + (nx ? 10 - standingPins(nx).length : fr >= 10 ? 0 : 7); }
+      const cause = splitCause(z, lefty), pk = String(z.pocket || '').replace(/^Pocket /, '').toLowerCase();
+      return { z, pins, made, cost, cause, label: cause === 'good' ? `on mark, ${pk === 'unknown' || !pk ? 'hit not logged' : pk}` : cause === 'exec' && z.fault && !/^(none|unsure)$/i.test(z.fault) ? `poor shot (${String(z.fault).replace(/^my:/, '')})` : SPLIT_CAUSE[cause] };
+    });
+  }
+  // Inside misses that held vs didn't (the lane's hold in the middle for you).
+  function holdCount(sessList, lefty) {
+    if (lefty == null) lefty = isLefty();
+    const held = lefty ? 'rightRecovered' : 'leftHeld', not = lefty ? 'rightMiss' : 'leftMiss'; let h = 0, n = 0;
+    (sessList || []).forEach(S => ((S && S.shots) || []).forEach(z => { if (!z || z.type === 'gameStart' || z.isFill || Number(z.shotNo) >= 2 || Number(z.executionQuality) === 1) return; if (z.miss === held) { h++; n++; } else if (z.miss === not) n++; }));
+    return { held: h, n };
+  }
   function isSplit(pins) {
     const S = new Set((pins || []).map(Number)); if (S.has(1) || S.size < 2) return false;
     const start = [...S][0], seen = new Set([start]), q = [start];
@@ -2173,7 +2207,7 @@
     renderNav,
     speak, stopSpeaking, isSpeaking, wireReadAloud, speechText,
     isTestMode, hasTestData, enterTestMode, exitTestMode, resetTestData, checkForUpdate,
-    exportBackup, buildBackup, appDataKeys, scoreGame, standingPins, isSplit, normPocket, normExit, normMiss, normalizeShot, isPocketHit, execScore, execRated, inferLanes, splitPair,
+    exportBackup, buildBackup, appDataKeys, scoreGame, standingPins, isSplit, splitRows, splitCause, holdCount, SPLIT_CAUSE, isLefty, normPocket, normExit, normMiss, normalizeShot, isPocketHit, execScore, execRated, inferLanes, splitPair,
     importBackupFile,
     lastBackupAt,
     setupStatus,

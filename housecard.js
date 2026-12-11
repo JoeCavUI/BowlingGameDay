@@ -133,8 +133,15 @@
       if (here.length >= 20) { const byB = {}; here.forEach(z => { const o = byB[z.ball] = byB[z.ball] || { ball: z.ball, n: 0, t: 0 }; o.n++; if (is10(z)) o.t++; });
         const B = Object.values(byB).filter(o => o.n >= 10).map(o => ({ ...o, r: Math.round(o.t / o.n * 100) })).sort((p, q) => p.r - q.r);
         tens = { r: Math.round(here.filter(is10).length / here.length * 100), n: here.length, all: every.length ? Math.round(every.filter(is10).length / every.length * 100) : null, B }; } } catch (_e) {}
+    // 5) 🪓 Splits here: rate per first ball vs everywhere, what led to them, and how often inside misses held
+    let spl = null;
+    try { const fb = (L0) => L0.flatMap(s => (s.shots || []).filter(z => z && z.type !== 'gameStart' && !z.isFill && !(Number(z.shotNo) >= 2))).length;
+      const rows = at.flatMap(s => BT().splitRows(s, lefty)), rowsAll = all.flatMap(s => BT().splitRows(s, lefty)), n = fb(at), nAll = fb(all);
+      if (n >= 30 && rows.length >= 3) { const c = {}; let hi = 0, lo = 0; rows.forEach(r => { c[r.cause] = (c[r.cause] || 0) + 1; if (r.cause === 'good') { const pk = String(r.z.pocket || ''); if (/high|Brooklyn/i.test(pk) || pk === (lefty ? 'Missed right' : 'Missed left')) hi++; else if (/light|Missed/i.test(pk)) lo++; } });
+        const h = BT().holdCount(at, lefty), hA = BT().holdCount(all, lefty);
+        spl = { r: Math.round(rows.length / n * 1000) / 10, n: rows.length, all: nAll ? Math.round(rowsAll.length / nAll * 1000) / 10 : null, made: rows.filter(r => r.made).length, c, h, hA, hi, lo }; } } catch (_e) {}
     if (!lines.length && !pp.length && M.right.n + M.left.n < 3) return null;
-    return { house, lanes, scope, nights: use.length, lines, M, roomTxt, outS, pp, tens };
+    return { house, lanes, scope, nights: use.length, lines, M, roomTxt, outS, pp, tens, spl };
   }
   function startHereHtml(S, lefty) {
     if (!S) return '';
@@ -143,8 +150,9 @@
     const L = S.lines.length ? `<ol class="nr-list" style="margin-top:4px">${S.lines.map((o, i) => `<li><b>${esc(o.ball)}</b> at ${o.f}${o.a != null ? '/' + o.a : ''}: pocket ${pct(o.pk, o.n)}%, ${o.x} X in ${o.n} shots <span class="dim">(${o.nights} night${o.nights === 1 ? '' : 's'})</span></li>`).join('')}</ol>` : '<div class="small dim">Not enough game 1 shots on one ball and line yet (4+ each).</div>';
     const room = `<div class="hc-lbl">Room to miss <span class="dim">(your mark read; poor releases left out)</span></div><div class="small" style="opacity:1">Outside (${S.outS} of mark): ${S.roomTxt(S.outS)}<br>Inside (${inS} of mark): ${S.roomTxt(inS)}${S.M.on.n >= 3 ? `<br>On your mark: ${S.M.on.pk} of ${S.M.on.n} found the pocket` : ''}</div>`;
     const T = S.tens, tens = T ? `<div class="hc-lbl">🎳 10s here <span class="dim">(single 10s per pocket hit, all your nights here)</span></div><div class="small" style="opacity:1"><b>${T.r}%</b> of ${T.n} pocket hits${T.all != null ? ` (your average ${T.all}%)` : ''}.${T.B.length >= 2 ? ` Fewest: ${T.B.slice(0, 2).map(o => `${esc(o.ball)} ${o.r}% <span class="dim">(${o.n})</span>`).join(', ')}. Most: ${esc(T.B[T.B.length - 1].ball)} ${T.B[T.B.length - 1].r}% <span class="dim">(${T.B[T.B.length - 1].n})</span>.` : ''}</div>` : '';
+    const P2 = S.spl, CN = (BT().SPLIT_CAUSE || {}), spl = P2 ? `<div class="hc-lbl">🪓 Splits here <span class="dim">(first balls, all your nights here)</span></div><div class="small" style="opacity:1"><b>${P2.r}%</b> of first balls (${P2.n}, made ${P2.made})${P2.all != null ? `, your average ${P2.all}%` : ''}. What led to them: ${Object.entries(P2.c).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(CN[k] || k)} ${v}${k === 'good' && (P2.hi || P2.lo) ? ` (${P2.hi} high, ${P2.lo} light)` : ''}`).join(' · ')}.${P2.h.n >= 5 ? ` Inside misses held <b>${P2.h.held} of ${P2.h.n}</b> here (${pct(P2.h.held, P2.h.n)}%${P2.hA.n >= 10 ? `, your average ${pct(P2.hA.held, P2.hA.n)}%` : ''}).` : ''}</div>` : '';
     const pp = S.pp.length ? `<div class="hc-lbl">PinPal here, last 3 years <span class="dim">(first-ball strike %)</span></div><div class="small" style="opacity:1">${S.pp.map(o => `${esc(o.ball)} ${pct(o.x, o.n)}% <span class="dim">(${o.n})</span>`).join(' · ')}</div>` : '';
-    return `<div class="hc-fc" style="border-color:rgba(99,230,210,.55)"><div class="hc-fcl" style="color:var(--accent)">🎯 Start here · from your nights ${S.scope === 'pair' && S.lanes ? 'on ' + esc(S.lanes) : 'at this house'} (${S.nights}) · practice decides</div><div class="small dim">Game 1, good releases only: ball and line that found the pocket</div>${L}${room}${pp}${tens}<div class="small dim" style="margin-top:6px">History says what to try first. If practice shows a different ball reading better, go with your eyes.</div></div>`;
+    return `<div class="hc-fc" style="border-color:rgba(99,230,210,.55)"><div class="hc-fcl" style="color:var(--accent)">🎯 Start here · from your nights ${S.scope === 'pair' && S.lanes ? 'on ' + esc(S.lanes) : 'at this house'} (${S.nights}) · practice decides</div><div class="small dim">Game 1, good releases only: ball and line that found the pocket</div>${L}${room}${pp}${tens}${spl}<div class="small dim" style="margin-top:6px">History says what to try first. If practice shows a different ball reading better, go with your eyes.</div></div>`;
   }
   root.BTHouseCard = { build, html, startHere, startHereHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

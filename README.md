@@ -58,6 +58,18 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v209-beta146
+
+- Game plan opens with 🎒 Your bag tonight: one line per ball you picked (job tonight, Game Day strikes and pocket %, 10s per pocket hit, PinPal average on the pair and at the house, best line, last "Bring it back here?"), then 📚 up to 3 balls not in the bag that beat the house average here (evidence, not a pick). Everything else sits under 📖 Details (open).
+- First move says "practice decides" when your repeat note (misses high / light) points the other way from your usual first move.
+- "Pair over house": with 30+ games on the pair, a pair cover leader that differs from the house's is named.
+- Slow-burn: the cleaner ball comes only from tonight's bag (not the opener, spare ball or balls ruled out here).
+- Warning when the bag's name points to another house.
+- 🪓 Split chain (no new inputs): each split traced to the shot that left it: poor shot (rated poor or a fault), missed inside and didn't hold, missed outside with no recovery, or on your mark (high / light / flush), plus whether it was made and about what it cost.
+  - Night report: Bottom line "Tonight" adds splits, opens, pins and causes, and how many inside misses held; the full report lists each split (G/F, leave, cause, ball, line, made or cost).
+  - House card: split rate here vs your average, what led to them, inside misses held here vs your average.
+  - Stats: 🪓 Splits by house table (rate, made, each cause, on-mark high/light, inside held).
+
 ## Changes in v208-beta145
 
 - Night report Bottom line: "Next time here" names an opener (tonight's best ball, 45%+ strikes on 8+ shots) along with the house's later-game ball.

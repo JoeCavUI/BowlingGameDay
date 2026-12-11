@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Plan</title>
-  <link rel="stylesheet" href="styles.css?v=208" />
+  <link rel="stylesheet" href="styles.css?v=209" />
 </head>
 <body data-page="plan">
   <div class="navlinks"></div>
@@ -60,16 +60,16 @@
     </div>
   </div>
 
-  <script src="app.js?v=208"></script>
-  <script src="coach.js?v=208"></script>
-  <script src="pinpal.js?v=208"></script>
-  <script src="history.js?v=208"></script>
-  <script src="profile.js?v=208"></script>
-  <script src="chart.js?v=208"></script>
-  <script src="eyes.js?v=208"></script>
-  <script src="housecard.js?v=208"></script>
-  <script src="plan.js?v=208"></script>
-  <script src="insight.js?v=208"></script>
+  <script src="app.js?v=209"></script>
+  <script src="coach.js?v=209"></script>
+  <script src="pinpal.js?v=209"></script>
+  <script src="history.js?v=209"></script>
+  <script src="profile.js?v=209"></script>
+  <script src="chart.js?v=209"></script>
+  <script src="eyes.js?v=209"></script>
+  <script src="housecard.js?v=209"></script>
+  <script src="plan.js?v=209"></script>
+  <script src="insight.js?v=209"></script>
   <script>
   (function () {
     BT.renderNav('plan');
@@ -180,7 +180,12 @@
         start || (fc && fc.ball) ? `<b>Start:</b> ${esc(start || fc.ball)}` /* the line comes from Starting line below: the forecast's 16/9 is where game 1 settled, not where it starts */ : '',
         g2 ? `<b>Game 2, if it changes:</b> ${esc(g2)}` : '', g3 ? `<b>Game 3, if it changes:</b> ${esc(g3)}` : '',
         backup ? `<b>Backup:</b> ${esc(backup)}` : '', spare ? `<b>Spares:</b> ${esc(spare)}` : '']);
-      const sl = sec('Starting line'), lineItems = li([fc && fc.mG ? `First move: ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `game ${fc.mG}`}, about ${fc.boards} ${fc.dir}.` : '', sl && sl.items[0] ? strip(sl.items[0]) : '']);
+      // When "Repeating here" (misses high / light) points the other way from your usual first move, say so: practice decides.
+      const rep0 = grab(/Repeating here:\s*([^\n]+)/), inW = lf ? 'right' : 'left', outW = lf ? 'left' : 'right';
+      const want = /were high/.test(rep0) ? inW : /were light/.test(rep0) ? outW : '';
+      const mixed = fc && fc.mG && fc.dir && want && fc.dir !== want;
+      const fm = fc && fc.mG ? (mixed ? `First move: practice decides. Most nights here you moved about ${fc.boards} ${fc.dir} ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `in game ${fc.mG}`}, but your misses here were ${want === inW ? 'high' : 'light'}, which points ${want}. Go with what your first good shots show.` : `First move: ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `game ${fc.mG}`}, about ${fc.boards} ${fc.dir}.`) : '';
+      const sl = sec('Starting line'), lineItems = li([fm, sl && sl.items[0] ? strip(sl.items[0]) : '']);
       const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
       const room = SH && SH.M && SH.M.on.n >= 3 ? `<li>On your mark: <b>${pc(SH.M.on.pk, SH.M.on.n)}</b> to the pocket · missed ${SH.outS} (outside): <b>${pc(SH.M[SH.outS].pk, SH.M[SH.outS].n)}</b> · missed ${SH.outS === 'right' ? 'left' : 'right'} (inside): <b>${pc(SH.M[SH.outS === 'right' ? 'left' : 'right'].pk, SH.M[SH.outS === 'right' ? 'left' : 'right'].n)}</b></li>` : '';
       const rep = grab(/Repeating here:\s*([^\n]+)/);
@@ -200,6 +205,65 @@
       out.prepend(box);
       try { localStorage.setItem('bt_plan_summary_v1', JSON.stringify({ html: body, house, lanes, at: Date.now() })); } catch (_e) {}
     }
+    // 🎒 Your bag tonight: one line per ball you picked, only what exists for it at this house. Then up to 3 balls not in the bag that did well here (evidence, not a pick).
+    function bagCardHtml(p) {
+      const house = $('#pHouse').value.trim(), lanes = BT.formatLanes ? BT.formatLanes($('#pLanes').value) : $('#pLanes').value;
+      const nm = (x) => typeof x === 'string' ? x : (x && (x.n || x.name)) || '';
+      const setName = $('#pSet') ? $('#pSet').value : '';
+      let bag = setName && window.BTPlan && BTPlan.setBalls ? BTPlan.setBalls(setName) : [];
+      if (!bag.length) bag = (p.recBag || []).map(nm).filter(Boolean);
+      if (!bag.length || !house) return '';
+      const isSp = (n) => { try { return !!(BT.isSpareBall && BT.isSpareBall(n)); } catch (_e) { return false; } };
+      // Job: the plan's named roles first, then its ranking, otherwise a change-up.
+      const plainRoles = (p.sections || []).flatMap(x => x.items || []).map(t => String(t).replace(/<[^>]+>/g, ''));
+      const named = {}; const grab = (re, label) => plainRoles.forEach(t => { const m = t.match(re); if (m) { const b = bag.find(n => m[1].includes(n)); if (b && !named[b]) named[b] = label; } });
+      grab(/Start with:\s*([^\n·]+)/, 'Start'); grab(/Game 2 ball here[^:]*:\s*([^\n·]+)/, 'Game 2'); grab(/Game 3 ball here[^:]*:\s*([^\n·]+)/, 'Game 3'); grab(/recent ball here \(backup\):\s*([^\n·]+)/, 'Backup');
+      if (p.firstBall && bag.includes(p.firstBall) && !named[p.firstBall]) named[p.firstBall] = 'Start';
+      const job = (b) => isSp(b) ? 'Spares' : named[b] || (p.recRoles && p.recRoles[b] ? String(p.recRoles[b]).replace(/<[^>]+>/g, '').split(/\s*[(·,;:]/)[0].trim() || 'Change-up' : 'Change-up');
+      const rank = (b) => { const j = job(b); return j === 'Start' ? 0 : j === 'Game 2' ? 1 : j === 'Game 3' ? 2 : j === 'Spares' ? 9 : j === 'Change-up' ? 5 : j === 'Backup' ? 6 : 3; };
+      bag = bag.slice().sort((a, z) => rank(a) - rank(z));
+      // Game Day nights here
+      const k = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''), hk = k(house);
+      const S = (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).filter(x => { const h = k(x.house); return h && hk && (h === hk || h.startsWith(hk) || hk.startsWith(h)); }).sort((a, z) => (a.savedAt || 0) - (z.savedAt || 0));
+      const X = (q) => { const L = q.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || q.leaveTag === 'Strike'; };
+      const P = (q) => { try { return BT.isPocketHit(q); } catch (_e) { return false; } };
+      const ten = (q) => { const sp = BT.standingPins ? BT.standingPins(q) : []; return (sp.length === 1 && Number(sp[0]) === 10) || q.leaveTag === 'Flat 10' || q.leaveTag === 'Ringing 10'; };
+      const shots = []; S.forEach(x => (x.shots || []).forEach(q => { if (q && q.type !== 'gameStart' && q.ball && !(Number(q.shotNo) >= 2)) shots.push(q); }));
+      const allRate = shots.length ? shots.filter(X).length / shots.length : 0.4;
+      // PinPal
+      const Hh = window.BTHistory; let G = [], map = {}, hAvg = null, mb = null;
+      try { if (Hh && Hh.has()) { const mh = Hh.matchHouse(house); G = mh ? Hh.filter({ house: mh }) : [];
+        const c = BT.lsGet(BT.KEYS.CSV_CACHE, null); const ars = (BT.withCustomBalls ? BT.withCustomBalls((c && c.rows) || []) : ((c && c.rows) || [])).map(r => BT.ballName(r)).filter(Boolean);
+        const names = [...new Set(bag.concat(ars, shots.map(q => q.ball)))]; map = Hh.ballMap(names); mb = (g) => map[Hh.mainBall(g)] || '';
+        hAvg = G.length ? Hh.summary(G).avg : null; } } catch (_e) {}
+      const avgOf = (gs) => gs.length ? Math.round(gs.reduce((a, g) => a + g.s, 0) / gs.length * 10) / 10 : null;
+      const lastBack = (b) => { for (let i = S.length - 1; i >= 0; i--) { const n = (S[i].ballNotes || {})[b]; const bk = n && (n.back || ({ great: 'yes', good: 'yes', ok: 'maybe', poor: 'no' })[n.grade]); if (bk) return bk; } return ''; };
+      const rows = bag.map(b => {
+        const bits = [];
+        if (!isSp(b)) {
+          const my = shots.filter(q => q.ball === b), x = my.filter(X).length, pk = my.filter(P);
+          if (my.length) bits.push(`Game Day ${x} X in ${my.length}, pocket ${Math.round(pk.length / my.length * 100)}%`);
+          if (pk.length >= 10) bits.push(`10s ${Math.round(pk.filter(ten).length / pk.length * 100)}%`);
+          if (mb) { const gH = G.filter(g => mb(g) === b), gP = lanes ? gH.filter(g => g.lanes === lanes) : [];
+            if (gP.length) bits.push(`${avgOf(gP)} on ${esc(lanes)} (${gP.length} g)`);
+            if (gH.length >= 3) bits.push(`${avgOf(gH)} here (${gH.length} g)`); }
+          const L = {}; my.forEach(q => { if (q.feet == null || q.arrows == null) return; const key = `${q.feet}/${q.arrows}${q.bp != null && q.bp !== '' ? '/' + q.bp : ''}`; const o = L[key] = L[key] || { n: 0, x: 0 }; o.n++; if (X(q)) o.x++; });
+          const bl = Object.entries(L).filter(([, o]) => o.n >= 4).sort((a, z) => (z[1].x + 4 * allRate) / (z[1].n + 4) - (a[1].x + 4 * allRate) / (a[1].n + 4))[0];
+          if (bl) bits.push(`line ${esc(bl[0])}: ${bl[1].x} X in ${bl[1].n}`);
+        }
+        const bk = lastBack(b); if (bk) bits.push(`bring back: ${bk}`);
+        return `<li><b>${esc(b)}</b> · <span style="color:var(--accent,#5fd3b3)">${esc(job(b))}</span>${bits.length ? `<div class="small">${bits.join(' · ')}</div>` : ''}</li>`;
+      });
+      // Evidence: not in the bag, strong here
+      let ev = '';
+      try { if (mb && hAvg != null) { const inBag = new Set(bag); const by = {};
+        G.forEach(g => { const b = mb(g); if (!b || inBag.has(b)) return; (by[b] = by[b] || []).push(g); });
+        const L = Object.entries(by).filter(([b]) => !(BT.isRetired && BT.isRetired(b)) && !isSp(b)).map(([b, gs]) => { const gP = lanes ? gs.filter(g => g.lanes === lanes) : [], aH = avgOf(gs), aP = avgOf(gP);
+            const okH = gs.length >= 6 && aH >= hAvg + 5, okP = gP.length >= 3 && aP >= hAvg + 10; return okH || okP ? { b, gs, gP, aH, aP, d: Math.max(okH ? aH - hAvg : 0, okP ? aP - hAvg : 0) } : null; })
+          .filter(Boolean).sort((a, z) => z.d - a.d).slice(0, 3);
+        if (L.length) ev = `<div class="small" style="margin-top:8px"><b>📚 Not in your bag, strong here</b> <span class="dim">(evidence, not a pick · house average ${hAvg})</span><ul style="margin:4px 0 0;padding-left:18px">${L.map(o => `<li><b>${esc(o.b)}</b> ${[o.gP.length >= 3 ? `${o.aP} on ${esc(lanes)} (${o.gP.length} g)` : '', o.gs.length >= 3 ? `${o.aH} here (${o.gs.length} g)` : ''].filter(Boolean).join(', ')}</li>`).join('')}</ul></div>`; } } catch (_e) {}
+      return `<div class="panel pl-bag" style="padding:12px;margin-top:10px"><b>🎒 Your bag tonight</b>${setName ? ` <span class="small dim">· ${esc(setName)}</span>` : ''}<ul style="margin:6px 0 0;padding-left:18px">${rows.join('')}</ul>${ev}</div>`;
+    }
     function render(p) {
       const today = BT.localDate();
       const head = `<div class="pl-head"><div class="pl-title">${esc(p.title)}</div><div class="pl-sub">${p.sub.map(esc).join(' · ')}</div></div>`;
@@ -209,7 +273,8 @@
       const foot = `<div class="pl-foot">${p.basedOn && p.basedOn.length ? 'Based on ' + p.basedOn.map(esc).join(', ') + '. ' : ''}Built by Coach, ${today}.</div>`;
       let hbH = ''; try { if (window.BTEyes && BTEyes.houseBook) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, lf = /^l/i.test(String(bw.handedness || '')); hbH = BTEyes.houseBookHtml(BTEyes.houseBook($('#pHouse').value.trim(), BT.formatLanes($('#pLanes').value), BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lf), lf, { noLines: true }); } } catch (_e) {}
       let hcH = ''; try { if (window.BTHouseCard) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, lf = /^l/i.test(String(bw.handedness || '')); hcH = BTHouseCard.html(BTHouseCard.build($('#pHouse').value.trim(), BT.formatLanes($('#pLanes').value), BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lf), lf); } } catch (e) { console.error(e); }
-      $('#planOut').innerHTML = (BT.goalBanner ? BT.goalBanner($('#pHouse').value.trim()) : '') + hcH + `<div class="panel pl-sheet">${head}${empty}${secs}${extra}${foot}</div>` + (hbH ? `<div class="panel">${hbH}</div>` : '');
+      let bagH = ''; try { bagH = bagCardHtml(p); } catch (e) { console.error(e); }
+      $('#planOut').innerHTML = (BT.goalBanner ? BT.goalBanner($('#pHouse').value.trim()) : '') + bagH + `<details class="pl-details" open style="margin-top:10px"><summary class="no-print" style="cursor:pointer;font-weight:800;padding:6px 0">📖 Details · house card, full plan, house book</summary>` + hcH + `<div class="panel pl-sheet">${head}${empty}${secs}${extra}${foot}</div>` + (hbH ? `<div class="panel">${hbH}</div>` : '') + `</details>`;
       wireNotes();
       try { buildSummary(p); } catch (e) { console.error(e); }
       $('#planActions').style.display = '';
