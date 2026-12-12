@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v212-beta149
+
+- PinPal ball names link to your Arsenal more often: a cover word ("Hyb." / "Hybrid" / "Pearl" / "Solid") is ignored when it agrees with the ball's cover, and one typo is allowed, only when exactly one Arsenal ball fits. Fixes "Defender Hyb." → Defender (21 PinPal games now count). "Phaze 2 Pearl" stays unlinked from your solid Phaze 2.
+- House card: 🏠 Your end of the house: PinPal averages by cover (pearl / hybrid / solid) on your pair, on that end of the house (the house split into ~12-lane sections), and house-wide, with who leads (5+ games and a 3+ pin edge, otherwise a tie).
+- Arsenal: each ball shows 📅 Last used (date and house, from Game Day or PinPal) with its PinPal games and average.
+
 ## Changes in v211-beta148
 
 - 🛣️ Lane by lane (no new inputs): each lane's line story for the night: start, every move with game/frame, end and net boards, strikes, pocket %, high/light misses and your "Lane" calls.

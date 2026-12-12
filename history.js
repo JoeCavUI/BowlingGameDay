@@ -36,9 +36,14 @@
     .replace(/\s-\s.*$/, ' ')          // "HyRoad 40 - 5 5/8" x 3 1/2""
     .replace(/\s\d+(\s\d+\/\d+)?\s*["”″]\s*(pin)?/g, ' ') // 5" pin, 5 5/8"
     .replace(/["'’`.,]/g, ' ').replace(/\s+/g, ' ').trim();
+  // true when a and b differ by at most one letter (added, dropped or changed)
+  function lev1(a, b) { if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, e = 0;
+    while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+    return e + (a.length - i) + (b.length - j) <= 1; }
   function ballMap(arsenalNames) {
     let saved = {}; try { saved = JSON.parse(localStorage.getItem(MAP_KEY) || '{}') || {}; } catch (_e) {}
     const h = load(); const out = {};
+    let covers = null; const coverOf = (n) => { if (!covers) { covers = {}; try { const B = root.BT, c = B.lsGet(B.KEYS.CSV_CACHE, null); (B.withCustomBalls ? B.withCustomBalls((c && c.rows) || []) : ((c && c.rows) || [])).forEach(r => { covers[B.ballName(r)] = String(B.ballCover(r) || '').toLowerCase(); }); } catch (_e) {} } return covers[n] || ''; };
     const byNorm = {}; (arsenalNames || []).forEach(n => { byNorm[norm(n)] = n; });
     (h ? h.balls : []).forEach(pp => {
       if (Object.prototype.hasOwnProperty.call(saved, pp)) { out[pp] = saved[pp]; return; }
@@ -46,7 +51,16 @@
       if (byNorm[k]) { out[pp] = byNorm[k]; return; }
       // "Zen Master" in PinPal vs "Zen Master #1" in the arsenal: match only when there's exactly one.
       const numbered = (arsenalNames || []).filter(n => norm(n).startsWith(k + ' #') || norm(n).startsWith(k + ' 1') && /#/.test(n));
-      out[pp] = numbered.length === 1 ? numbered[0] : '';
+      if (numbered.length === 1) { out[pp] = numbered[0]; return; }
+      // "Defender Hyb." vs "Defender": drop cover words (hyb / hybrid / pearl / solid) and match when exactly one ball fits,
+      // then allow one typo ("Denfender") under the same one-ball rule.
+      const bare = (x) => norm(x).replace(/\b(hyb|hybrid|pearl|solid|sld|prl)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      // A cover word in the PinPal name must agree with the arsenal ball's cover ("Phaze 2 Pearl" is not your solid Phaze 2).
+      const word = (norm(pp).match(/\b(hyb|hybrid|pearl|solid|sld|prl)\b/) || [])[1] || '', want = /^hyb/.test(word) ? 'hybrid' : /^(pearl|prl)$/.test(word) ? 'pearl' : /^(solid|sld)$/.test(word) ? 'solid' : '';
+      const okCover = (n) => { if (!want) return true; const c = coverOf(n); return !c || c.includes(want); };
+      const kb = bare(pp); let hit = kb ? (arsenalNames || []).filter(n => bare(n) === kb && okCover(n)) : [];
+      if (hit.length !== 1 && kb.length >= 5) hit = (arsenalNames || []).filter(n => { const b = bare(n); return Math.abs(b.length - kb.length) <= 1 && lev1(b, kb) && okCover(n); });
+      out[pp] = hit.length === 1 ? hit[0] : '';
     });
     return out;
   }

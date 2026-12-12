@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Arsenal</title>
-  <link rel="stylesheet" href="styles.css?v=211" />
+  <link rel="stylesheet" href="styles.css?v=212" />
 </head>
 <body data-page="arsenal">
   <div class="navlinks"></div>
@@ -385,13 +385,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=211"></script>
-  <script src="coach.js?v=211"></script>
-  <script src="chart.js?v=211"></script>
-  <script src="gaplab.js?v=211"></script>
-  <script src="pinpal.js?v=211"></script>
-  <script src="history.js?v=211"></script>
-  <script src="plan.js?v=211"></script>
+  <script src="app.js?v=212"></script>
+  <script src="coach.js?v=212"></script>
+  <script src="chart.js?v=212"></script>
+  <script src="gaplab.js?v=212"></script>
+  <script src="pinpal.js?v=212"></script>
+  <script src="history.js?v=212"></script>
+  <script src="plan.js?v=212"></script>
   <script>
     BT.renderNav('arsenal');
 
@@ -510,7 +510,16 @@
     }
 
     const escR = (t) => String(t ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    // 📅 Last used: latest night with the ball (Game Day first balls or PinPal games thrown mostly with it), plus its PinPal games and average.
+    function lastUsedMap(rows) {
+      const out = {}, put = (b, at, house) => { if (!b || !at) return; const o = out[b] = out[b] || { at: 0, house: '', g: 0, sum: 0 }; if (at > o.at) { o.at = at; o.house = house || ''; } };
+      try { (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).forEach(x => { const at = x.savedAt || 0; const S0 = (x.shots || []).filter(z => z && z.type !== 'gameStart' && z.ball); S0.forEach(z => put(z.ball, z.at || at, x.house)); }); } catch (_e) {}
+      try { const H = window.BTHistory; if (H && H.has()) { const map = H.ballMap(rows.map(r => BT.ballName(r)).filter(Boolean));
+        H.filter({}).forEach(g => { const b = map[H.mainBall(g)]; if (!b) return; const at = Date.parse(g.d + 'T12:00:00'); put(b, at, g.h); out[b].g++; out[b].sum += g.s; }); } } catch (_e) {}
+      return out;
+    }
     function renderTable(rows) {
+      const LU = lastUsedMap(rows);
       el.table.innerHTML = rows.map(r => {
         const nm = BT.ballName(r);
         const brand = BT.ballBrand(r);
@@ -535,6 +544,7 @@
                 ${ret ? '<span class="pill">Retired</span>' : ''}
               </div>
               <div class="small">${brand} • ${cover} • ${core} • ${surf}</div>
+              ${(() => { const u = LU[nm]; if (!u || !u.at) return ''; return `<div class="small dim">📅 Last used ${new Date(u.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}${u.house ? ` at ${escR(String(u.house).replace(/\s+Lanes?$/i, ''))}` : ''}${u.g ? ` · PinPal ${u.g} g, ${Math.round(u.sum / u.g * 10) / 10}` : ''}</div>`; })()}
               ${(() => { const L = BT.resurfaceLog(nm); if (!L.length) return ''; const last = L[L.length - 1]; return `<div class="small dim">🧽 Resurfaced ${BT.fmtWhen(last.at)}${last.surface ? ` (${escR(last.surface)})` : ''} · ${BT.daysAgo(last.at)}</div>`; })()}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">

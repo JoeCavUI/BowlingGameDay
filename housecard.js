@@ -140,8 +140,20 @@
       if (n >= 30 && rows.length >= 3) { const c = {}; let hi = 0, lo = 0; rows.forEach(r => { c[r.cause] = (c[r.cause] || 0) + 1; if (r.cause === 'good') { const pk = String(r.z.pocket || ''); if (/high|Brooklyn/i.test(pk) || pk === (lefty ? 'Missed right' : 'Missed left')) hi++; else if (/light|Missed/i.test(pk)) lo++; } });
         const h = BT().holdCount(at, lefty), hA = BT().holdCount(all, lefty);
         spl = { r: Math.round(rows.length / n * 1000) / 10, n: rows.length, all: nAll ? Math.round(rowsAll.length / nAll * 1000) / 10 : null, made: rows.filter(r => r.made).length, c, h, hA, hi, lo }; } } catch (_e) {}
+    // 6) 🏠 Your end of the house: PinPal averages by cover (pearl / hybrid / solid) on this pair, on the pairs at this end, and house-wide.
+    let endR = null;
+    try { const H = root.BTHistory, B = BT(); const mp = String(lanes || '').match(/(\d{1,3})\D+(\d{1,3})/);
+      if (H && H.has && H.has() && mp) { const mh = H.matchHouse(house), G = mh ? H.filter({ house: mh }) : [];
+        const c = B.lsGet(B.KEYS.CSV_CACHE, null), rows = B.withCustomBalls ? B.withCustomBalls((c && c.rows) || []) : ((c && c.rows) || []), cov = {}; rows.forEach(r => { cov[B.ballName(r)] = String(B.ballCover(r) || '').toLowerCase(); });
+        const map = H.ballMap(Object.keys(cov)), kind = (g) => { const cv = cov[map[H.mainBall(g)]] || ''; return /pearl/.test(cv) ? 'pearl' : /hybrid/.test(cv) ? 'hybrid' : /solid/.test(cv) ? 'solid' : ''; };
+        const lo = (g) => { const m2 = String(g.lanes || '').match(/(\d{1,3})\D+(\d{1,3})/); return m2 ? Math.min(+m2[1], +m2[2]) : null; };
+        const maxL = G.reduce((a, g) => { const m2 = String(g.lanes || '').match(/(\d{1,3})\D+(\d{1,3})/); return m2 ? Math.max(a, +m2[1], +m2[2]) : a; }, 0), me = Math.min(+mp[1], +mp[2]);
+        if (maxL >= 12) { const seg = Math.max(2, Math.round(maxL / 12)), size = Math.ceil(maxL / seg / 2) * 2, s0 = Math.floor((me - 1) / size) * size + 1, s1 = Math.min(maxL, s0 + size - 1);
+          const agg = (L0) => { const o = { n: L0.length }; ['pearl', 'hybrid', 'solid'].forEach(k2 => { const a = L0.filter(g => kind(g) === k2); o[k2] = a.length ? { n: a.length, avg: Math.round(a.reduce((x, g) => x + g.s, 0) / a.length * 10) / 10 } : null; }); return o; };
+          const pairG = G.filter(g => lo(g) === me), endG = G.filter(g => { const l = lo(g); return l != null && l >= s0 && l <= s1; });
+          if (endG.length >= 30) endR = { s0, s1, pair: `${mp[1]}-${mp[2]}`, P: agg(pairG), E: agg(endG), A: agg(G.filter(g => lo(g) != null)) }; } } } catch (_e) {}
     if (!lines.length && !pp.length && M.right.n + M.left.n < 3) return null;
-    return { house, lanes, scope, nights: use.length, lines, M, roomTxt, outS, pp, tens, spl };
+    return { house, lanes, scope, nights: use.length, lines, M, roomTxt, outS, pp, tens, spl, endR };
   }
   function startHereHtml(S, lefty) {
     if (!S) return '';
@@ -151,8 +163,21 @@
     const room = `<div class="hc-lbl">Room to miss <span class="dim">(your mark read; poor releases left out)</span></div><div class="small" style="opacity:1">Outside (${S.outS} of mark): ${S.roomTxt(S.outS)}<br>Inside (${inS} of mark): ${S.roomTxt(inS)}${S.M.on.n >= 3 ? `<br>On your mark: ${S.M.on.pk} of ${S.M.on.n} found the pocket` : ''}</div>`;
     const T = S.tens, tens = T ? `<div class="hc-lbl">🎳 10s here <span class="dim">(single 10s per pocket hit, all your nights here)</span></div><div class="small" style="opacity:1"><b>${T.r}%</b> of ${T.n} pocket hits${T.all != null ? ` (your average ${T.all}%)` : ''}.${T.B.length >= 2 ? ` Fewest: ${T.B.slice(0, 2).map(o => `${esc(o.ball)} ${o.r}% <span class="dim">(${o.n})</span>`).join(', ')}. Most: ${esc(T.B[T.B.length - 1].ball)} ${T.B[T.B.length - 1].r}% <span class="dim">(${T.B[T.B.length - 1].n})</span>.` : ''}</div>` : '';
     const P2 = S.spl, CN = (BT().SPLIT_CAUSE || {}), spl = P2 ? `<div class="hc-lbl">🪓 Splits here <span class="dim">(first balls, all your nights here)</span></div><div class="small" style="opacity:1"><b>${P2.r}%</b> of first balls (${P2.n}, made ${P2.made})${P2.all != null ? `, your average ${P2.all}%` : ''}. What led to them: ${Object.entries(P2.c).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(CN[k] || k)} ${v}${k === 'good' && (P2.hi || P2.lo) ? ` (${P2.hi} high, ${P2.lo} light)` : ''}`).join(' · ')}.${P2.h.n >= 5 ? ` Inside misses held <b>${P2.h.held} of ${P2.h.n}</b> here (${pct(P2.h.held, P2.h.n)}%${P2.hA.n >= 10 ? `, your average ${pct(P2.hA.held, P2.hA.n)}%` : ''}).` : ''}</div>` : '';
+    const ER = S.endR, endH = ER ? (() => { const cell = (o) => o ? `${o.avg} <span class="dim">(${o.n})</span>` : '–';
+        // A leader needs 5+ games and a 3+ pin edge over the next cover; otherwise it's a tie.
+        // Covers within 3 pins of the best share the lead ("pearl/hybrid"); when every cover is that close it's a tie.
+        const lead = (o) => { const L0 = ['pearl', 'hybrid', 'solid'].filter(k2 => o[k2] && o[k2].n >= 5).sort((a, b) => o[b].avg - o[a].avg); if (!L0.length) return '';
+          const top = L0.filter(k2 => o[L0[0]].avg - o[k2].avg < 3); return top.length === L0.length && L0.length > 1 ? 'tie' : top.join('/'); };
+        const le = lead(ER.E), la = lead(ER.A), lp = lead(ER.P);
+        return `<div class="hc-lbl">🏠 Your end of the house <span class="dim">(PinPal, lanes ${ER.s0}–${ER.s1})</span></div><div style="overflow-x:auto"><table class="bs-tbl small" style="font-size:13px;margin-top:4px"><tr><th></th><th>Pearl</th><th>Hybrid</th><th>Solid</th></tr>
+          <tr><td style="white-space:nowrap"><b>${esc(ER.pair)}</b></td><td>${cell(ER.P.pearl)}</td><td>${cell(ER.P.hybrid)}</td><td>${cell(ER.P.solid)}</td></tr>
+          <tr><td style="white-space:nowrap">Lanes ${ER.s0}–${ER.s1}</td><td>${cell(ER.E.pearl)}</td><td>${cell(ER.E.hybrid)}</td><td>${cell(ER.E.solid)}</td></tr>
+          <tr><td style="white-space:nowrap">Whole house</td><td>${cell(ER.A.pearl)}</td><td>${cell(ER.A.hybrid)}</td><td>${cell(ER.A.solid)}</td></tr></table></div>
+          <div class="small" style="opacity:1">${(() => { const nice = (x) => x.split('/').join(' and '), pl = (x) => x.includes('/') ? 'lead' : 'leads';
+            const a = !le ? '' : le === 'tie' ? `No cover leads at this end${la && la !== 'tie' ? ` (house-wide, ${nice(la)} ${pl(la)})` : ''}.` : le === la ? `This end plays like the house: ${nice(le)} ${pl(le)}.` : le.split('/').includes(la) ? `At this end ${nice(le)} run even; house-wide, ${la} leads.` : `This end favors <b>${nice(le)}</b>; house-wide, ${la === 'tie' ? 'no cover leads' : `${nice(la)} ${pl(la)}`}.`;
+            const b = lp && lp !== 'tie' && lp !== le ? ` Your pair goes its own way: <b>${nice(lp)}</b> ${pl(lp)} on ${esc(ER.pair)}.` : ''; return a + b; })()}</div>`; })() : '';
     const pp = S.pp.length ? `<div class="hc-lbl">PinPal here, last 3 years <span class="dim">(first-ball strike %)</span></div><div class="small" style="opacity:1">${S.pp.map(o => `${esc(o.ball)} ${pct(o.x, o.n)}% <span class="dim">(${o.n})</span>`).join(' · ')}</div>` : '';
-    return `<div class="hc-fc" style="border-color:rgba(99,230,210,.55)"><div class="hc-fcl" style="color:var(--accent)">🎯 Start here · from your nights ${S.scope === 'pair' && S.lanes ? 'on ' + esc(S.lanes) : 'at this house'} (${S.nights}) · practice decides</div><div class="small dim">Game 1, good releases only: ball and line that found the pocket</div>${L}${room}${pp}${tens}${spl}<div class="small dim" style="margin-top:6px">History says what to try first. If practice shows a different ball reading better, go with your eyes.</div></div>`;
+    return `<div class="hc-fc" style="border-color:rgba(99,230,210,.55)"><div class="hc-fcl" style="color:var(--accent)">🎯 Start here · from your nights ${S.scope === 'pair' && S.lanes ? 'on ' + esc(S.lanes) : 'at this house'} (${S.nights}) · practice decides</div><div class="small dim">Game 1, good releases only: ball and line that found the pocket</div>${L}${room}${pp}${tens}${spl}${endH}<div class="small dim" style="margin-top:6px">History says what to try first. If practice shows a different ball reading better, go with your eyes.</div></div>`;
   }
   root.BTHouseCard = { build, html, startHere, startHereHtml };
 })(typeof window !== 'undefined' ? window : globalThis);
