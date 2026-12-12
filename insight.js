@@ -140,7 +140,9 @@
     const { house: hn, G, all } = houseGames(house || note.house);
     const watch = { status: 'gameday', label: 'Watch for', why: 'PinPal can\'t show this. Your Game Day taps (Early / Long, pocket, misses) will build the evidence each night.', parts: [] };
     if (!hn || G.length < 9) return { status: 'thin', label: 'Not enough data', why: 'Not enough PinPal games here yet.', parts: [] };
-    const gn = gameIn(t);
+    // A note that talks about more than one game ("game two … game three") is read as a whole-night note.
+    const gMentions = new Set((t.match(/\bgame\s*(1|2|3|one|two|three)\b|\b(first|second|third)\s+game\b/g) || []).map(x => x.replace(/game|\s/g, '').replace('one', '1').replace('two', '2').replace('three', '3').replace('first', '1').replace('second', '2').replace('third', '3')));
+    const gn = gMentions.size > 1 ? null : gameIn(t);
     const here = gn ? G.filter(g => gnOf(g) === gn) : G;
     const O = all.filter(g => g.h !== hn), there = gn ? O.filter(g => gnOf(g) === gn) : O;
     const where = gn ? `${GL[gn]}s here` : 'here';
@@ -183,6 +185,41 @@
         add(good ? 'scores well' : 'tough game', (good ? d >= 4 : d <= -4) ? 'yes' : (good ? d >= 1 : d <= -1) ? 'some' : 'no', `${GN}s here average ${by[gn]} vs ${r0(oa)} in your other games here.${good && d <= -2 ? ' It\'s one of your lower games here, so the move or ball for it may not be working yet.' : ''}`);
       }
     }
+    // g) Your read of the house in your own words: hold inside, recovery outside, splits, game 2 slump, weak ball in game 3, symmetric balls.
+    try {
+      const B = BT(), sess = (B.lsGet(B.KEYS.GAME_SESSIONS, []) || []).filter(x => x && x.house && hkey(x.house) && (hkey(x.house) === hkey(house || note.house) || hkey(x.house).startsWith(hkey(house || note.house))));
+      const first = (L0) => L0.flatMap(x => (x.shots || []).filter(z => z && z.type !== 'gameStart' && !z.isFill && !(Number(z.shotNo) >= 2) && Number(z.executionQuality) !== 1));
+      const fb = first(sess), inM = L ? ['rightMiss', 'rightRecovered'] : ['leftMiss', 'leftHeld'], outM = L ? ['leftMiss', 'leftHeld'] : ['rightMiss', 'rightRecovered'];
+      const pk = (z) => !B.standingPins(z).length || B.isPocketHit(z), rate = (a) => a.length ? Math.round(a.filter(pk).length / a.length * 100) : null;
+      const inS = fb.filter(z => inM.includes(z.miss)), outS = fb.filter(z => outM.includes(z.miss));
+      let Mx = null; try { const HC = root.BTHouseCard; if (HC && HC.startHere) { const S0 = HC.startHere(house || note.house, '', B.lsGet(B.KEYS.GAME_SESSIONS, []) || [], L); Mx = S0 && S0.M; } } catch (_e) {}
+      const inO = Mx ? Mx[L ? 'right' : 'left'] : { n: inS.length, pk: inS.filter(pk).length }, outO = Mx ? Mx[L ? 'left' : 'right'] : { n: outS.length, pk: outS.filter(pk).length };
+      if (/hold/.test(t) && /(left|inside)/.test(t)) { if (inO.n < 6) add('inside hold', 'gameday', `Only ${inO.n} inside misses logged here so far.`); else { const r = Math.round(inO.pk / inO.n * 100); add('inside hold', r >= 60 ? 'yes' : r >= 45 ? 'some' : 'no', `Inside misses found the pocket ${r}% here (${inO.pk} of ${inO.n}; same count as Room to miss).`); } }
+      if (/recover/.test(t) && /(right|outside)/.test(t)) { if (outO.n < 5) add('outside recovery', 'gameday', `Only ${outO.n} outside misses logged here so far.`); else { const r = Math.round(outO.pk / outO.n * 100); add('outside misses don\'t recover', r <= 35 ? 'yes' : r <= 50 ? 'some' : 'no', `Outside misses found the pocket ${r}% here (${outO.pk} of ${outO.n}${outO.n < 10 ? ', small sample' : ''}).`); } }
+      if (/split/.test(t)) { const n = fb.length, k2 = sess.flatMap(x => B.splitRows(x)).length; if (n < 30) add('splits', 'thin', `Only ${n} first balls logged here.`); else { const all2 = (B.lsGet(B.KEYS.GAME_SESSIONS, []) || []), na = first(all2).length, ka = all2.flatMap(x => B.splitRows(x)).length, r = k2 / n * 100, ra = na ? ka / na * 100 : 0; add('splits', r >= ra * 1.2 ? 'yes' : r >= ra ? 'some' : 'no', `Splits on ${r.toFixed(1)}% of first balls here vs ${ra.toFixed(1)}% everywhere.`); } }
+      const avg = (gs) => gs.length ? gs.reduce((a, g) => a + g.s, 0) / gs.length : null, r1x = (v) => Math.round(v * 10) / 10;
+      if (/(game\s*(2|two)|second game)/.test(t) && /(long|weak|no power|stop|recover|tough|struggl|drop|less defined|traffic|plastic)/.test(t)) {
+        const now = new Date(), sy0 = now.getMonth() >= 7 ? now.getFullYear() : now.getFullYear() - 1, yr = `${sy0}-08-01`, S1 = G.filter(g => g.d >= yr);
+        const gap = (gs) => { const a = avg(gs.filter(g => gnOf(g) === 2)), b = avg(gs.filter(g => gnOf(g) !== 2)); return a != null && b != null ? r1x(a - b) : null; };
+        const dA = gap(G), dS = S1.length >= 6 ? gap(S1) : null;
+        add('game 2 drops', dS != null && dS <= -5 ? (dA != null && dA <= -5 ? 'yes' : 'some') : dA != null && dA <= -5 ? 'some' : 'no', `Game 2 vs your other games here: ${dA != null ? `${dA > 0 ? '+' : ''}${dA} all years (${G.length} g)` : '–'}${dS != null ? `, ${dS > 0 ? '+' : ''}${dS} this season (${S1.length} g${S1.length < 15 ? ', small sample' : ''})` : ''}.`);
+      }
+      if (/(game\s*(3|three)|third game)/.test(t) && /weak/.test(t)) {
+        const c = B.lsGet(B.KEYS.CSV_CACHE, null), rows = B.withCustomBalls ? B.withCustomBalls((c && c.rows) || []) : ((c && c.rows) || []), bw = B.lsGet(B.KEYS.BOWLER, {}), mv = {};
+        rows.forEach(r => { try { const v = B.motionVector(r, bw); mv[B.ballName(r)] = v && v.hook; } catch (_e) {} });
+        const map = H().ballMap(Object.keys(mv)), hk = (g) => mv[map[H().mainBall(g)]], g3 = G.filter(g => gnOf(g) === 3 && hk(g) != null);
+        const med = g3.map(hk).sort((a, b) => a - b)[g3.length >> 1], weak = g3.filter(g => hk(g) <= med), strong = g3.filter(g => hk(g) > med);
+        if (weak.length < 5 || strong.length < 5) add('weaker ball in game 3', 'thin', `Only ${weak.length} weaker-ball and ${strong.length} stronger-ball game 3s here.`);
+        else { const d = r1x(avg(weak) - avg(strong)); add('weaker ball in game 3', d >= 5 ? 'yes' : d >= 0 ? 'some' : 'no', `Game 3s here: weaker balls ${r1x(avg(weak))} (${weak.length} g) vs stronger ${r1x(avg(strong))} (${strong.length} g).`); }
+      }
+      if (/symmetric|symmetrical|\bsym\b/.test(t)) {
+        const c = B.lsGet(B.KEYS.CSV_CACHE, null), rows = B.withCustomBalls ? B.withCustomBalls((c && c.rows) || []) : ((c && c.rows) || []), core = {}; rows.forEach(r => { core[B.ballName(r)] = String(B.ballCore(r) || '').toLowerCase(); });
+        const map = H().ballMap(Object.keys(core)), kind = (g) => { const k3 = core[map[H().mainBall(g)]] || ''; return /asym/.test(k3) ? 'a' : /sym/.test(k3) ? 's' : ''; };
+        const sy = G.filter(g => kind(g) === 's'), as = G.filter(g => kind(g) === 'a');
+        if (sy.length < 6 || as.length < 6) add('symmetric balls', 'thin', `Only ${sy.length} symmetric and ${as.length} asymmetric games here.`);
+        else { const d = r1x(avg(sy) - avg(as)); add('symmetric balls', d >= 4 ? 'yes' : d >= 0 ? 'some' : 'no', `Symmetric ${r1x(avg(sy))} (${sy.length} g) vs asymmetric ${r1x(avg(as))} (${as.length} g) here.`); }
+      }
+    } catch (_e) {}
     // e) a ball change during a game
     if (gn && /ball|switch|change (balls?|to)/.test(t)) {
       const bc = ballChangesByGame(G)[gn], share = bc.n ? bc.changed / bc.n : 0;

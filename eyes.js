@@ -214,7 +214,7 @@
     const best = hb.lm && (hb.lm.byGame[1] || hb.lm.rows[0]);
     if (best && !opt.noLines) L.push(`<li><b>Open with:</b> ${esc(best.ball)} ${esc(best.feet)}/${esc(best.arrows)}: ${best.x} strikes in ${best.n}${hb.lm.byGame[1] ? ' in game 1s' : ''}.</li>`);
     if (!opt.noLines) [2, 3].forEach(g => { const b = hb.lm && hb.lm.byGame[g]; if (b && (!best || b.feet !== best.feet || b.arrows !== best.arrows || b.ball !== best.ball)) L.push(`<li><b>Game ${g}:</b> ${esc(b.ball)} ${esc(b.feet)}/${esc(b.arrows)} has worked best (${b.x} in ${b.n}).</li>`); });
-    if (hb.avgMove) L.push(`<li><b>First move:</b> usually in game ${hb.avgMove.g}; ${hb.avgMove.deeper} of ${hb.moves.length} nights you went deeper. ${hb.worked.length} of ${hb.moves.length} first moves worked (2 of the next 3 in the pocket).</li>`);
+    if (hb.avgMove) L.push(`<li><b>First move:</b> ${hb.moves.length >= 3 ? 'usually' : `${hb.moves.length === 1 ? 'one night' : 'two nights'} (low confidence):`} in game ${hb.avgMove.g}; ${hb.avgMove.deeper} of ${hb.moves.length} nights you went deeper. ${hb.worked.length} of ${hb.moves.length} first moves worked (2 of the next 3 in the pocket).</li>`);
     if (hb.lanesBy) { const B = hb.lanesBy, w = (n) => n ? `${Math.abs(n)} ${n > 0 ? B.inW : B.outW}` : 'no net move';
       const lane = (ln) => { const a = B.agg[ln]; return `<b>${esc(ln)}</b>: ${B.differ ? `moved first ${a.first} of ${B.differ} two-line nights, ` : ''}${a.g ? `first move about game ${a.g}, ` : ''}finished ${w(a.net)} on average · ${a.X} X in ${a.n}${a.hi + a.lo ? ` · misses ${a.hi} high, ${a.lo} light` : ''}`; };
       L.push(`<li><b>🛣️ Lane by lane:</b> ${lane(B.pair[0])}; ${lane(B.pair[1])}.${B.differ ? ` You played different lines on the two lanes ${B.differ} of ${B.nights} nights: turn on ↔️ Different line on each lane.` : ''}</li>`); }
@@ -336,7 +336,7 @@
       if (inGame <= 1) {
         const R = ctx.setRoles, early = Object.keys(R).find(n => /reads early|carry drops/i.test(R[n])), long = Object.keys(R).find(n => /goes long|light/i.test(R[n]));
         const parts = []; if (early && early !== ctx.ball) parts.push(`reads early / carry drops → ${early}`); if (long && long !== ctx.ball) parts.push(`goes long / light → ${long}`);
-        if (parts.length) out.push({ id: `g3plan:${game}`, text: `🧭 Game ${game} plan (you decided this before you bowled): if it ${parts.join('; if it ')}. One change, then give it 2 good shots. Not deeper.`, why: 'From the roles in tonight\'s bag (built in the Plan). Late games are where the extra moves and ball hopping have cost you most.' });
+        if (parts.length) out.push({ id: `g3plan:${game}`, text: `🧭 Game ${game} plan (you decided this before you bowled): if it ${parts.join('; if it ')}. One change, then give it 2 good shots; try a ball change before moving deeper.`, why: 'From the roles in tonight\'s bag (built in the Plan). Late games are where the extra moves and ball hopping have cost you most.' });
       }
     }
     // 🔀 Over/under: good shots with this ball going high, then light, then high. The reaction isn't repeating,
@@ -376,7 +376,7 @@
     if (usual && real.length <= 2 && game === 1) out.push({ id: 'usual', text: `🗺️ On ${ctx.lanes} lane ${usual.more.l} has hooked more than ${usual.less.l}.`, why: `Over ${gm(ph.games)} here: high-hit leaves ${Math.round(usual.more.hi / usual.more.f * 100)}% of frames on ${usual.more.l} vs ${Math.round(usual.less.hi / usual.less.f * 100)}% on ${usual.less.l}; light-hit leaves ${Math.round(usual.more.lo / usual.more.f * 100)}% vs ${Math.round(usual.less.lo / usual.less.f * 100)}%. From PinPal leaves, so a tendency, not proof.` });
     let tr = {}; try { tr = transition(ctx.house, ctx.lanes, ctx.sessions); } catch (_e) {}
     if (game === 2 && real.filter(s => Number(s.gameNo) === 2).length <= 2) {
-      if (tr.move) out.push({ id: 'move2', text: `⏱️ Here you've usually made your first move in game 2 around frame ${tr.move.frame} (${Math.abs(tr.move.boards)} board${Math.abs(tr.move.boards) === 1 ? '' : 's'} ${(tr.move.boards > 0) !== lefty ? 'left' : 'right'} with your feet).`, why: `From ${nt(tr.move.n)} you logged here.` });
+      if (tr.move) out.push({ id: 'move2', text: `⏱️ Here you've ${tr.move.n >= 3 ? 'usually made' : `made (${tr.move.n} nights, low confidence)`} your first move in game 2 around frame ${tr.move.frame} (${Math.abs(tr.move.boards)} board${Math.abs(tr.move.boards) === 1 ? '' : 's'} ${(tr.move.boards > 0) !== lefty ? 'left' : 'right'} with your feet).`, why: `From ${nt(tr.move.n)} you logged here.` });
     }
     if (game === 3 && real.filter(s => Number(s.gameNo) === 3).length <= 2 && tr.drop && tr.drop.d <= -8) out.push({ id: 'drop3', text: `⏱️ On this pair your game 3s average ${Math.round(-tr.drop.d)} less than game 1s. Watch for the lanes changing.`, why: `Game 1: ${r1(tr.drop.g1.avg)} over ${gm(tr.drop.g1.n)}; game 3: ${r1(tr.drop.g3.avg)} over ${gm(tr.drop.g3.n)} (PinPal).` });
     if (game >= 2 && ctx.ball) { let bf = null; try { bf = ballFade(ctx.house, ctx.ball); } catch (_e) {} if (bf && bf.d <= -10) { const tn = real.filter(s => s.ball === ctx.ball && !s.isSpare && !(Number(s.shotNo) >= 2)), tx = tn.filter(s => !BT().standingPins(s).length).length; const ok = tn.length >= 6 && tx / tn.length >= 0.5;

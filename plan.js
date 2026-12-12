@@ -121,7 +121,7 @@
       const pps = Object.keys(map).filter(p => map[p] === sc.n); sc.cond = {};
       Object.keys(COND).forEach(c => {
         const gs = G.filter(g => COND[c](g) && pps.includes(hist.mainBall(g)));
-        if (gs.length >= 4 && cBase[c] != null) { const s2 = hist.summary(gs); sc.cond[c] = { n: gs.length, avg: s2.avg, rel: (s2.avg - cBase[c]) * gs.length / (gs.length + K) }; }
+        if (gs.length >= 4 && cBase[c] != null) { const s2 = hist.summary(gs); const last = gs.map(g => g.d).sort().slice(-1)[0] || ''; sc.cond[c] = { n: gs.length, avg: s2.avg, last, rel: (s2.avg - cBase[c]) * gs.length / (gs.length + K) }; }
       });
     });
     const picked = [scored[0]], x0 = scored[0].t.x ?? 50; const job = new Map([[scored[0], 'fresh']]);
@@ -180,7 +180,7 @@
       const rsN = (() => { try { const L = BT().resurfaceLog(p.n), last = L[L.length - 1], row = byName[p.n] && byName[p.n].row, now = row ? BT().ballSurface(row) : '';
         if (last && gd && gd.n >= 3 && gd.last && last.at > gd.last && (!c || !p.os)) return `🧽 resurfaced since this record${last.surface ? ` (now ${last.surface})` : now ? ` (now ${now})` : ''}`;
         if (gd && gd.surfs && gd.surfs.size && now && ![...gd.surfs].includes(now)) return `🧽 surface changed since this record (now ${now})`; } catch (_e) {} return ''; })();
-      return [rsN, c ? `${GN[j]} here ${c.avg} (${c.n}) vs your ${cBase[j]}` : p.os ? `${p.os.avg} over ${gm(p.os.n)} here` : gd && gd.n >= 3 ? `Game Day here: ${gd.x} strikes in ${gd.n} (${Math.round(gd.x / gd.n * 100)}%)` : p.ownN ? `only ${gm(p.ownN)} here; picked mostly for its specs` : p.predK ? 'untested here; picked for its specs' : 'no record here', p.po ? `pair ${p.po.avg} (${p.po.n})` : ''].filter(Boolean).join(' · '); };
+      return [rsN, c ? `${GN[j]} here ${c.avg} (${c.n}${c.last ? `, last ${c.last.slice(0, 4)}` : ''}) vs your ${cBase[j]}${c.last && c.last < new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10) ? ' <span class="dim">· older evidence: this season may differ</span>' : ''}` : p.os ? `${p.os.avg} over ${gm(p.os.n)} here` : gd && gd.n >= 3 ? `Game Day here: ${gd.x} strikes in ${gd.n} (${Math.round(gd.x / gd.n * 100)}%)` : p.ownN ? `only ${gm(p.ownN)} here; picked mostly for its specs` : p.predK ? 'untested here; picked for its specs' : 'no record here', p.po ? `pair ${p.po.avg} (${p.po.n})` : ''].filter(Boolean).join(' · '); };
     ordered.forEach(p => items.push(`<b>${role(p)}: ${esc(p.n)}</b> <span class="dim">${[p.t.cover, p.t.core && p.t.core.replace(/metric(al)?/i, '').trim(), (() => { let d = null; try { d = BT().ballPAP(byName[p.n].row); } catch (_e) {} return p.t.layout ? p.t.layout + (Number.isFinite(d) && d > 0 ? ` ${d}″` : '') : 'layout not entered'; })()].filter(Boolean).map(esc).join(' · ')}</span><br>${shortWhy(p)}`));
     items.push('<span class="dim">Keep the start ball while it\'s working. Change balls for a reason (reads early, goes long, carry drops), not a game number.</span>');
     if (picked.length < count) items.push(`Only ${picked.length} of your balls read far enough apart to be worth bringing; more would overlap.`);
@@ -406,8 +406,8 @@
         const spread = Math.max(...gm.map(r => r.avg)) - Math.min(...gm.map(r => r.avg));
         const d31 = r1(gm[gm.length - 1].avg - gm[0].avg);
         if (spread < 4) items.push(`${gmWho}Games 1–3 all about ${Math.round(gm.reduce((t, r) => t + r.avg, 0) / gm.length)}: <b>get the right ball and line from frame 1.</b>`);
-        else if (gm.length >= 3 && gm[1].avg <= gm[0].avg - 5 && gm[1].avg < gm[2].avg) items.push(`${gmWho}Game 2 is your low game here, <b>${r1(gm[0].avg - gm[1].avg)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): the lanes change early here. Decide your game 2 change before you bowl. One change, then 2 good shots. Not deeper.`);
-        else if (d31 <= -5) items.push(`${gmWho}Game 3 is <b>${Math.abs(d31)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): decide your game 3 change before you bowl. One change, then 2 good shots. Not deeper.`);
+        else if (gm.length >= 3 && gm[1].avg <= gm[0].avg - 5 && gm[1].avg < gm[2].avg) items.push(`${gmWho}Game 2 is your low game here, <b>${r1(gm[0].avg - gm[1].avg)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}). A theory to test: the lanes change early here (or traffic changes them). Decide your game 2 change before you bowl. One change, then 2 good shots. Try a ball change before moving deeper.`);
+        else if (d31 <= -5) items.push(`${gmWho}Game 3 is <b>${Math.abs(d31)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): decide your game 3 change before you bowl. One change, then 2 good shots. Try a ball change before moving deeper.`);
         else if (d31 >= 5) items.push(`${gmWho}You finish stronger (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): find the line faster in practice.`);
         else items.push(`${gmWho}By game: ${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}.`);
         out.flat = spread < 4; out.drop = d31 <= -5; out.lowG = gm.length >= 3 && gm[1].avg <= gm[0].avg - 5 && gm[1].avg < gm[2].avg ? 2 : d31 <= -5 ? 3 : 0;
@@ -462,6 +462,11 @@
       } else items.push('Leaves here match your leaves everywhere: no high or weak signature.');
       if (sig && sig.h / sig.a >= 1.4) items.push(`The ${nm(sig.k)} shows up <b>${r1(sig.h / sig.a)}×</b> as often here as anywhere else (${sig.h.toFixed(2)} a game vs ${sig.a.toFixed(2)}).`);
       if (early + long >= 8) items.push(`Game Day reads here: ${early} early / high, ${long} long / light.`);
+      // ⚖️ Your reads split about evenly: that's over/under (a friction boundary), not one direction. Don't pick earlier or later ahead of time.
+      if (early + long >= 8 && Math.abs(early - long) <= Math.max(2, (early + long) * 0.25)) {
+        lean = 0;
+        items.push(`⚖️ <b>Mixed signals</b>: your Game Day reads split ${early} early / high vs ${long} long / light${highUp || lightUp ? `, while leaves lean ${highUp && !lightUp ? 'high' : lightUp && !highUp ? 'light' : 'both ways'}` : ''}, and the house profile may point another way. Read together, that fits <b>over / under</b> (a friction boundary) more than one direction. Treat each as a theory: in practice, note where your misses go and what the ball did (Your Eye). If a small line change swings the reaction a lot, play one side of the boundary or use your smoothest ball.`);
+      }
       if (lean === -1) items.push('<b>Test in practice:</b> a ball that reads later and/or smoother at the back.' + (wear === 'holds' ? ` The ${lefty ? 'right' : 'left'} stays oily here: moving in is safe.` : wear === 'opens' ? ` The ${lefty ? 'right' : 'left'} opens up here: weigh a ball change, not just a move.` : ''));
       if (lean === 1) items.push(`<b>If it holds / goes long</b> (most nights here): start with more ball, or move ${lefty ? 'left' : 'right'} to find friction. <b>If it reads early and dies</b> instead: use the slow-burn steps below.`);
       sec('🛣️', 'What the lanes are telling you', items);
@@ -615,7 +620,7 @@
               if (cand) bring = cand.n; } } } catch (_e) { cleaner = cleaner0; }
         if (bring) items.push(`<b>Not in tonight's bag: ${esc(bring)}</b>. Nothing in this bag goes longer than ${esc(out.firstBall)}, and slow burn needs a ball that does: swap it in for the change-up you trust least, or use LASER below.`);
         if (!cleaner.length && !bring) { const L = (b && b.laser) || {}; const order = ['Loft', 'Speed', 'Release'].map(k => ({ k, r: Number(L[k] ?? 3) + (k === 'Loft' ? 2 : 0) })).filter(o => Number(L[o.k] ?? 3) > 1).sort((a, z) => z.r - a.r).map(o => o.k);
-          items.push(`<b>No ball in your arsenal goes longer than ${esc(out.firstBall)}</b>: use LASER instead, in this order for you: ${order.map(k => k === 'Loft' ? 'more loft (past the dry front)' : k === 'Speed' ? 'a touch more speed' : 'a bit more hand').join(', then ')}. Not deeper: that adds dry boards.`); }
+          items.push(`<b>No ball in your arsenal goes longer than ${esc(out.firstBall)}</b>: use LASER instead, in this order for you: ${order.map(k => k === 'Loft' ? 'more loft (past the dry front)' : k === 'Speed' ? 'a touch more speed' : 'a bit more hand').join(', then ')}. Try these before moving deeper: deeper may add dry boards here, unless your inside misses are still holding.`); }
         if (cleaner.length) items.push(`<b>${esc(cleaner[0])}</b>: the bag's cleaner ball (saves energy for the pins)${cleaner[1] ? `; then ${esc(cleaner[1])}` : ''}`);
         Object.entries(ruled).forEach(([bn, why]) => items.push(bn === out.firstBall
           ? `<span class="dim">${esc(bn)} stays your start ball; it just isn't the slow-burn fix here: ${esc(why)}.</span>`
@@ -719,7 +724,7 @@
       } else if (lean === -1) {
         items.push(`<b>Reads early</b> (on your mark): a move ${dIn}, or a ball that reads later.${wear === 'opens' ? ` The ${dIn} opens up here: keep moves small.` : ''}`);
         items.push('<b>Trapped</b> (moved in, still early): straighter from farther right, or a ball that gets through the front.');
-        items.push('<b>Already 2 deeper than your start?</b> Change balls instead of moving in again: going deep isn\'t where you score.');
+        items.push('<b>Already 2 deeper than your start?</b> Usually a ball change beats moving in again here, unless your inside misses are still holding.');
         items.push('<b>Going long</b> late: come back half the move, or the stronger ball.');
       } else {
         items.push(`<b>Reads early</b> (on your mark): 2 & 1 ${dIn}.${wear === 'opens' ? ` The ${dIn} opens up here: keep moves small.` : ''}`);
@@ -727,12 +732,12 @@
       }
       { const HR = { easy: '<b>House read: plays easy.</b> Room to miss: pick the line that carries, not the safest one.', sport: '<b>House read: tight, sport-like.</b> Small moves (1 & ½), accuracy over hook, and your most predictable ball.', dry: `<b>House read: dry backends.</b> Expect a hard turn late: keep it in front of you, and a smoother / later ball if it jumps.`, burn: `<b>House read: burns up fast.</b> Plan your first move ${dIn} early (game 1 to 2) and keep a weaker ball ready.`, carry: `<b>House read: carrydown.</b> Late in the night it holds and goes long: move ${dOut} or go stronger, not ${dIn}.` };
         if (HR[wear]) items.unshift(HR[wear].replace('</b>', '</b> <span class="dim">(your read)</span>')); }
-      items.push('<b>Pocket but not carrying</b>: ball reaction, not line. Check release, then a ball change or a small move.');
-      items.push('<b>Missed your mark</b>: repeat the shot.');
+      items.push('<b>Pocket but not carrying</b>: check entry angle and where it hits the pocket (line), then release, then a ball change or a small move.');
+      items.push('<b>Missed your mark</b>: if it was you (🙋 Me), repeat the shot. If the miss showed you something (where it held, where it didn\'t), use it.');
       const mv = sess.map(s => s.summary && s.summary.moves && s.summary.moves.text).filter(Boolean)[0];
       if (mv) items.push(`Last Game Day night here: ${esc(mv)}`);
       if (out.lowG === 2) items.push('Game 2 drops here: have your game 2 change decided before you bowl. One change, then 2 good shots.');
-      else if (out.lowG === 3) items.push('Game 3 drops here: decide your game 3 change before you bowl. One change, then 2 good shots. Not deeper.');
+      else if (out.lowG === 3) items.push('Game 3 drops here: decide your game 3 change before you bowl. One change, then 2 good shots. Try a ball change before moving deeper.');
       sec('🔀', 'If / then', items);
     }
 

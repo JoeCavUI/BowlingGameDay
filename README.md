@@ -58,6 +58,17 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v213-beta150
+
+- Plan: 🧭 Your read of the house at the top: your house notes, each checked against your games (✅ / 🟡 / ❌ / 👀 / ⏳). New checks for: inside hold, outside recovery (same counts as Room to miss), splits here vs everywhere, game 2 drop (all years and this season), a weaker ball in game 3, symmetric vs asymmetric. A note that mentions more than one game is read as a whole-night note.
+- ⚖️ Mixed signals: when your Game Day reads split about evenly (early / high vs long / light), the plan calls it a likely over / under (friction boundary) and stops pushing one direction.
+- Room to miss: outside misses broken down (came in high vs stayed light / wide, plus your Eye tags); small samples marked.
+- Confidence: first-move claims from under 3–4 nights say so; the forecast says how its score range is worked out.
+- Softer rules: "pocket but not carrying" checks line too; "missed your mark" separates 🙋 Me from a miss that taught you something; "not deeper" became "try a ball change before moving deeper"; game 2 drops are "a theory to test".
+- 🗣️ Your call: a bag ball your house notes give a job ("Game 2: HyRoad SP …") shows that job on the bag card as "· your call", even with no history at the house ("no history here yet: tonight is the test").
+- Evidence age: game-by-game ball records show the year of the last game, and records over a year old say "older evidence: this season may differ".
+- Plan footer: how numbers are counted (ball averages, Game Day, room to miss, season), so different numbers for the same ball make sense.
+
 ## Changes in v212-beta149
 
 - PinPal ball names link to your Arsenal more often: a cover word ("Hyb." / "Hybrid" / "Pearl" / "Solid") is ignored when it agrees with the ball's cover, and one typo is allowed, only when exactly one Arsenal ball fits. Fixes "Defender Hyb." → Defender (21 PinPal games now count). "Phaze 2 Pearl" stays unlinked from your solid Phaze 2.
