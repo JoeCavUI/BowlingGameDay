@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Plan</title>
-  <link rel="stylesheet" href="styles.css?v=213" />
+  <link rel="stylesheet" href="styles.css?v=214" />
 </head>
 <body data-page="plan">
   <div class="navlinks"></div>
@@ -60,16 +60,16 @@
     </div>
   </div>
 
-  <script src="app.js?v=213"></script>
-  <script src="coach.js?v=213"></script>
-  <script src="pinpal.js?v=213"></script>
-  <script src="history.js?v=213"></script>
-  <script src="profile.js?v=213"></script>
-  <script src="chart.js?v=213"></script>
-  <script src="eyes.js?v=213"></script>
-  <script src="housecard.js?v=213"></script>
-  <script src="plan.js?v=213"></script>
-  <script src="insight.js?v=213"></script>
+  <script src="app.js?v=214"></script>
+  <script src="coach.js?v=214"></script>
+  <script src="pinpal.js?v=214"></script>
+  <script src="history.js?v=214"></script>
+  <script src="profile.js?v=214"></script>
+  <script src="chart.js?v=214"></script>
+  <script src="eyes.js?v=214"></script>
+  <script src="housecard.js?v=214"></script>
+  <script src="plan.js?v=214"></script>
+  <script src="insight.js?v=214"></script>
   <script>
   (function () {
     BT.renderNav('plan');
@@ -212,7 +212,10 @@
       const nm = (x) => typeof x === 'string' ? x : (x && (x.n || x.name)) || '';
       const setName = $('#pSet') ? $('#pSet').value : '';
       let bag = setName && window.BTPlan && BTPlan.setBalls ? BTPlan.setBalls(setName) : [];
+      const JB = p.jobBag && p.jobBag.picked && p.jobBag.picked.length >= 3 ? p.jobBag : null;
+      if (!bag.length && JB) bag = JB.picked.map(o => o.n);
       if (!bag.length) bag = (p.recBag || []).map(nm).filter(Boolean);
+      const jbJob = {}, jbWhy = {}; if (JB && !setName) JB.picked.forEach(o => { jbJob[o.n] = o.job; jbWhy[o.n] = o.why; });
       if (!bag.length || !house) return '';
       const isSp = (n) => { try { return !!(BT.isSpareBall && BT.isSpareBall(n)); } catch (_e) { return false; } };
       // Job: the plan's named roles first, then its ranking, otherwise a change-up.
@@ -229,8 +232,8 @@
         N.forEach(n => String(n.text || '').split(/(?<=[.!?;])\s+|\n+/).forEach(sent => { const j = jobOf(sent); if (!j) return; const sz = nz(sent);
           const hit = bag.map(b => ({ b, k: keys(b).filter(k => sz.includes(k)).sort((x, y) => y.length - x.length)[0] || '' })).filter(o => o.k).sort((x, y) => y.k.length - x.k.length)[0];
           if (hit && !yours[hit.b]) yours[hit.b] = j; })); } catch (_e) {}
-      const job = (b) => isSp(b) ? 'Spares' : yours[b] ? `${yours[b]} · your call` : named[b] || (p.recRoles && p.recRoles[b] ? String(p.recRoles[b]).replace(/<[^>]+>/g, '').split(/\s*[(·,;:]/)[0].trim() || 'Change-up' : 'Change-up');
-      const rank = (b) => { const j = job(b).replace(' · your call', ''); return j === 'Start' ? 0 : j === 'Game 2' ? 1 : j === 'Game 3' ? 2 : j === 'Spares' ? 9 : j === 'Change-up' ? 5 : j === 'Backup' ? 6 : 3; };
+      const job = (b) => isSp(b) ? 'Spares' : yours[b] ? `${yours[b]} · your call` : jbJob[b] || named[b] || (p.recRoles && p.recRoles[b] ? String(p.recRoles[b]).replace(/<[^>]+>/g, '').split(/\s*[(·,;:]/)[0].trim() || 'Change-up' : 'Change-up');
+      const rank = (b) => { const j = job(b).replace(' · your call', ''); if (jbJob[b] && !yours[b]) return JB.picked.findIndex(o => o.n === b) + (isSp(b) ? 9 : 0); return j === 'Start' ? 0 : j === 'Game 2' ? 1 : j === 'Game 3' ? 2 : j === 'Spares' ? 9 : j === 'Change-up' ? 5 : j === 'Backup' ? 6 : 3; };
       bag = bag.slice().sort((a, z) => rank(a) - rank(z));
       // Game Day nights here
       const k = (h) => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''), hk = k(house);
@@ -238,7 +241,7 @@
       const X = (q) => { const L = q.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || q.leaveTag === 'Strike'; };
       const P = (q) => { try { return BT.isPocketHit(q); } catch (_e) { return false; } };
       const ten = (q) => { const sp = BT.standingPins ? BT.standingPins(q) : []; return (sp.length === 1 && Number(sp[0]) === 10) || q.leaveTag === 'Flat 10' || q.leaveTag === 'Ringing 10'; };
-      const shots = []; S.forEach(x => (x.shots || []).forEach(q => { if (q && q.type !== 'gameStart' && q.ball && !(Number(q.shotNo) >= 2)) shots.push(q); }));
+      const shots = []; S.forEach(x => (x.shots || []).forEach(q => { if (q && q.type !== 'gameStart' && q.ball && !q.isFill && !(Number(q.shotNo) >= 2)) shots.push(q); }));
       const allRate = shots.length ? shots.filter(X).length / shots.length : 0.4;
       // PinPal
       const Hh = window.BTHistory; let G = [], map = {}, hAvg = null, mb = null;
@@ -261,6 +264,7 @@
           const bl = Object.entries(L).filter(([, o]) => o.n >= 4).sort((a, z) => (z[1].x + 4 * allRate) / (z[1].n + 4) - (a[1].x + 4 * allRate) / (a[1].n + 4))[0];
           if (bl) bits.push(`line ${esc(bl[0])}: ${bl[1].x} X in ${bl[1].n}`);
         }
+        if (jbWhy[b]) { const plain = (t) => String(t).replace(/<[^>]+>/g, ''), w = plain(jbWhy[b]); for (let i = bits.length - 1; i >= 0; i--) if (w.includes(plain(bits[i]))) bits.splice(i, 1); bits.unshift(`<b>Why:</b> ${jbWhy[b]}`); }
         const bk = lastBack(b); if (bk) bits.push(`bring back: ${bk}`);
         if (yours[b] && !bits.length) bits.push('no history here yet: tonight is the test (tap 🛣️ Lane / 🎳 Ball and your Eye read on its shots)');
         return `<li><b>${esc(b)}</b> · <span style="color:var(--accent,#5fd3b3)">${esc(job(b))}</span>${bits.length ? `<div class="small">${bits.join(' · ')}</div>` : ''}</li>`;
@@ -273,7 +277,13 @@
             const okH = gs.length >= 6 && aH >= hAvg + 5, okP = gP.length >= 3 && aP >= hAvg + 10; return okH || okP ? { b, gs, gP, aH, aP, d: Math.max(okH ? aH - hAvg : 0, okP ? aP - hAvg : 0) } : null; })
           .filter(Boolean).sort((a, z) => z.d - a.d).slice(0, 3);
         if (L.length) ev = `<div class="small" style="margin-top:8px"><b>📚 Not in your bag, strong here</b> <span class="dim">(evidence, not a pick · house average ${hAvg})</span><ul style="margin:4px 0 0;padding-left:18px">${L.map(o => `<li><b>${esc(o.b)}</b> ${[o.gP.length >= 3 ? `${o.aP} on ${esc(lanes)} (${o.gP.length} g)` : '', o.gs.length >= 3 ? `${o.aH} here (${o.gs.length} g)` : ''].filter(Boolean).join(', ')}</li>`).join('')}</ul></div>`; } } catch (_e) {}
-      return `<div class="panel pl-bag" style="padding:12px;margin-top:10px"><b>🎒 Your bag tonight</b>${setName ? ` <span class="small dim">· ${esc(setName)}</span>` : ''}<ul style="margin:6px 0 0;padding-left:18px">${rows.join('')}</ul>${ev}</div>`;
+      // The app's own six (when you picked a bag, for comparison), the balls to leave home, and the game 3 note.
+      let jbH = '';
+      if (JB) { const mine = new Set(bag); const diff = setName ? JB.picked.filter(o => !mine.has(o.n)) : [];
+        if (setName && diff.length) jbH += `<div class="small" style="margin-top:8px"><b>The app's six for here:</b> ${JB.picked.map(o => `${esc(o.n)} <span class="dim">(${esc(o.job.replace(/ \(.*\)$/, ''))})</span>`).join(' · ')}. Not in your bag: ${diff.map(o => `<b>${esc(o.n)}</b>: ${o.why}`).join('; ')}.</div>`;
+        if (JB.leave.length) jbH += `<div class="small" style="margin-top:6px"><b>🚫 Leave home:</b> ${JB.leave.map(o => `${esc(o.n)} (${o.why})`).join(' · ')}</div>`;
+        if (JB.g3note) jbH += `<div class="small" style="margin-top:6px">⚠️ ${esc(JB.g3note)}</div>`; }
+      return `<div class="panel pl-bag" style="padding:12px;margin-top:10px"><b>🎒 Your bag tonight</b>${!setName && JB ? ' <span class="small dim">· the app\'s pick: one job per ball (pick your own bag above to compare)</span>' : ''}${setName ? ` <span class="small dim">· ${esc(setName)}</span>` : ''}<ul style="margin:6px 0 0;padding-left:18px">${rows.join('')}</ul>${jbH}${ev}</div>`;
     }
     function render(p) {
       const today = BT.localDate();

@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Bowler</title>
-  <link rel="stylesheet" href="styles.css?v=213" />
+  <link rel="stylesheet" href="styles.css?v=214" />
 </head>
 <body data-page="bowler">
   <div class="navlinks"></div>
@@ -76,6 +76,24 @@
           <select class="input" id="laydownOffset"><option value="">Not measured yet (Coach uses 5)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select>
           <div class="small" style="margin-top:6px">Boards between where your ball lands and the <b>inside of your slide foot</b> at the foul line. Most bowlers are about 5. Used for the three-point line math.</div>
         </div>
+      </div>
+
+      <div class="panel" id="targetPanel" style="margin-top:16px;padding:14px">
+        <h2 style="margin:0 0 4px 0">🎯 Target release</h2>
+        <div class="small">The release you're working toward, in Witsee numbers. The night report compares each game to it, so you can see when you drift. Load it from a Witsee file (a good practice session) or type it in. This doesn't change your speed, revs, tilt or rotation above: those stay your measured game.</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px">
+          <label class="small">Release speed (mph)<input class="input" id="tgSpeed" type="number" step="0.1" inputmode="decimal"></label>
+          <label class="small">Tilt (°)<input class="input" id="tgTilt" type="number" step="1" inputmode="numeric"></label>
+          <label class="small">Rotation (°)<input class="input" id="tgRot" type="number" step="1" inputmode="numeric"></label>
+          <label class="small">Loft (ft)<input class="input" id="tgLoft" type="number" step="0.1" inputmode="decimal"></label>
+          <label class="small">Swing height (ft)<input class="input" id="tgSwing" type="number" step="0.1" inputmode="decimal"></label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="btn" id="tgLoad">📂 Load from a Witsee file</button><input type="file" id="tgFile" accept=".csv,text/csv" hidden>
+          <button type="button" class="btn primary" id="tgSave">Save target</button>
+          <button type="button" class="btn" id="tgClear">Clear</button>
+        </div>
+        <div class="small" id="tgStatus" style="margin-top:6px"></div>
       </div>
 
       <div class="panel" style="margin-top:16px;padding:14px">
@@ -182,9 +200,32 @@
     </div>
   </div>
 
-  <script src="app.js?v=213"></script>
-  <script src="coach.js?v=213"></script>
-  <script src="chart.js?v=213"></script>
+  <script src="app.js?v=214"></script>
+  <script src="coach.js?v=214"></script>
+  <script src="chart.js?v=214"></script>
+  <script src="sensor.js?v=214"></script>
+  <script>
+    // 🎯 Target release: medians from a Witsee file, or typed in; saved as bowler.target.
+    (function () {
+      const $ = (id) => document.getElementById(id), F = { speed: 'tgSpeed', tilt: 'tgTilt', rot: 'tgRot', loft: 'tgLoft', swing: 'tgSwing' };
+      let from = '';
+      const show = () => { const t = (BT.lsGet(BT.KEYS.BOWLER, {}) || {}).target; Object.entries(F).forEach(([k, id]) => { $(id).value = t && t[k] != null ? t[k] : ''; });
+        from = t && t.from || ''; $('tgStatus').textContent = t ? `Saved: ${t.from || 'typed in'}${t.at ? ' · ' + new Date(t.at).toLocaleDateString() : ''}` : 'No target saved yet.'; };
+      const med = (a) => { const b = a.filter(v => v != null && isFinite(v)).sort((x, y) => x - y); if (!b.length) return null; const h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+      $('tgLoad').addEventListener('click', () => $('tgFile').click());
+      $('tgFile').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; if (!f || !window.BTSensor) return;
+        const r = BTSensor.parse(await f.text()); if (r.error) { $('tgStatus').textContent = r.error; return; }
+        const T = r.throws.filter(x => !x.spare); const dp = { speed: 1, tilt: 0, rot: 0, loft: 1, swing: 1 };
+        Object.entries(F).forEach(([k, id]) => { const m = med(T.map(x => x[k])); $(id).value = m == null ? '' : (Math.round(m * 10 ** dp[k]) / 10 ** dp[k]); });
+        const d0 = new Date(T[0].t); from = `Witsee ${d0.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${T.length} throws${r.ballName ? ', ' + r.ballName : ''} (medians)`;
+        $('tgStatus').textContent = `Loaded ${from}. Check the numbers, then Save target.`; e.target.value = ''; });
+      $('tgSave').addEventListener('click', () => { const b = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, t = {}; Object.entries(F).forEach(([k, id]) => { const v = $(id).value; if (v !== '' && isFinite(Number(v))) t[k] = Number(v); });
+        if (!Object.keys(t).length) { $('tgStatus').textContent = 'Enter at least one number.'; return; }
+        t.from = from || 'typed in'; t.at = Date.now(); b.target = t; BT.lsSet(BT.KEYS.BOWLER, b); show(); });
+      $('tgClear').addEventListener('click', () => { const b = BT.lsGet(BT.KEYS.BOWLER, {}) || {}; delete b.target; BT.lsSet(BT.KEYS.BOWLER, b); from = ''; show(); });
+      show();
+    })();
+  </script>
   <script>
     BT.renderNav('bowler');
     // 🤔 Poor-shot reasons across every saved night plus tonight
@@ -334,6 +375,7 @@
         },
         savedAt: Date.now(),
       };
+      { const old = BT.lsGet(BT.KEYS.BOWLER, {}) || {}; if (old.target) data.target = old.target; }
       BT.lsSet(BT.KEYS.BOWLER, data);
       els.status.textContent = `Saved ${data.name ? '(' + data.name + ')' : ''}`;
       recalcArsenalOverview();

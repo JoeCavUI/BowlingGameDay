@@ -322,6 +322,17 @@
     if (roll && skid && roll.avg < 4) parts.push(`<div class="small" style="margin-top:6px">The ball skidded about <b>${fmt('skid', skid.avg)} ft</b> and rolled only about <b>${fmt('roll', roll.avg)} ft</b> before the pins: it's still finishing its hook at the pins, not rolling into them.</div>`);
     const dr = driftList(pairs.length && !few ? pairs.map(p => p.x).sort((a, b) => a.t - b.t) : T);
     if (!few) parts.push(`<div style="margin-top:10px"><b>Start to finish</b> <span class="small dim">(first third vs last third)</span>${dr.length ? `<ul class="nr-list">${dr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Your release held steady from start to finish.</div>'}</div>`);
+    // 🎯 Target release (Bowler profile): tonight and each game against the release you're working toward.
+    try { const tg = (lsGet('bt_bowler_v1', {}) || {}).target; if (tg && !sensorOnly) {
+      const F = ['speed', 'tilt', 'rot', 'loft', 'swing'].filter(f => tg[f] != null && isFinite(tg[f]));
+      const tol = { speed: 0.4, tilt: 3, rot: 5, loft: 0.5, swing: 0.25 };
+      const grp = few ? [['All throws', T]] : [['Tonight', used]].concat([1, 2, 3].map(g => [`Game ${g}`, pairs.filter(p => p.first && (Number(p.sh.gameNo) || 1) === g).map(p => p.x)]).filter(([, L]) => L.length >= 4));
+      if (F.length && grp.length) {
+        const offs = {}; const rowsH = grp.map(([nm, L]) => `<tr><td style="white-space:nowrap">${nm} <span class="dim">(${L.length})</span></td>${F.map(f => { const a = median(vals(L, f)); if (a == null) return '<td>–</td>'; const d = a - tg[f], off = Math.abs(d) > tol[f]; if (off) (offs[nm] = offs[nm] || []).push(`${M[f].label.toLowerCase()} ${signed(f, d)}${U(f)}`); return `<td style="white-space:nowrap">${fmt(f, a)}${off ? ` <b style="color:#f59e0b">${signed(f, d)}</b>` : ' ✓'}</td>`; }).join('')}</tr>`).join('');
+        const lastG = grp.filter(([nm]) => /^Game/.test(nm)).slice(-1)[0], firstG = grp.filter(([nm]) => /^Game/.test(nm))[0];
+        const line = lastG && offs[lastG[0]] ? `${lastG[0]} drifted from your target: ${offs[lastG[0]].join(', ')}.${firstG && firstG !== lastG && !offs[firstG[0]] ? ` ${firstG[0]} was on target, so it's the night wearing on you, not the plan.` : ''}` : grp.some(([nm]) => offs[nm]) ? `Off target: ${Object.entries(offs).map(([k, v]) => `${k}: ${v.join(', ')}`).join('; ')}.` : 'On target all night. ✅';
+        parts.push(`<div style="margin-top:10px"><b>🎯 Tonight vs your target release</b> <span class="small dim">(${esc(tg.from || 'Bowler profile')})</span><div style="overflow-x:auto"><table class="bs-tbl" style="font-size:13px;margin-top:4px"><tr><th></th>${F.map(f => `<th>${({ speed: 'Speed', tilt: 'Tilt', rot: 'Rotation', loft: 'Loft', swing: 'Swing' })[f]}<br><span class="dim">target ${fmt(f, tg[f])}</span></th>`).join('')}</tr>${rowsH}</table></div><div class="small">${line}${few ? ' Too few game shots matched for a game-by-game read.' : ''}</div></div>`);
+      } } } catch (_e) {}
     if (base && !few) { const ch = changes(session.sensor.baseline.throws || [], used).map(changeText); parts.push(`<div style="margin-top:10px"><b>Tonight vs your warm-up</b>${ch.length ? `<ul class="nr-list">${ch.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Same release as your warm-up.</div>'}</div>`); }
     if (pairs.length && !few) {
       // By ball (Game Day's ball for each matched shot)

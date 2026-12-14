@@ -296,6 +296,63 @@
     return out;
   }
 
+
+  // 🎒 Job bag: six balls, one job each (Start · Switch · Game 3 · Alternative · Control · Spares), each picked by evidence at this house,
+  // plus the balls to leave home and why. Used when no bag is picked, and shown next to a picked bag for comparison.
+  function jobBag(ctx) {
+    const { hist, G, lanes, house, today } = ctx; const B = BT();
+    const c = B.lsGet(B.KEYS.CSV_CACHE, null), rows = B.withCustomBalls((c && c.rows) || []), bw = B.lsGet(B.KEYS.BOWLER, {}) || {};
+    const info = {}; rows.forEach(r => { const n = B.ballName(r); if (!n) return; let mv = null; try { mv = B.motionVector(r, bw); } catch (_e) {} info[n] = { r, mv, spare: isSpareBall(r) }; });
+    const names = Object.keys(info).filter(n => !B.isRetired(n)); const map = hist.ballMap(Object.keys(info));
+    const r1 = (v) => Math.round(v * 10) / 10, avgS = (gs) => gs.length ? gs.reduce((a, g) => a + g.s, 0) / gs.length : null;
+    const hAvg = avgS(G) || 0, own = {}; G.forEach(g => { const n = map[hist.mainBall(g)]; if (n) (own[n] = own[n] || []).push(g); });
+    const K = 6, shrink = (gs, base) => gs.length ? (avgS(gs) * gs.length + base * K) / (gs.length + K) : base;
+    const gAvg = (k) => avgS(G.filter(g => g.gn === k)) || hAvg;
+    // Game Day here: first balls by ball, per game, the last night each ball was thrown, and its last bring-back answer.
+    const k0 = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''), hk = k0(house);
+    const S = (B.lsGet(B.KEYS.GAME_SESSIONS, []) || []).filter(x => { const h = k0(x.house); return h && hk && (h === hk || h.startsWith(hk) || hk.startsWith(h)); }).sort((a, z) => (a.savedAt || 0) - (z.savedAt || 0));
+    const isX = (q) => { const L = q.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || q.leaveTag === 'Strike'; };
+    const gd = {}; S.forEach(x => (x.shots || []).forEach(q => { if (!q || q.type === 'gameStart' || q.isFill || Number(q.shotNo) >= 2 || !q.ball) return; const o = gd[q.ball] = gd[q.ball] || { n: 0, x: 0, g1n: 0, g1x: 0, pair: { n: 0, x: 0 }, last: 0 };
+      o.n++; if (isX(q)) o.x++; if ((Number(q.gameNo) || 1) === 1) { o.g1n++; if (isX(q)) o.g1x++; } if (lanes && x.lanes === lanes) { o.pair.n++; if (isX(q)) o.pair.x++; } o.last = Math.max(o.last, x.savedAt || 0); }));
+    const back = {}; S.forEach(x => Object.entries(x.ballNotes || {}).forEach(([n, v]) => { const bk = v && (v.back || ({ great: 'yes', good: 'yes', ok: 'maybe', poor: 'no' })[v.grade]); if (bk) back[n] = bk; }));
+    const allX = Object.values(gd).reduce((a, o) => a + o.x, 0), allN = Object.values(gd).reduce((a, o) => a + o.n, 0), xr = allN ? allX / allN : 0.4;
+    const pct = (x, n) => Math.round(x / n * 100);
+    const yrs = (n) => { const gs = own[n] || []; return gs.length ? gs.map(g => g.d).sort().slice(-1)[0].slice(0, 4) : ''; };
+    const stale = (n) => { const gs = own[n] || [], last = gs.length ? gs.map(g => g.d).sort().slice(-1)[0] : ''; const g0 = gd[n]; return !(g0 && g0.n) && last && last < new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10); };
+    // Leave home: thrown enough here on Game Day and well below your strike rate, or your last answer here was "no".
+    const leave = [], cautions = {}; names.forEach(n => { if (info[n].spare) return; const o = gd[n];
+      if (back[n] === 'no') leave.push({ n, why: 'your last "bring it back here?" was no' });
+      else if (o && o.n >= 8 && o.x / o.n < xr - 0.12) { const gs = own[n] || []; if ((gs.length >= 8 && avgS(gs) >= hAvg + 3) || [1, 2, 3].some(k => { const gk = gs.filter(g => g.gn === k); return gk.length >= 8 && avgS(gk) >= gAvg(k) + 5; })) cautions[n] = `Game Day here only ${o.x} X in ${o.n}${o.g1n >= o.n / 2 ? ', mostly as your opener' : ''}: not a starter`; else leave.push({ n, why: `${o.x} X in ${o.n} here on Game Day` }); } });
+    const out = new Set(leave.map(o => o.n)), pool = names.filter(n => !info[n].spare && !out.has(n));
+    const picked = [], used = new Set(), close = (a, z) => { const A = info[a] && info[a].mv, Z = info[z] && info[z].mv; return A && Z && Math.abs(A.length - Z.length) < 0.06 && Math.abs(A.hook - Z.hook) < 0.06; };
+    // Older evidence counts for less: not thrown here in 1–2 years ×0.7, 2+ years ×0.5 (Game Day here counts as recent).
+    const fac = (n) => { if (gd[n] && gd[n].n) return 1; const gs = own[n] || []; if (!gs.length) return 1; const last = gs.map(g => g.d).sort().slice(-1)[0], age = (Date.now() - Date.parse(last + 'T12:00:00')) / (365 * 864e5); return age >= 2 ? 0.5 : age >= 1 ? 0.7 : 1; };
+    const pick = (job, cands, why) => { cands.forEach(o => { if (o && o.sc > 0 && !o.own) o.sc *= fac(o.n); }); const c0 = cands.filter(o => o && !used.has(o.n) && !picked.some(p => close(p.n, o.n))).sort((a, z) => z.sc - a.sc)[0]; if (c0) { used.add(c0.n); picked.push({ n: c0.n, job, why: why(c0) + (cautions[c0.n] ? ` <span class="dim">· ${cautions[c0.n]}</span>` : '') + (stale(c0.n) ? ` <span class="dim">· not thrown here since ${yrs(c0.n)}: throw it in practice first</span>` : '') }); } return c0; };
+    // 1) Start: Game Day game 1 strikes on this pair / here, then PinPal game 1s here.
+    pick('Start', pool.filter(n => !cautions[n]).map(n => { const o = gd[n], g1 = (own[n] || []).filter(g => g.gn === 1), pr = lanes ? (own[n] || []).filter(g => g.lanes === lanes) : [];
+      const sc = (o && o.pair.n >= 6 ? (o.pair.x + 4 * xr) / (o.pair.n + 4) * 300 : 0) + (o && o.g1n >= 6 ? (o.g1x + 4 * xr) / (o.g1n + 4) * 200 : 0) + (g1.length >= 3 ? shrink(g1, gAvg(1)) - gAvg(1) : 0) + (pr.length >= 2 ? (shrink(pr, hAvg) - hAvg) / 2 : 0);
+      return (o && (o.pair.n >= 6 || o.g1n >= 6)) || g1.length >= 3 ? { n, sc, o, g1, pr } : null; }).filter(Boolean),
+      (c0) => [c0.o && c0.o.pair.n >= 6 ? `${c0.o.pair.x} X in ${c0.o.pair.n} on ${lanes} (Game Day)` : '', c0.o && c0.o.g1n >= 6 ? `game 1s here ${c0.o.g1x} X in ${c0.o.g1n}` : '', c0.g1.length >= 3 ? `PinPal game 1s ${r1(avgS(c0.g1))} (${c0.g1.length} g)` : ''].filter(Boolean).join(' · '));
+    // 2) Switch: best Game Day strike rate here (10+ shots), else game 2s.
+    pick('Switch (if the start ball reads early, or game 2)', pool.map(n => { const o = gd[n], g2 = (own[n] || []).filter(g => g.gn === 2);
+      const sc = o && o.n >= 10 ? (o.x + 6 * xr) / (o.n + 6) * 300 : g2.length >= 3 ? shrink(g2, gAvg(2)) - gAvg(2) : -999; return sc > -999 ? { n, sc, o, g2 } : null; }).filter(Boolean),
+      (c0) => c0.o && c0.o.n >= 10 ? `your best Game Day ball here: ${c0.o.x} X in ${c0.o.n} (${pct(c0.o.x, c0.o.n)}%)` : `game 2s here ${r1(avgS(c0.g2))} (${c0.g2.length} g)`);
+    // 3) Game 3: best game 3 average here.
+    pick('Game 3', pool.map(n => { const g3 = (own[n] || []).filter(g => g.gn === 3); return g3.length >= 4 ? { n, sc: shrink(g3, gAvg(3)) - gAvg(3), g3 } : null; }).filter(Boolean),
+      (c0) => `${r1(avgS(c0.g3))} over ${c0.g3.length} game 3s here (your game 3 average here ${r1(gAvg(3))})`);
+    // 4) Alternative: best on this pair, else best here.
+    pick('Alternative (game 3 backup, or if nothing else fits)', pool.map(n => { const gs = own[n] || [], pr = lanes ? gs.filter(g => g.lanes === lanes) : []; if (gs.length < 4 && pr.length < 3) return null; return { n, sc: (pr.length >= 2 ? shrink(pr, hAvg) - hAvg : 0) + shrink(gs, hAvg) - hAvg, gs, pr }; }).filter(Boolean),
+      (c0) => [c0.pr.length >= 2 ? `${r1(avgS(c0.pr))} on ${lanes} (${c0.pr.length} g)` : '', c0.gs.length ? `${r1(avgS(c0.gs))} here (${c0.gs.length} g)` : ''].filter(Boolean).join(' · '));
+    // 5) Control: the weakest, smoothest ball that has scored here.
+    pick('Control (if everything hooks)', pool.filter(n => info[n].mv).map(n => { const gs = own[n] || []; if (gs.length < 3 || avgS(gs) < hAvg) return null; return { n, sc: (1 - info[n].mv.hook) * 40 + (shrink(gs, hAvg) - hAvg) * fac(n), gs, own: true }; }).filter(Boolean),
+      (c0) => `weak / smooth, ${r1(avgS(c0.gs))} here (${c0.gs.length} g)`);
+    // Fill any empty job with the best remaining ball here.
+    while (picked.length < 5) { const c0 = pick('Extra (best remaining here)', pool.map(n => { const gs = own[n] || []; return gs.length >= 3 ? { n, sc: shrink(gs, hAvg) - hAvg, gs } : null; }).filter(Boolean), (c1) => `${r1(avgS(c1.gs))} here (${c1.gs.length} g)`); if (!c0) break; }
+    const sp = names.find(n => info[n].spare); if (sp) picked.push({ n: sp, job: 'Spares', why: '' });
+    // Game 3 note: when game 3 is your lowest game here on recent Game Day nights.
+    let g3note = ''; try { const rec = S.slice(-5).map(x => (x.scores || []).map(Number)).filter(a => a.length >= 3); if (rec.length >= 3) { const m = (i) => rec.reduce((a, s0) => a + s0[i], 0) / rec.length; if (m(2) < Math.min(m(0), m(1)) - 8) g3note = `Game 3 is the problem here: your last ${rec.length} game 3s were ${rec.map(a => a[2]).join(', ')}. Decide your game 3 ball before you bowl.`; } } catch (_e) {}
+    return { picked, leave: leave.slice(0, 5), g3note, hAvg: r1(hAvg) };
+  }
   function build(opts) {
     opts = opts || {};
     const b = bowler(), lefty = isLefty(b);
@@ -798,6 +855,7 @@
       let hs = []; try { hs = houseOptions().map(o => o.name); } catch (_e) {}
       const other = hs.map(first).filter(w => w.length >= 4 && w !== me).find(w => new RegExp('\\b' + w + '\\b').test(nm));
       if (other && me && !nm.includes(me)) out.sub.push(`⚠️ Built from your "${opts.setName}" bag: pick tonight's bag above and build again`); }
+    try { if (G.length >= MIN_HOUSE) out.jobBag = jobBag({ hist, G, lanes, house, today }); } catch (e) { console.error(e); }
     out.basedOn = [G.length ? `${G.length} PinPal games at ${house}` : '', sess.length ? `${sess.length} Game Day night${sess.length === 1 ? '' : 's'} here` : '', arsenal.length ? `${arsenal.length} balls in your arsenal` : '', bag.length ? `bag "${opts.setName}"` : ''].filter(Boolean);
     return out;
   }

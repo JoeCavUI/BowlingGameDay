@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v214-beta151
+
+- Bowler: 🎯 Target release (speed, tilt, rotation, loft, swing height): load the medians from a Witsee file (a good practice session) or type them in. Kept separately from your measured game; saving the profile keeps it.
+- Plan: 🎒 a six-ball bag with one job per ball when no bag is picked: Start (Game Day on the pair / game 1s), Switch (best Game Day strike rate here, else game 2s), Game 3 (best game 3s here), Alternative, Control (weakest, smoothest ball that has scored here), Spares, each with a "Why". Older evidence counts for less (1–2 years ×0.7, 2+ ×0.5) and is flagged "throw it in practice first". 🚫 Leave home: poor Game Day here or a "no" bring-back (a ball with a strong game-specific record stays, marked "not a starter"). ⚠️ Game 3 note when game 3 is your low game here. With your own bag picked, the app's six show underneath for comparison.
+- Night report sensor panel: 🎯 Tonight vs your target release, overall and game by game (4+ matched shots), with the gaps flagged (speed ±0.4 mph, tilt ±3°, rotation ±5°, loft ±0.5 ft, swing ±0.25 ft) and a one-line read of which game drifted.
+
 ## Changes in v213-beta150
 
 - Plan: 🧭 Your read of the house at the top: your house notes, each checked against your games (✅ / 🟡 / ❌ / 👀 / ⏳). New checks for: inside hold, outside recovery (same counts as Room to miss), splits here vs everywhere, game 2 drop (all years and this season), a weaker ball in game 3, symmetric vs asymmetric. A note that mentions more than one game is read as a whole-night note.
