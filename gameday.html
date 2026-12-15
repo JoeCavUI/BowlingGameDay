@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Day</title>
-  <link rel="stylesheet" href="styles.css?v=214" />
+  <link rel="stylesheet" href="styles.css?v=215" />
 </head>
 <body data-page="gameday">
   <div class="navlinks"></div>
@@ -339,18 +339,18 @@
     </div>
   </div>
 
-  <script src="app.js?v=214"></script>
-  <script src="coach.js?v=214"></script>
-  <script src="pinpal.js?v=214"></script>
-  <script src="history.js?v=214"></script>
-  <script src="profile.js?v=214"></script>
-  <script src="chart.js?v=214"></script>
-  <script src="plan.js?v=214"></script>
-  <script src="insight.js?v=214"></script>
-  <script src="eyes.js?v=214"></script>
-  <script src="cloud.js?v=214"></script>
-  <script src="sensor.js?v=214"></script>
-  <script src="housecard.js?v=214"></script>
+  <script src="app.js?v=215"></script>
+  <script src="coach.js?v=215"></script>
+  <script src="pinpal.js?v=215"></script>
+  <script src="history.js?v=215"></script>
+  <script src="profile.js?v=215"></script>
+  <script src="chart.js?v=215"></script>
+  <script src="plan.js?v=215"></script>
+  <script src="insight.js?v=215"></script>
+  <script src="eyes.js?v=215"></script>
+  <script src="cloud.js?v=215"></script>
+  <script src="sensor.js?v=215"></script>
+  <script src="housecard.js?v=215"></script>
   <script>
     BT.renderNav('gameday');
     BT.wireReadAloud(document.getElementById('coachSpeak'), () => { const q = document.querySelector('#coachText .gd-q1'), full = document.querySelector('#coachFull'); if (q && full && full.hidden) return q.innerText; return ((document.getElementById('coachText') || {}).innerText || '').split('\n').filter(l => !/^(Why & what's next|What Coach is using|Why ›|Less ‹)/i.test(l.trim())).join('\n'); });
@@ -361,7 +361,7 @@
     // Observations split: shot quality vs ball reaction
     // Values stay the same as older shots; only the button labels are short.
     const qualityObs = [{ val: 'Good execution', label: 'Good' }, { val: 'OK execution', label: 'OK' }, { val: 'Poor execution', label: 'Poor' }];
-    const ballObs = [{ val: 'Too early', label: 'Early' }, { val: 'Too long', label: 'Long' }, { val: 'Over/under', label: 'Over/under' }, { val: 'Carrydown', label: 'Carrydown' }];
+    const ballObs = [{ val: 'Too early', label: 'Early' }, { val: 'Too long', label: 'Long' }, { val: 'Over/under', label: 'Over/under' }, { val: 'Carrydown', label: 'Carrydown' }, { val: 'Midlane wall', label: '🧱 Wall' }];
 	    // Miss room (single-select). Saved per shot.
 	    const missObs = [
 	      { val: 'noMiss', label: 'Hit my mark' },
@@ -2299,12 +2299,47 @@ function saveCurrentSessionDraft() {
       o.why = keep(o.why); o.next = keep(o.next); o.notes = (o.notes || []).map(keep).filter(Boolean);
       return o;
     }
+    // ✂️ Lanes-short Coach: only balls in tonight's bag, no explaining filler, at most 2 heads-ups (most actionable first).
+    const COACH_FILLER = [/Coach is leaving this shot out/, /Execution first: a shot you didn.t throw well/, /One change at a time/, /You changed your spot\. Two good shots/, /Pick one line and let 2 good shots/, /^Right ball, right spot\. Stay\.?$/];
+    const COACH_PRI = ['🧱', '🛣️', '🎯', '↩️', '✅', '⏱️', '👍', '🗣️', '⚠️', '🔄', '📝'];
+    function bagOnly(t, bagNow, ars) {
+      t = String(t || ''); if (!bagNow.length) return t;
+      const off = ars.filter(n => n && n.length > 3 && !bagNow.includes(n) && t.includes(n)).sort((a, b) => b.length - a.length); if (!off.length) return t;
+      if (!bagNow.some(n => t.includes(n))) return '';
+      off.forEach(n => { t = t.split(n).join('\u0000'); });
+      return t.replace(/\u0000(?: [\d.]+)?(?: \([^)]*\))?,? ?/g, '').replace(/,\s*([.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    }
+    const noteMemo = { n: -1, seen: new Map(), cur: [] };
+    function trimCoach(r) {
+      try { const setObj = (BT.lsGet(BT.KEYS.ARSENAL_SETS, []) || []).find(x => x.name === el.set.value) || null, bagNow = setBallNames(setObj), ars = [...(BALL_ROW_MAP || new Map()).keys()];
+        const keep = (t) => { const c = bagOnly(t, bagNow, ars); return c && !COACH_FILLER.some(re => re.test(c)) ? c : ''; };
+        const pri = (t) => { const i = COACH_PRI.findIndex(e => String(t).startsWith(e)); return i < 0 ? COACH_PRI.length : i; };
+        // When Coach says "don't move" (a poor shot), drop heads-ups that tell you to move: one answer on screen.
+        const hold = /don.t move|repeat your shot/i.test(`${r.headline || ''} ${(r.compass && r.compass.badge) || ''}`); r._hold = hold;
+        const notes = (r.notes || []).map(keep).filter(Boolean).filter(t => !(hold && /\bmove\b/i.test(t) && !/^✅/.test(t))).map((t, i) => ({ t, i })).sort((a, b) => pri(a.t) - pri(b.t) || a.i - b.i).map(o => o.t);
+        // Live = tonight: history heads-ups (other nights, PinPal) go under "more", and a heads-up already shown on 2 shots
+        // (same text with new numbers) steps aside so new things get the space. Numbers are ignored when comparing.
+        const nk = (t) => String(t).replace(/[\d.]+/g, '#').slice(0, 48);
+        const nNowC = sessionShots.filter(x => x && x.type !== 'gameStart').length;
+        if (noteMemo.n !== nNowC) { (noteMemo.cur || []).forEach(k => noteMemo.seen.set(k, (noteMemo.seen.get(k) || 0) + 1)); noteMemo.n = nNowC; }
+        const histRe = /^🔄|here your best|your history|last time here|over \d+ (games|nights)|nights here|in game \d here|PinPal/i;
+        const live = notes.filter(t => !histRe.test(t)), past = notes.filter(t => histRe.test(t));
+        const fresh = live.filter(t => (noteMemo.seen.get(nk(t)) || 0) < 2), worn = live.filter(t => (noteMemo.seen.get(nk(t)) || 0) >= 2);
+        r.notes = fresh.slice(0, 2); r.moreNotes = fresh.slice(2).concat(worn, past); noteMemo.cur = r.notes.map(nk);
+        if (r.why) r.why = r.why.split('\n').map(keep).filter(Boolean).join('\n');
+        if (r.compass && r.compass.line) r.compass = Object.assign({}, r.compass, { line: keep(r.compass.line) });
+        // Striking: the headline says it all; no second-guessing of the last move.
+        if (/striking|stay put/i.test(r.headline || '')) { r.why = ''; if (r.compass) r.compass = Object.assign({}, r.compass, { line: '' }); r.notes = (r.notes || []).filter(t => !/^⏱️/.test(t)); }
+        if (r.next) r.next = bagOnly(r.next, bagNow, ars) || '';
+      } catch (_e) {}
+      return r;
+    }
     function renderCoachV2(r) {
-      r = dedupeCoach(r);
+      r = trimCoach(dedupeCoach(r));
       const icon = { good: '✅', move: '🔔', warn: '✋', info: '👀' }[r.tone] || '👀';
       const color = { good: 'rgba(99,230,210,0.14)', move: 'rgba(255,196,0,0.16)', warn: 'rgba(255,107,107,0.14)', info: 'rgba(255,255,255,0.05)' }[r.tone] || 'rgba(255,255,255,0.05)';
       const border = { good: 'var(--accent)', move: '#ffc400', warn: 'var(--danger)', info: 'rgba(255,255,255,0.18)' }[r.tone] || 'rgba(255,255,255,0.18)';
-      const notes = (r.notes || []).map(n => `<div class="small" style="margin-top:6px;opacity:1">${escapeHtml(n)}</div>`).join('');
+      const notes = (r.notes || []).map(n => `<div class="small" style="margin-top:6px;opacity:1">${escapeHtml(n)}</div>`).join('') + ((r.moreNotes || []).length ? `<details style="margin-top:6px"><summary class="small dim" style="cursor:pointer">${r.moreNotes.length} more</summary>${r.moreNotes.map(n => `<div class="small" style="margin-top:4px">${escapeHtml(n)}</div>`).join('')}</details>` : '');
       const ballBtn = r.ballSuggestion ? `<button class="btn secondary" id="coachUseBall" style="margin-top:8px">Switch to ${escapeHtml(r.ballSuggestion)}</button>` : '';
       const eb = r.eyeball && r.eyeball.n ? r.eyeball : null;
       const eyeLine = eb ? `<div class="small" style="margin-top:8px;opacity:1">👁️ <b>Eyeball score tonight: ${eb.score}</b> (${escapeHtml(eb.label)})</div>` : '';
@@ -2332,7 +2367,10 @@ function saveCurrentSessionDraft() {
       // 👀 Second set of eyes: history at this house and pair, and tonight lane against lane.
       let eyes = []; try { if (window.BTEyes) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}; eyes = BTEyes.signals({ shots: sessionShots.slice().reverse(), lanes: BT.formatLanes ? BT.formatLanes(el.lanes.value) : el.lanes.value.trim(), house: el.house.value, gameNow: currentGameNumber(), ball: el.ball.value, sessions: BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lefty: /^l/i.test(String(bw.handedness || bw.hand || '')), userRead: laneReadFor(currentGameNumber()), setRoles: (() => { try { const st = (BT.lsGet(BT.KEYS.ARSENAL_SETS, []) || []).find(x => x && x.name === el.set.value); return st && st.roles ? st.roles : null; } catch (_e) { return null; } })(), setBalls: (() => { try { const st = (BT.lsGet(BT.KEYS.ARSENAL_SETS, []) || []).find(x => x && x.name === el.set.value); return st ? setBallNames(st) : []; } catch (_e) { return []; } })(), bowler: bw, tourney: tourneyOn(), pairNow: pairFor(currentGameNumber()) }); } } catch (e) { console.error(e); }
       const angleHref = (a) => `angle.html?from=gameday&slide=${encodeURIComponent(a.slide)}&target=${encodeURIComponent(a.target)}${a.bp != null ? '&bp=' + encodeURIComponent(a.bp) : ''}${el.pattern.value ? '&pattern=' + encodeURIComponent(el.pattern.value) : ''}`;
-      const eyesHtml = eyes.length ? `<div class="gd-eyes"><div class="small" style="opacity:1"><b>👀 Second set of eyes</b></div>${eyes.map(x => `<div class="small" style="margin-top:4px;opacity:1">${escapeHtml(x.text)}<div class="dim">${escapeHtml(x.why)}</div>${x.angle ? `<a class="small" style="color:var(--accent)" href="${angleHref(x.angle)}">📐 Check this line on Angles →</a>` : ''}</div>`).join('')}</div>` : '';
+      try { const setObj0 = (BT.lsGet(BT.KEYS.ARSENAL_SETS, []) || []).find(x => x.name === el.set.value) || null, bag0 = setBallNames(setObj0), ars0 = [...(BALL_ROW_MAP || new Map()).keys()];
+        eyes = eyes.map(x => Object.assign({}, x, { text: bagOnly(x.text, bag0, ars0) })).filter(x => x.text); } catch (_e) {}
+      if (r._hold) eyes = []; // a poor shot: no lane talk until the next good one
+      const eyesHtml = eyes.length ? `<div class="gd-eyes">${eyes.slice(0, 1).map(x => `<div class="small" style="opacity:1">${escapeHtml(x.text)}</div>`).join('')}</div>` : '';
       // 🙋 / 🎳 / 🛣️ Your own calls on the last two shots beat the app's guess: "me" = don't move, "lane" twice on a lane = move, "ball" twice = switch.
       let W = null; try { const L = sessionShots.filter(x => x && x.type !== 'gameStart' && !x.isFill && !(Number(x.shotNo) >= 2));
         const a = L[0], b = L[1], lf = isLeftyBowler(), inW = lf ? 'right' : 'left', outW = lf ? 'left' : 'right';
@@ -2341,6 +2379,11 @@ function saveCurrentSessionDraft() {
         else if (a && a.who === 'lane' && !sx(a)) { const b2 = L.slice(1).find(x => String(x.lane || '') === String(a.lane || '')); if (b2 && b2.who === 'lane' && !sx(a) && !sx(b2)) { const hi = (x) => /high|Brooklyn/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed right' : 'Missed left'), lo = (x) => /light/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed left' : 'Missed right');
           const dir = hi(a) && hi(b2) ? `both high: move ${inW} (feet and eyes)` : lo(a) && lo(b2) ? `both light: move ${outW} (feet and eyes)` : 'move with the miss';
           W = { tone: 'move', key: 'who:lane:' + a.id, text: `🛣️ You called the lane twice on lane ${a.lane || ''}, ${dir}. Adjust on that lane only.` }; } }
+        else if (a && ((a.obs || []).includes('Midlane wall') || L.slice(0, 3).filter(x => (x.obs || []).includes('Midlane wall')).length >= 2)) {
+          // 🧱 Hit a wall in the midlane: calmer ball from the same spot (or 1–2 right), not left.
+          const bagNames = [...el.ball.options].map(o => o.value).filter(Boolean), calm = BT.calmBalls ? BT.calmBalls(bagNames, { exclude: [a.ball] }).slice(0, 2) : [];
+          W = { tone: 'move', key: 'who:wall:' + a.id, text: `🧱 Midlane wall: don't move ${inW} first (more angle into the dry boards). Go calmer from the same spot, or 1–2 ${outW}${calm.length ? `: ${calm.map(c => `${c.n}${c.tag ? ` (${c.tag})` : ''}`).join(', then ')}` : ': your most polished, lowest-flare ball'}. Polished keeps energy for the pins; a dull weak ball can roll out. If it still reads, add a little loft. Keep your release.` };
+        }
         else if (a && b && a.who === 'ball' && b.who === 'ball' && a.ball === b.ball && !sx(a) && !sx(b)) W = { tone: 'move', key: 'who:ball:' + a.id, text: `🎳 You called ${a.ball} twice: time to switch balls${r && r.ballSuggestion && r.ballSuggestion !== a.ball ? ` (Coach's pick: ${r.ballSuggestion})` : ''}.` };
       } catch (_e) { W = null; }
       const whoHtml = W ? `<div class="gd-meter ${W.tone === 'warn' ? 'watch' : 'switch'}" style="margin-bottom:8px"><b>${escapeHtml(W.text)}</b></div>` : '';
@@ -2357,7 +2400,6 @@ function saveCurrentSessionDraft() {
           ${r.compass && r.compass.line && r.status !== 'start' ? `<div class="small" style="margin-top:6px;opacity:1">${escapeHtml(r.compass.line.replace(/^🧭 /, ''))}</div>` : ''}
           ${r.next ? `<div class="small" style="margin-top:6px"><b>Next:</b> ${escapeHtml(r.next)}</div>` : ''}
           ${notes}
-          ${eyeLine}
           </details>
         </div>
         ${details ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer">What Coach is using</summary>${details}</details>` : ''}
@@ -2373,7 +2415,8 @@ function saveCurrentSessionDraft() {
         else if (r.heads && r.heads.text) { line = firstSentence(r.heads.text); tone = 'warn'; key = 'heads:' + line; }
         else { const fresh = eyes.find(x => !shownEyes.has(x.id)); if (fresh) { line = fresh.text; tone = 'info'; key = 'eyes:' + fresh.id; shownEyes.add(fresh.id); }
           else if (r.tone === 'warn') { line = firstSentence(r.headline); key = 'warn:' + line; }
-          else { const nn = (r.notes || []).map(firstSentence).find(n => n && !shownEyes.has('note:' + n)); if (nn) { line = nn; key = 'note:' + nn; shownEyes.add(key); } } }
+          else { const qk = (n) => 'note:' + String(n).replace(/[\d.]+/g, '#'); const nn = (r.notes || []).map(firstSentence).find(n => n && !shownEyes.has(qk(n))); if (nn) { line = nn; key = qk(nn); shownEyes.add(key); } } }
+        if (line && line.length > 150) line = line.slice(0, 147).replace(/\s+\S*$/, '') + '…';
         const same = !(quietMemo && quietMemo.n === nNow) && key && key === lastQuiet && r.status !== 'move';
         if (!(quietMemo && quietMemo.n === nNow)) { lastQuiet = key || lastQuiet; quietMemo = { n: nNow, line: same ? '' : line, tone, key }; }
         const icon1 = { good: '✅', move: '🔔', warn: '✋', info: '👀' }[tone] || '👀';
@@ -2536,7 +2579,8 @@ function saveCurrentSessionDraft() {
         leaves: leavesCompat,
 
         // Observations
-        obs: selectedPills(el.readsBallObs),
+        // 🧱 Wall = it hit a dry midlane and read early; it also counts as "Too early" everywhere the app reads early hooks.
+        obs: (() => { const o = selectedPills(el.readsBallObs); if (o.includes('Midlane wall') && !o.includes('Too early')) o.push('Too early'); return o; })(),
         executionQuality: execQuality,
         execTapped: qSel.length > 0 || whoSel === 'me',
         who: whoSel || '',

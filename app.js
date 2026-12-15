@@ -6,7 +6,7 @@
 
 (function () {
   // Bump this string each build so pages can display it and cache-bust resources.
-  const APP_VERSION = 'v214-beta151';
+  const APP_VERSION = 'v215-beta152';
   const KEYS = {
     CSV_CACHE: 'bt_csv_cache_v1',          // stringified { savedAt, name, rows }
     BOWLER: 'bt_bowler_v1',               // stringified object
@@ -1310,6 +1310,20 @@
     return String(getField(row, ['Surface', 'Finish'], '')).trim();
   }
 
+  // 🧱 Calm balls for a dry midlane ("hit a wall"): polished first (keeps energy for the pins), then lower flare / hook and more length.
+  // A dull, weak ball can spend its energy in the dry boards and roll out; a polished, low-flare ball skids through and still turns.
+  function calmBalls(names, opts) {
+    opts = opts || {}; const ex = new Set((opts.exclude || []).filter(Boolean)); let rows = [];
+    try { const c = lsGet(KEYS.CSV_CACHE, null); rows = withCustomBalls((c && c.rows) || []); } catch (_e) {}
+    const bw = lsGet(KEYS.BOWLER, {}) || {}, by = {}; rows.forEach(r => { by[ballName(r)] = r; });
+    return (names || []).filter(n => n && !ex.has(n) && by[n] && !isSpareBall(n)).map(n => { const r = by[n], sf = String(ballSurface(r) || ''), pol = /polish|shine|glossy|compound/i.test(sf), grit = Number((sf.match(/\d{3,5}/) || [])[0]) || 0;
+      let mv = null; try { mv = motionVector(r, bw); } catch (_e) {} const hook = mv && isFinite(mv.hook) ? mv.hook : 0.4, len = mv && isFinite(mv.length) ? mv.length : 0.7;
+      // Pearls answer dry boards with a sharper turn ("bounces off a wall"); solids / hybrids arc. Very low differential (under .035) flares least.
+      const pearl = /pearl/i.test(String(ballCover(r) || '')), diff = Number(getField(r, ['Diff', 'Differential'], '')) || 0;
+      return { n, pol, sf, score: (pol ? 0.35 : grit >= 4000 ? 0.12 : 0) + (1 - hook) * 0.6 + len * 0.4 - (pearl ? 0.1 : 0) + (diff && diff < 0.035 ? 0.1 : 0), tag: [pol ? 'polished' : sf ? sf : '', pearl ? 'pearl' : String(ballCover(r) || '').toLowerCase(), diff && diff < 0.035 ? 'very low flare' : hook <= 0.3 ? 'low flare' : ''].filter(Boolean).join(', ') }; })
+      .sort((a, z) => z.score - a.score);
+  }
+
   function ballCover(row) {
     return String(getField(row, ['Cover', 'Coverstock', 'Cover Stock'], '')).trim();
   }
@@ -2163,6 +2177,7 @@
     ballCover,
     ballCore,
     ballSurface,
+    calmBalls,
     ballRG,
     ballDiff,
     coreStrength,

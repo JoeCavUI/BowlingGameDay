@@ -58,6 +58,15 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v215-beta152
+
+- Game Day: 🧱 Wall in Your Eye (ball hit a dry midlane). It also counts as "Too early" everywhere the app reads early hooks.
+  - Coach on a Wall (or 2 of the last 3): don't move in first; go calmer from the same spot or 1–2 out, naming the two calmest balls in tonight's bag; a little loft next; keep the release.
+- Calm-ball ranking (BT.calmBalls): polished first, very low differential (under .035), less hook, more length; pearls a step down (sharper response to dry boards).
+- Plan: the sixth slot is now "Calm ball (midlane wall / dry spot)": polished, low flare, skipping a ball that has scored badly or rolled out here.
+- Coach during the night: history heads-ups (other nights, PinPal, "here your best have been…") move under "more"; a heads-up already shown on 2 shots (same text, new numbers) steps aside for new ones; the one-line view ignores changed numbers when deciding what's new and caps the line at about 150 characters. Ball names outside tonight's bag were already removed.
+- Night report Bottom line: "🧱 Midlane wall on N shots: next time, a calmer, polished ball from the same spot before moving left."
+
 ## Changes in v214-beta151
 
 - Bowler: 🎯 Target release (speed, tilt, rotation, loft, swing height): load the medians from a Witsee file (a good practice session) or type them in. Kept separately from your measured game; saving the profile keeps it.

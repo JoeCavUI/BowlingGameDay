@@ -343,9 +343,11 @@
     // 4) Alternative: best on this pair, else best here.
     pick('Alternative (game 3 backup, or if nothing else fits)', pool.map(n => { const gs = own[n] || [], pr = lanes ? gs.filter(g => g.lanes === lanes) : []; if (gs.length < 4 && pr.length < 3) return null; return { n, sc: (pr.length >= 2 ? shrink(pr, hAvg) - hAvg : 0) + shrink(gs, hAvg) - hAvg, gs, pr }; }).filter(Boolean),
       (c0) => [c0.pr.length >= 2 ? `${r1(avgS(c0.pr))} on ${lanes} (${c0.pr.length} g)` : '', c0.gs.length ? `${r1(avgS(c0.gs))} here (${c0.gs.length} g)` : ''].filter(Boolean).join(' · '));
-    // 5) Control: the weakest, smoothest ball that has scored here.
-    pick('Control (if everything hooks)', pool.filter(n => info[n].mv).map(n => { const gs = own[n] || []; if (gs.length < 3 || avgS(gs) < hAvg) return null; return { n, sc: (1 - info[n].mv.hook) * 40 + (shrink(gs, hAvg) - hAvg) * fac(n), gs, own: true }; }).filter(Boolean),
-      (c0) => `weak / smooth, ${r1(avgS(c0.gs))} here (${c0.gs.length} g)`);
+    // 5) Calm: for a dry midlane ("hit a wall"): polished first, then low flare and length. Polished keeps energy for the pins;
+    //    a dull weak ball can roll out. A ball that has scored badly here (3+ games, 5+ under your average) is skipped.
+    { const C = B.calmBalls ? B.calmBalls(pool) : [];
+      pick('Calm ball (midlane wall / dry spot)', C.map(o => { const gs = own[o.n] || [], g0 = gd[o.n]; if (gs.length >= 3 && avgS(gs) < hAvg - 5) return null; if (g0 && g0.n >= 8 && g0.x / g0.n < xr - 0.08) return null; return { n: o.n, sc: o.score * 40 + (gs.length >= 3 ? (shrink(gs, hAvg) - hAvg) * fac(o.n) : 0), gs, tag: o.tag, own: true }; }).filter(Boolean),
+        (c0) => `${c0.tag || 'calmest ball you own'}: gets through dry boards without reacting${c0.gs.length >= 3 ? ` · ${r1(avgS(c0.gs))} here (${c0.gs.length} g)` : ''}`); }
     // Fill any empty job with the best remaining ball here.
     while (picked.length < 5) { const c0 = pick('Extra (best remaining here)', pool.map(n => { const gs = own[n] || []; return gs.length >= 3 ? { n, sc: shrink(gs, hAvg) - hAvg, gs } : null; }).filter(Boolean), (c1) => `${r1(avgS(c1.gs))} here (${c1.gs.length} g)`); if (!c0) break; }
     const sp = names.find(n => info[n].spare); if (sp) picked.push({ n: sp, job: 'Spares', why: '' });

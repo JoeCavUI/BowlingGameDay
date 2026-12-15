@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=214" />
+  <link rel="stylesheet" href="styles.css?v=215" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=214"></script>
-  <script src="coach.js?v=214"></script>
-  <script src="eyes.js?v=214"></script>
-  <script src="pinpal.js?v=214"></script>
-  <script src="history.js?v=214"></script>
-  <script src="profile.js?v=214"></script>
-  <script src="stats.js?v=214"></script>
-  <script src="replay.js?v=214"></script>
-  <script src="trends.js?v=214"></script>
-  <script src="season.js?v=214"></script>
-  <script src="sensor.js?v=214"></script>
+  <script src="app.js?v=215"></script>
+  <script src="coach.js?v=215"></script>
+  <script src="eyes.js?v=215"></script>
+  <script src="pinpal.js?v=215"></script>
+  <script src="history.js?v=215"></script>
+  <script src="profile.js?v=215"></script>
+  <script src="stats.js?v=215"></script>
+  <script src="replay.js?v=215"></script>
+  <script src="trends.js?v=215"></script>
+  <script src="season.js?v=215"></script>
+  <script src="sensor.js?v=215"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -341,7 +341,7 @@
       miss: [['noMiss', 'Hit my mark'], ['rightRecovered', 'Right of mark, recovered'], ['leftHeld', 'Left of mark, held'], ['rightMiss', 'Right of mark'], ['leftMiss', 'Left of mark'], ['didntTrack', "Didn't see"]],
       pocket: [['Pocket flush', 'Flush'], ['Pocket light', 'Light'], ['Pocket high', 'High'], ['Brooklyn', 'Brooklyn'], ['Missed left', 'Missed left'], ['Missed right', 'Missed right'], ['Unknown', "Didn't see"]],
       exit: [["Didn't notice", "Didn't notice"], ['Exit left', 'Left'], ['Exit straight', 'Straight'], ['Exit right', 'Right'], ['Not seen', "Didn't see"]],
-      obs: [['Too early', 'Early'], ['Too long', 'Long'], ['Over/under', 'Over/under'], ['Carrydown', 'Carrydown']],
+      obs: [['Too early', 'Early'], ['Too long', 'Long'], ['Over/under', 'Over/under'], ['Carrydown', 'Carrydown'], ['Midlane wall', '🧱 Wall']],
     };
     const edEsc = (t) => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const edOpts = (sel, list, cur) => { const L = list.slice(); if (cur != null && cur !== '' && !L.some(o => String(o[0]) === String(cur))) L.push([cur, cur]); sel.innerHTML = L.map(([v, t]) => `<option value="${edEsc(v)}">${edEsc(t)}</option>`).join(''); sel.value = cur != null && cur !== '' ? String(cur) : String(L[0][0]); };
@@ -886,6 +886,7 @@
           t1 += ` Splits: ${SR.length}${lost.length ? `, ${lost.length === SR.length ? (SR.length === 2 ? 'both' : 'all') : lost.length} open${pins ? ` (about ${pins} pins)` : ''}` : ''}: ${Object.entries(c).sort((a, b) => b[1].n - a[1].n).map(([k, o]) => `${o.n} ${CN[k][o.n === 1 ? 0 : 1]}${o.d.length ? ` (${esc(o.d.join(', '))})` : ''}`).join('; ')}.${hc.n >= 3 ? ` Inside misses held ${hc.held} of ${hc.n}.` : ''}`; } } catch (_e) {}
       try { if (window.BTEyes && BTEyes.laneStory) { const lf = /^l/i.test(String((BT.lsGet(BT.KEYS.BOWLER, {}) || {}).handedness || '')), st = BTEyes.laneStory(s, lf);
           if (st && (st.differ || Math.abs(st.lanes[st.pair[0]].net - st.lanes[st.pair[1]].net) >= 2)) t1 += ` Lanes: ${esc(BTEyes.laneStoryText(st))}`; } } catch (_e) {}
+      try { const walls = (s.shots || []).filter(z => z && (z.obs || []).includes('Midlane wall') && !(Number(z.shotNo) >= 2)); if (walls.length >= 2) { t1 += ` 🧱 Midlane wall on ${walls.length} shots: next time, a calmer, polished ball from the same spot before moving left.`; } } catch (_e) {}
       try { const W = { me: 0, ball: 0, lane: 0 }; (s.shots || []).forEach(z => { if (z && W[z.who] != null && z.type !== 'gameStart') W[z.who]++; });
         if (W.me + W.ball + W.lane >= 3) t1 += ` Your calls: 🙋 me ${W.me} · 🎳 ball ${W.ball} · 🛣️ lane ${W.lane}.`; } catch (_e) {}
       out.push(['Tonight', t1.trim()]);
