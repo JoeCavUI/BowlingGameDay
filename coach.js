@@ -923,9 +923,14 @@
     const tr = C.filter(c => !['didntTrack', 'na', ''].includes(String(c.shot.miss || 'didntTrack')));
     const mk = tr.filter(c => c.shot.miss === 'noMiss' || c.saved).length;
     if (tr.length >= 3) parts.push({ k: 'mark', label: 'Your mark', w: 0.35, score: pct(mk, tr.length), text: `Over your mark (or saved by the lane) ${mk} of ${tr.length}` });
+    // Speed: the Witsee when 5+ shots have it (within ±0.3 mph of the night's middle, planned speed changes left out); otherwise your feel taps.
+    const wz = C.filter(c => c.shot.sensor && isFinite(Number(c.shot.sensor.speed)) && !(Array.isArray(c.shot.changed) && c.shot.changed.includes('speed')));
+    if (wz.length >= 5) { const v = wz.map(c => Number(c.shot.sensor.speed)).sort((a, b) => a - b), mid = v[v.length >> 1], inn = v.filter(x => Math.abs(x - mid) <= 0.3).length;
+      parts.push({ k: 'speed', label: 'Speed', w: 0.25, score: pct(inn, v.length), text: `Witsee: within ±0.3 mph of your ${mid.toFixed(1)} on ${inn} of ${v.length}` }); }
+    else {
     const sp = C.filter(c => c.speed && c.speed !== 'unknown' && !(Array.isArray(c.shot.changed) && c.shot.changed.includes('speed') && c.speed !== 'same'));
     const ss = sp.filter(c => c.speed === 'same').length;
-    if (sp.length >= 3) parts.push({ k: 'speed', label: 'Speed', w: 0.25, score: pct(ss, sp.length), text: `Your normal speed ${ss} of ${sp.length}` });
+    if (sp.length >= 3) parts.push({ k: 'speed', label: 'Speed', w: 0.25, score: pct(ss, sp.length), text: `Your normal speed ${ss} of ${sp.length}` }); }
     const ex = C.filter(c => c.shot.execTapped === true || num(c.shot.executionQuality) === 1 || num(c.shot.executionQuality) === 5);
     const eg = ex.filter(c => num(c.shot.executionQuality) >= 3).length;
     if (ex.length >= 3) parts.push({ k: 'release', label: 'Release', w: 0.2, score: pct(eg, ex.length), text: `Good or OK release ${eg} of ${ex.length}` });

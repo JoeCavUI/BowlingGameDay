@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=216" />
+  <link rel="stylesheet" href="styles.css?v=217" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=216"></script>
-  <script src="coach.js?v=216"></script>
-  <script src="eyes.js?v=216"></script>
-  <script src="pinpal.js?v=216"></script>
-  <script src="history.js?v=216"></script>
-  <script src="profile.js?v=216"></script>
-  <script src="stats.js?v=216"></script>
-  <script src="replay.js?v=216"></script>
-  <script src="trends.js?v=216"></script>
-  <script src="season.js?v=216"></script>
-  <script src="sensor.js?v=216"></script>
+  <script src="app.js?v=217"></script>
+  <script src="coach.js?v=217"></script>
+  <script src="eyes.js?v=217"></script>
+  <script src="pinpal.js?v=217"></script>
+  <script src="history.js?v=217"></script>
+  <script src="profile.js?v=217"></script>
+  <script src="stats.js?v=217"></script>
+  <script src="replay.js?v=217"></script>
+  <script src="trends.js?v=217"></script>
+  <script src="season.js?v=217"></script>
+  <script src="sensor.js?v=217"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -697,9 +697,15 @@
           T.push({ k: '🗣️ Why you changed', t: li.join('<br>') }); } } catch (_e) {}
       { let mix = null; try { const P = BT.lsGet('bt_oil_patterns_v1', []) || []; const pt = P.find(p => p.name === s.pattern) || null; mix = window.BTEyes && BTEyes.tenMix ? BTEyes.tenMix(real, lefty, pt && pt.length) : null; } catch (_e) {}
         if (mix) { const deep = lefty ? 'right' : 'left', outd = lefty ? 'left' : 'right';
-          const z = mix.zone === 'outside' ? `Your breakpoint (about ${mix.bp}) was well outside the exit board (about ${mix.exB}: app estimate from the ${mix.patLen} ft you entered): the ball may have finished out in drier boards (the exit board is an estimate). Next time start 2 and 1 ${deep}.`
+          let z = mix.zone === 'outside' ? `Your breakpoint (about ${mix.bp}) was well outside the exit board (about ${mix.exB}: app estimate from the ${mix.patLen} ft you entered): the ball may have finished out in drier boards (the exit board is an estimate). Next time start 2 and 1 ${deep}.`
             : mix.zone === 'inside' ? `Your breakpoint (about ${mix.bp}) was at or inside the exit board (about ${mix.exB}: app estimate from the ${mix.patLen} ft you entered): it turned in the mud. Next time let it get further out (2 and 1 ${outd}).`
             : mix.lean === 'flat' ? `Mostly flat: start a little deeper (${deep}).` : mix.lean === 'ring' ? `Mostly ringing: start a little straighter (${outd}).` : '';
+          // What actually happened tonight beats the estimate: if you moved the other way and the night got better, say so instead.
+          try { const fb = real.filter(z0 => z0 && !z0.isFill && !(Number(z0.shotNo) >= 2) && z0.feet != null && z0.feet !== '').sort((a, b) => (a.at || 0) - (b.at || 0));
+            if (fb.length >= 10) { const net = Number(fb[fb.length - 1].feet) - Number(fb[0].feet), gN = (g) => fb.filter(z0 => (Number(z0.gameNo) || 1) === g), rate = (L0) => L0.length ? L0.filter(z0 => BT.isPocketHit(z0) || !BT.standingPins(z0).length).length / L0.length : null;
+              const gs = [1, 2, 3].map(gN).filter(L0 => L0.length >= 4), better = gs.length >= 2 && rate(gs[gs.length - 1]) > rate(gs[0]) + 0.1;
+              const wentOut = net <= -2, wentIn = net >= 2;
+              if (better && ((mix.zone === 'outside' && wentOut) || (mix.zone === 'inside' && wentIn))) z = `You moved ${Math.abs(net)} ${wentOut ? outd : deep} tonight and it got better (pocket ${Math.round(rate(gs[0]) * 100)}% → ${Math.round(rate(gs[gs.length - 1]) * 100)}%), the opposite of what the estimated exit board suggests (about ${mix.exB}, from the ${mix.patLen} ft you entered). Trust tonight: start near where you finished (${fb[fb.length - 1].feet}/${fb[fb.length - 1].arrows}).`; } } catch (_e) {}
           T.push({ k: 'Possible carry over/under', t: `${mix.ring} ringing and ${mix.flat} flat ${mix.pin}s on good shots from about the same line (around ${mix.feet} at the feet). The line was close; the ball's reaction may not have been repeating (watch it through the pins to confirm). ${z} Equipment: a smoother, more predictable shape helps here: a symmetric ball, or knock the shine down a step on the ball you use.` }); } }
       // 🎯 Corner-pin spares (10 for righties, 7 for lefties): makes and which way you miss
       { let cs = null; try { cs = window.BTEyes ? BTEyes.cornerSpares(real, lefty) : null; } catch (_e) {}

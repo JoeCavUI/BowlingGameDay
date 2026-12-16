@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v217-beta154
+
+- Repeatability: Speed uses the Witsee when 5+ shots have it (within ±0.3 mph of the night's middle, planned speed changes left out); your feel taps only when there's no sensor.
+- Night report "Possible carry over/under": when you moved the other way from the estimated-exit-board advice and the night got better (pocket rate up 10+ points from first to last game), it says so and tells you to start near where you finished, instead of "2 and 1 left".
+
 ## Changes in v216-beta153
 
 - Plan page 1: 🎳 Balls come straight from the bag card's jobs (never a "leave home" ball). 🧭 Main read here (long / light vs early / high, from your Game Day reads) leads 👀 Watch, then a 🛣️ lane note when one lane has played clearly lighter (suggests ↔️ Different line on each lane). First move says when it's house-wide.
