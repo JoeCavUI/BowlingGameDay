@@ -341,8 +341,18 @@
     pick('Game 3', pool.map(n => { const g3 = (own[n] || []).filter(g => g.gn === 3); return g3.length >= 4 ? { n, sc: shrink(g3, gAvg(3)) - gAvg(3), g3 } : null; }).filter(Boolean),
       (c0) => `${r1(avgS(c0.g3))} over ${c0.g3.length} game 3s here (your game 3 average here ${r1(gAvg(3))})`);
     // 4) Alternative: best on this pair, else best here.
-    pick('Alternative (game 3 backup, or if nothing else fits)', pool.map(n => { const gs = own[n] || [], pr = lanes ? gs.filter(g => g.lanes === lanes) : []; if (gs.length < 4 && pr.length < 3) return null; return { n, sc: (pr.length >= 2 ? shrink(pr, hAvg) - hAvg : 0) + shrink(gs, hAvg) - hAvg, gs, pr }; }).filter(Boolean),
-      (c0) => [c0.pr.length >= 2 ? `${r1(avgS(c0.pr))} on ${lanes} (${c0.pr.length} g)` : '', c0.gs.length ? `${r1(avgS(c0.gs))} here (${c0.gs.length} g)` : ''].filter(Boolean).join(' · '));
+    pick('Alternative (game 3 backup, or if nothing else fits)', pool.map(n => { const gs = own[n] || [], pr = lanes ? gs.filter(g => g.lanes === lanes) : []; if (gs.length < 4 && pr.length < 3) return null; const o2 = gd[n]; return { n, sc: (pr.length >= 2 ? shrink(pr, hAvg) - hAvg : 0) + shrink(gs, hAvg) - hAvg + (o2 && o2.n >= 6 ? ((o2.x + 4 * xr) / (o2.n + 4) - xr) * 60 : 0), gs, pr, o2 }; }).filter(Boolean),
+      (c0) => [c0.o2 && c0.o2.n >= 6 ? `Game Day here ${c0.o2.x} X in ${c0.o2.n}` : '', c0.pr.length >= 2 ? `${r1(avgS(c0.pr))} on ${lanes} (${c0.pr.length} g)` : '', c0.gs.length ? `${r1(avgS(c0.gs))} here (${c0.gs.length} g)` : ''].filter(Boolean).join(' · ') + (c0.sc < 3 ? ' <span class="dim">· thin evidence: nothing else here stands out</span>' : ''));
+    // 5) The sixth job follows the house: where your reads run long / light (1.5× the early reads, 10+), a stronger ball for when it holds;
+    //    otherwise a calm ball for a dry midlane.
+    let rE = 0, rL = 0; S.forEach(x => (x.shots || []).forEach(q => { if (!q || q.type === 'gameStart' || q.isFill || Number(q.shotNo) >= 2) return; const ob = (q.obs || []).join(' '), pk = String(q.pocket || '');
+      if (/Too early|Midlane wall/.test(ob) || /high|Brooklyn/i.test(pk)) rE++; else if (/Too long|Skid/i.test(ob) || /light/i.test(pk)) rL++; }));
+    const longHouse = rL >= 10 && rL >= rE * 1.5;
+    if (longHouse) { const st = picked[0] && info[picked[0].n] && info[picked[0].n].mv, h0 = st ? st.hook : 0.4;
+      pick('Stronger (if it holds / goes long)', pool.filter(n => info[n].mv && info[n].mv.hook > h0).map(n => { const o = gd[n], gs = own[n] || []; if (!(o && o.n >= 6) && gs.length < 3) return null;
+        return { n, sc: (o && o.n >= 6 ? (o.x + 4 * xr) / (o.n + 4) * 300 : 0) + (gs.length >= 3 ? shrink(gs, hAvg) - hAvg : 0), o, gs }; }).filter(Boolean),
+        (c0) => [`your reads here run long / light (${rL} vs ${rE} early)`, c0.o && c0.o.n >= 6 ? `Game Day here ${c0.o.x} X in ${c0.o.n}` : '', c0.gs.length >= 3 ? `${r1(avgS(c0.gs))} here (${c0.gs.length} g)` : ''].filter(Boolean).join(' · ')); }
+    else
     // 5) Calm: for a dry midlane ("hit a wall"): polished first, then low flare and length. Polished keeps energy for the pins;
     //    a dull weak ball can roll out. A ball that has scored badly here (3+ games, 5+ under your average) is skipped.
     { const C = B.calmBalls ? B.calmBalls(pool) : [];
@@ -353,7 +363,7 @@
     const sp = names.find(n => info[n].spare); if (sp) picked.push({ n: sp, job: 'Spares', why: '' });
     // Game 3 note: when game 3 is your lowest game here on recent Game Day nights.
     let g3note = ''; try { const rec = S.slice(-5).map(x => (x.scores || []).map(Number)).filter(a => a.length >= 3); if (rec.length >= 3) { const m = (i) => rec.reduce((a, s0) => a + s0[i], 0) / rec.length; if (m(2) < Math.min(m(0), m(1)) - 8) g3note = `Game 3 is the problem here: your last ${rec.length} game 3s were ${rec.map(a => a[2]).join(', ')}. Decide your game 3 ball before you bowl.`; } } catch (_e) {}
-    return { picked, leave: leave.slice(0, 5), g3note, hAvg: r1(hAvg) };
+    return { picked, leave: leave.slice(0, 5), g3note, hAvg: r1(hAvg), reads: { early: rE, long: rL, longHouse } };
   }
   function build(opts) {
     opts = opts || {};
@@ -778,8 +788,8 @@
         items.push(`<b>Later</b>: the outside dries first. Small moves ${dIn}, don't chase it ${dOut}.`);
         items.push('<b>Going long</b> after a move in: come back half, or the stronger ball.');
       } else if (lean === 1) {
-        items.push('<b>Light hits keep coming</b> (10s, washouts, buckets): don\'t chase it with your feet first. Play a stronger line in, or keep ' + fb + ' and move right 1–2.');
-        items.push('<b>' + fb + ' reads early</b> (high, left of the pocket, on shots where you hit your mark): move 2 left with your feet and 1 with your eyes. Still early: go to the backup.');
+        items.push('<b>Light hits keep coming</b> (10s, washouts, buckets): don\'t chase it with your feet first. Play a stronger line in, or keep ' + fb + ' and move ' + dOut + ' 1–2.');
+        items.push('<b>If ' + fb + ' reads early</b> instead (high, ' + dIn + ' of the pocket, on shots where you hit your mark): move 2 ' + dIn + ' with your feet and 1 with your eyes. Still early: go to the switch ball.');
       } else if (lean === -1) {
         items.push(`<b>Reads early</b> (on your mark): a move ${dIn}, or a ball that reads later.${wear === 'opens' ? ` The ${dIn} opens up here: keep moves small.` : ''}`);
         items.push('<b>Trapped</b> (moved in, still early): straighter from farther right, or a ball that gets through the front.');

@@ -58,6 +58,12 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v216-beta153
+
+- Plan page 1: 🎳 Balls come straight from the bag card's jobs (never a "leave home" ball). 🧭 Main read here (long / light vs early / high, from your Game Day reads) leads 👀 Watch, then a 🛣️ lane note when one lane has played clearly lighter (suggests ↔️ Different line on each lane). First move says when it's house-wide.
+- Bag: the sixth job follows the house: "Stronger (if it holds / goes long)" where your reads run long / light (1.5×, 10+), otherwise the calm ball. The Alternative counts Game Day strikes here and says "thin evidence" when nothing stands out. Duplicate numbers trimmed from the "Why" lines.
+- If / then: the early-read rule reads as "If … reads early instead", and its directions follow your hand.
+
 ## Changes in v215-beta152
 
 - Game Day: 🧱 Wall in Your Eye (ball hit a dry midlane). It also counts as "Too early" everywhere the app reads early hooks.

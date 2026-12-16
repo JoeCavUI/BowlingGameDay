@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Plan</title>
-  <link rel="stylesheet" href="styles.css?v=215" />
+  <link rel="stylesheet" href="styles.css?v=216" />
 </head>
 <body data-page="plan">
   <div class="navlinks"></div>
@@ -60,16 +60,16 @@
     </div>
   </div>
 
-  <script src="app.js?v=215"></script>
-  <script src="coach.js?v=215"></script>
-  <script src="pinpal.js?v=215"></script>
-  <script src="history.js?v=215"></script>
-  <script src="profile.js?v=215"></script>
-  <script src="chart.js?v=215"></script>
-  <script src="eyes.js?v=215"></script>
-  <script src="housecard.js?v=215"></script>
-  <script src="plan.js?v=215"></script>
-  <script src="insight.js?v=215"></script>
+  <script src="app.js?v=216"></script>
+  <script src="coach.js?v=216"></script>
+  <script src="pinpal.js?v=216"></script>
+  <script src="history.js?v=216"></script>
+  <script src="profile.js?v=216"></script>
+  <script src="chart.js?v=216"></script>
+  <script src="eyes.js?v=216"></script>
+  <script src="housecard.js?v=216"></script>
+  <script src="plan.js?v=216"></script>
+  <script src="insight.js?v=216"></script>
   <script>
   (function () {
     BT.renderNav('plan');
@@ -176,22 +176,31 @@
       const sec = (h) => (p.sections || []).find(x => x.h === h), strip = (t) => String(t || '').replace(/<[^>]+>/g, '');
       const li = (a) => a.filter(Boolean).map(x => `<li>${x}</li>`).join('');
       const fc = C && C.fc;
-      const balls = li([
+      // Balls: straight from the bag card (its jobs), so page 1 never names a ball the card says to leave home.
+      const leaveSet = new Set(((p.jobBag && p.jobBag.leave) || []).map(o => o.n));
+      const cardRows = [...out.querySelectorAll('.pl-bag > ul > li')].map(li0 => { const b0 = li0.querySelector('b'), j0 = li0.querySelector('span'); return b0 && j0 ? { n: b0.textContent.trim(), job: j0.textContent.trim() } : null; }).filter(Boolean);
+      const balls = cardRows.length >= 3 ? li(cardRows.map(o => `<b>${esc(o.job.replace(/ \(.*\)$/, ''))}:</b> ${esc(o.n)}`)) : li([
         start || (fc && fc.ball) ? `<b>Start:</b> ${esc(start || fc.ball)}` /* the line comes from Starting line below: the forecast's 16/9 is where game 1 settled, not where it starts */ : '',
         g2 ? `<b>Game 2, if it changes:</b> ${esc(g2)}` : '', g3 ? `<b>Game 3, if it changes:</b> ${esc(g3)}` : '',
-        backup ? `<b>Backup:</b> ${esc(backup)}` : '', spare ? `<b>Spares:</b> ${esc(spare)}` : '']);
+        backup && !leaveSet.has(backup) ? `<b>Backup:</b> ${esc(backup)}` : '', spare ? `<b>Spares:</b> ${esc(spare)}` : '']);
       // When "Repeating here" (misses high / light) points the other way from your usual first move, say so: practice decides.
       const rep0 = grab(/Repeating here:\s*([^\n]+)/), inW = lf ? 'right' : 'left', outW = lf ? 'left' : 'right';
       const want = /were high/.test(rep0) ? inW : /were light/.test(rep0) ? outW : '';
       const mixed = fc && fc.mG && fc.dir && want && fc.dir !== want;
       const lowC = fc && fc.n != null && fc.n < 4 ? ` <span class="dim">(${fc.n} night${fc.n === 1 ? '' : 's'}: a tendency, not a rule)</span>` : '';
-      const fm = fc && fc.mG ? (mixed ? `First move: practice decides. Most nights here you moved about ${fc.boards} ${fc.dir} ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `in game ${fc.mG}`}, but your misses here were ${want === inW ? 'high' : 'light'}, which points ${want}. Go with what your first good shots show.` : `First move: ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `game ${fc.mG}`}, about ${fc.boards} ${fc.dir}.${lowC}`) : '';
+      const fm = fc && fc.mG ? (mixed ? `First move: practice decides. Most nights here you moved about ${fc.boards} ${fc.dir} ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `in game ${fc.mG}`}, but your misses here were ${want === inW ? 'high' : 'light'}, which points ${want}. Go with what your first good shots show.` : `First move: ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `game ${fc.mG}`}, about ${fc.boards} ${fc.dir}.${lowC || (fc.n ? ` <span class="dim">(house-wide, ${fc.n} nights; this pair may differ)</span>` : '')}`) : '';
       const sl = sec('Starting line'), lineItems = li([fm, sl && sl.items[0] ? strip(sl.items[0]) : '']);
       const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
       const room = SH && SH.M && SH.M.on.n >= 3 ? `<li>On your mark: <b>${pc(SH.M.on.pk, SH.M.on.n)}</b> to the pocket · missed ${SH.outS} (outside): <b>${pc(SH.M[SH.outS].pk, SH.M[SH.outS].n)}</b> · missed ${SH.outS === 'right' ? 'left' : 'right'} (inside): <b>${pc(SH.M[SH.outS === 'right' ? 'left' : 'right'].pk, SH.M[SH.outS === 'right' ? 'left' : 'right'].n)}</b></li>` : '';
       const rep = grab(/Repeating here:\s*([^\n]+)/);
       const ifs = sec('If / then'), sp = sec('Spares'), fo = sec('Focus');
-      const watch = li([rep ? `🔁 ${esc(rep)}` : '', ...(ifs ? ifs.items.slice(0, 3).map(strip).map(esc) : []), sp && sp.items[0] ? esc(strip(sp.items[0])) : '']);
+      // The main read first: which way the ball has gone wrong here, from your Game Day reads.
+      const rd = p.jobBag && p.jobBag.reads, mainRead = rd && rd.early + rd.long >= 10 ? (rd.long >= rd.early * 1.5 ? `🧭 <b>Main read here: long / light</b> (${rd.long} vs ${rd.early} early). If it's light, move ${outW} 1 or use more ball; don't move ${inW}.` : rd.early >= rd.long * 1.5 ? `🧭 <b>Main read here: early / high</b> (${rd.early} vs ${rd.long} long). Calmer ball first; small moves ${inW}.` : '') : '';
+      // One lane plays lighter: suggest a separate line for it.
+      let laneNote = ''; try { const pr0 = String(lanes || '').match(/(\d+)\D+(\d+)/); if (pr0) { const lc = {}; S.filter(x => x && x.lanes === lanes).forEach(x => (x.shots || []).forEach(q => { if (!q || q.type === 'gameStart' || q.isFill || Number(q.shotNo) >= 2) return; const l = String(q.lane || ''); if (!l) return; const o = lc[l] = lc[l] || { lt: 0, hi: 0 }; if (/light/i.test(q.pocket || '') || q.pocket === (lf ? 'Missed left' : 'Missed right')) o.lt++; else if (/high|Brooklyn/i.test(q.pocket || '')) o.hi++; }));
+        const a = lc[pr0[1]] || { lt: 0, hi: 0 }, b = lc[pr0[2]] || { lt: 0, hi: 0 }; const [lgt, oth] = a.lt >= b.lt ? [[pr0[1], a], [pr0[2], b]] : [[pr0[2], b], [pr0[1], a]];
+        if (lgt[1].lt >= 6 && lgt[1].lt >= 2 * Math.max(1, oth[1].lt)) laneNote = `🛣️ Lane ${lgt[0]} has played lighter (${lgt[1].lt} light vs ${oth[1].lt} on ${oth[0]}). If it repeats, a board ${outW} on ${lgt[0]} only: ↔️ Different line on each lane.`; } } catch (_e) {}
+      const watch = li([mainRead, laneNote, rep ? `🔁 ${esc(rep)}` : '', ...(ifs ? ifs.items.slice(0, 3).map(strip).map(esc) : []), sp && sp.items[0] ? esc(strip(sp.items[0])) : '']);
       const focus = fo ? li(fo.items.map(strip).map(esc)) : '';
       const head = `<div class="pl-title">📋 Tonight · ${esc(house)}${lanes ? ' ' + esc(lanes) : ''}</div><div class="pl-sub">${p.sub.filter(x => !/^Lanes /.test(x)).map(esc).join(' · ')}</div>`;
       const body = `${head}
@@ -264,7 +273,7 @@
           const bl = Object.entries(L).filter(([, o]) => o.n >= 4).sort((a, z) => (z[1].x + 4 * allRate) / (z[1].n + 4) - (a[1].x + 4 * allRate) / (a[1].n + 4))[0];
           if (bl) bits.push(`line ${esc(bl[0])}: ${bl[1].x} X in ${bl[1].n}`);
         }
-        if (jbWhy[b]) { const plain = (t) => String(t).replace(/<[^>]+>/g, ''), w = plain(jbWhy[b]); for (let i = bits.length - 1; i >= 0; i--) if (w.includes(plain(bits[i]))) bits.splice(i, 1); bits.unshift(`<b>Why:</b> ${jbWhy[b]}`); }
+        if (jbWhy[b]) { const plain = (t) => String(t).replace(/<[^>]+>/g, ''), w = plain(jbWhy[b]); for (let i = bits.length - 1; i >= 0; i--) { const b1 = plain(bits[i]); if (w.includes(b1) || w.includes(b1.split(',')[0]) || w.includes(b1.split(',')[0].replace(/^Game Day /, 'Game Day here '))) bits.splice(i, 1); } bits.unshift(`<b>Why:</b> ${jbWhy[b]}`); }
         const bk = lastBack(b); if (bk) bits.push(`bring back: ${bk}`);
         if (yours[b] && !bits.length) bits.push('no history here yet: tonight is the test (tap 🛣️ Lane / 🎳 Ball and your Eye read on its shots)');
         return `<li><b>${esc(b)}</b> · <span style="color:var(--accent,#5fd3b3)">${esc(job(b))}</span>${bits.length ? `<div class="small">${bits.join(' · ')}</div>` : ''}</li>`;
