@@ -6,7 +6,7 @@
 
 (function () {
   // Bump this string each build so pages can display it and cache-bust resources.
-  const APP_VERSION = 'v217-beta154';
+  const APP_VERSION = 'v218-beta155';
   const KEYS = {
     CSV_CACHE: 'bt_csv_cache_v1',          // stringified { savedAt, name, rows }
     BOWLER: 'bt_bowler_v1',               // stringified object
@@ -81,6 +81,7 @@
 
   function lsSet(key, value) {
     localStorage.setItem(key, JSON.stringify(value));
+    try { spareMemo.clear(); } catch (_e) {}
   }
 
   function lsMergeObject(key, patchObj) {
@@ -664,7 +665,16 @@
     return { weight: Number.isFinite(w) && w >= 6 && w <= 16 ? w : null, resurfacedAt: Number(c.resurfacedAt) || 0, retired: c.retired === true, retiredAt: Number(c.retiredAt) || 0, spare: c.spare === true ? true : c.spare === 'dual' ? 'dual' : c.spare === false ? false : null };
   }
   // 🎯 Spare ball: what you marked in Tune wins; otherwise plastic / polyester covers count as spare balls.
+  // Speed: the answer is cached per ball name for a few seconds (it was being worked out thousands of times per shot,
+  // re-reading your whole history each time). Saving ball care, your ball list or a night clears the cache.
+  const spareMemo = new Map(); let spareMemoAt = 0;
   function isSpareBall(rowOrName) {
+    const n0 = typeof rowOrName === 'string' ? rowOrName : ballName(rowOrName);
+    const now = Date.now(); if (now - spareMemoAt > 4000) { spareMemo.clear(); spareMemoAt = now; }
+    if (n0 && spareMemo.has(n0)) return spareMemo.get(n0);
+    const v = isSpareBall0(rowOrName); if (n0) spareMemo.set(n0, v); return v;
+  }
+  function isSpareBall0(rowOrName) {
     const row = typeof rowOrName === 'string' ? null : rowOrName;
     const n = typeof rowOrName === 'string' ? rowOrName : ballName(row);
     const mk = ballCareFor(n).spare;

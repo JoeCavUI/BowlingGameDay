@@ -58,6 +58,14 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v218-beta155
+
+- Speed fix: the spare-ball check (run for every logged shot in your history while Coach and the house notes redraw) re-read your whole history each time. It's now cached for a few seconds and cleared on any save. Logging a shot went from about 3 s to 0.2 s on a desktop; the night report and Arsenal open faster too.
+- Witsee: newer files' timing columns are read (pushaway, backswing, downswing and approach times, release reversal), plus release height and loft angle as tracked numbers.
+  - Night report sensor panel: ⏱️ Timing (typical tonight), and when your backswing grew 0.3 ft+ and stayed there ("watch your pushaway height").
+  - Start to finish also tracks release height, loft angle (steeper / flatter), pushaway, downswing and approach time.
+  - Game by game adds Swing, Release ht and Downswing when the file has them.
+
 ## Changes in v217-beta154
 
 - Repeatability: Speed uses the Witsee when 5+ shots have it (within ±0.3 mph of the night's middle, planned speed changes left out); your feel taps only when there's no sensor.

@@ -28,6 +28,12 @@
     skid:     ['skiddistanceft', 'skid'],
     hook:     ['hookdistanceft', 'hook'],
     roll:     ['rolldistanceft', 'roll'],
+    // Newer Witsee files: timing (seconds) and release reversal
+    push:     ['pushawaytimes', 'pushawaytime'],
+    backT:    ['backswingtimes', 'backswingtime'],
+    down:     ['downswingtimes', 'downswingtime'],
+    appr:     ['approachtimes', 'approachtime'],
+    revr:     ['releasereversal'],
     flare:    ['trackflare', 'flare'],
     hole:     ['sensorhole'],
     sensor:   ['sensorname', 'sensor'],
@@ -39,7 +45,7 @@
     spare:    ['isspare'],
     foul:     ['isfoul'],
   };
-  const NUM = ['n', 'rpm', 'speed', 'avgSpeed', 'rot', 'tilt', 'loft', 'loftAng', 'bounce', 'swing', 'relH', 'skid', 'hook', 'roll', 'flare', 'papR', 'papD'];
+  const NUM = ['n', 'rpm', 'speed', 'avgSpeed', 'rot', 'tilt', 'loft', 'loftAng', 'bounce', 'swing', 'relH', 'skid', 'hook', 'roll', 'flare', 'papR', 'papD', 'push', 'backT', 'down', 'appr', 'revr'];
 
   // What each number is called on screen, its unit, how to print it, and how big a change is worth mentioning.
   const M = {
@@ -52,6 +58,12 @@
     skid:  { label: 'Skid', unit: 'ft', dp: 0, step: 2 },
     hook:  { label: 'Hook', unit: 'ft', dp: 0, step: 2 },
     roll:  { label: 'Roll', unit: 'ft', dp: 1, step: 2 },
+    relH:  { label: 'Release height', unit: 'ft', dp: 2, step: 0.1 },
+    loftAng: { label: 'Loft angle', unit: '°', dp: 0, step: 3 },
+    push:  { label: 'Pushaway time', unit: 's', dp: 2, step: 0.12 },
+    backT: { label: 'Backswing time', unit: 's', dp: 2, step: 0.03 },
+    down:  { label: 'Downswing time', unit: 's', dp: 2, step: 0.03 },
+    appr:  { label: 'Approach time', unit: 's', dp: 2, step: 0.15 },
     papO:  { label: 'PAP over', unit: 'in', dp: 2, step: 0.125 },
     papU:  { label: 'PAP up', unit: 'in', dp: 2, step: 0.125 },
   };
@@ -129,7 +141,7 @@
   // Bullet list of what changed between two groups of throws (only changes big enough to matter).
   function changes(A, B, fields) {
     const a = stats(A), b = stats(B), out = [];
-    (fields || ['speed', 'rpm', 'rot', 'tilt', 'loft', 'swing', 'papO', 'papU']).forEach(f => {
+    (fields || ['speed', 'rpm', 'rot', 'tilt', 'loft', 'swing', 'relH', 'loftAng', 'push', 'down', 'appr', 'papO', 'papU']).forEach(f => {
       if (!a[f] || !b[f]) return; const d = b[f].avg - a[f].avg;
       if (Math.abs(d) >= M[f].step) out.push({ f, d, from: a[f].avg, to: b[f].avg });
     });
@@ -138,6 +150,7 @@
   const changeText = (c) => {
     if (c.f === 'papO') return `PAP moved ${frac(Math.abs(c.d))} ${c.d < 0 ? 'in (less over)' : 'out (more over)'}`;
     if (c.f === 'papU') return `PAP moved ${frac(Math.abs(c.d))} ${c.d > 0 ? 'up' : 'down'}`;
+    if (c.f === 'loftAng') return `Loft angle ${c.d < 0 ? 'steeper (coming down more)' : 'flatter (more forward)'} by ${fmt(c.f, Math.abs(c.d))}° (${fmt(c.f, c.from)} → ${fmt(c.f, c.to)})`;
     return `${M[c.f].label} ${c.d > 0 ? 'up' : 'down'} ${fmt(c.f, Math.abs(c.d))}${U(c.f)} (${fmt(c.f, c.from)} → ${fmt(c.f, c.to)})`;
   };
 
@@ -285,8 +298,9 @@
   function byGame(pairs) {
     const g = {}; pairs.filter(p => p.first).forEach(p => { const n = Number(p.sh.gameNo) || 1; (g[n] = g[n] || []).push(p.x); });
     const nos = Object.keys(g).map(Number).sort((a, b) => a - b); if (nos.length < 2) return '';
-    const rows = nos.map(n => { const s = stats(g[n]); return row([`Game ${n}`, String(g[n].length)].concat(['speed', 'rpm', 'rot', 'loft'].map(f => s[f] ? fmt(f, s[f].avg) : '—'))); });
-    return `<div style="margin-top:10px"><b>Game by game</b>${table(['', 'Shots', 'mph', 'rpm', 'Rotation', 'Loft'], rows)}</div>`;
+    const all = stats(pairs.filter(p => p.first).map(p => p.x)), xf = ['swing', 'relH', 'down'].filter(f => all[f]);
+    const rows = nos.map(n => { const s = stats(g[n]); return row([`Game ${n}`, String(g[n].length)].concat(['speed', 'rpm', 'rot', 'loft'].concat(xf).map(f => s[f] ? fmt(f, s[f].avg) : '—'))); });
+    return `<div style="margin-top:10px"><b>Game by game</b>${table(['', 'Shots', 'mph', 'rpm', 'Rotation', 'Loft'].concat(xf.map(f => ({ swing: 'Swing', relH: 'Release ht', down: 'Downswing s' })[f])), rows)}</div>`;
   }
 
   function driftList(T) {
@@ -322,6 +336,12 @@
     if (roll && skid && roll.avg < 4) parts.push(`<div class="small" style="margin-top:6px">The ball skidded about <b>${fmt('skid', skid.avg)} ft</b> and rolled only about <b>${fmt('roll', roll.avg)} ft</b> before the pins: it's still finishing its hook at the pins, not rolling into them.</div>`);
     const dr = driftList(pairs.length && !few ? pairs.map(p => p.x).sort((a, b) => a.t - b.t) : T);
     if (!few) parts.push(`<div style="margin-top:10px"><b>Start to finish</b> <span class="small dim">(first third vs last third)</span>${dr.length ? `<ul class="nr-list">${dr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Your release held steady from start to finish.</div>'}</div>`);
+    // ⏱️ Timing (newer Witsee files): tonight's typical pushaway, backswing, downswing and approach, and when the swing grew.
+    try { const tf = ['push', 'backT', 'down', 'appr'].filter(f => vals(T, f).length >= 5);
+      if (tf.length) { const sw = T.filter(x => isFinite(x.swing)).sort((a, b) => a.t - b.t); let grew = '';
+        if (sw.length >= 9) { const base = median(sw.slice(0, Math.floor(sw.length / 3)).map(x => x.swing)); const at = sw.findIndex((x, i) => i >= 2 && sw.slice(i, i + 3).length === 3 && sw.slice(i, i + 3).every(y => y.swing >= base + 0.3));
+          if (at >= 0) grew = ` Your backswing grew from about ${fmt('swing', base)} ft to ${fmt('swing', median(sw.slice(at).map(x => x.swing)))} ft from throw ${sw[at].n || at + 1} (${new Date(sw[at].t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}) and stayed there: watch your pushaway height.`; }
+        parts.push(`<div style="margin-top:10px"><b>⏱️ Timing</b> <span class="small dim">(typical tonight)</span><div class="small">${tf.map(f => `${M[f].label.replace(' time', '')} ${fmt(f, median(vals(T, f)))} s`).join(' · ')}.${grew}</div></div>`); } } catch (_e) {}
     // 🎯 Target release (Bowler profile): tonight and each game against the release you're working toward.
     try { const tg = (lsGet('bt_bowler_v1', {}) || {}).target; if (tg && !sensorOnly) {
       const F = ['speed', 'tilt', 'rot', 'loft', 'swing'].filter(f => tg[f] != null && isFinite(tg[f]));
