@@ -6,7 +6,7 @@
 
 (function () {
   // Bump this string each build so pages can display it and cache-bust resources.
-  const APP_VERSION = 'v218-beta155';
+  const APP_VERSION = 'v219-beta156';
   const KEYS = {
     CSV_CACHE: 'bt_csv_cache_v1',          // stringified { savedAt, name, rows }
     BOWLER: 'bt_bowler_v1',               // stringified object
@@ -1970,7 +1970,7 @@
   function isLefty() { try { return /^l/i.test(String((lsGet(KEYS.BOWLER, {}) || {}).handedness || '')); } catch (_e) { return false; } }
   function splitCause(z, lefty) {
     if (lefty == null) lefty = isLefty();
-    const w = z && z.who; if (w === 'me') return 'exec'; if (w === 'lane') return 'lane'; if (w === 'ball') return 'ball';
+    const w = z && z.who; if (w === 'me') return 'exec'; if (w === 'lane') return 'lane'; if (w === 'ball') return 'ball'; if (w === 'match') return 'match';
     const f = String((z && z.fault) || '');
     if (Number(z && z.executionQuality) === 1 || (f && !/^(none|unsure)$/i.test(f))) return 'exec';
     const m = String((z && z.miss) || ''), inMiss = lefty ? 'rightMiss' : 'leftMiss', outMiss = lefty ? 'leftMiss' : 'rightMiss';
@@ -1978,7 +1978,7 @@
     if (m === outMiss) return 'outside';
     return 'good';
   }
-  const SPLIT_CAUSE = { exec: 'poor shot', nohold: "missed inside, didn't hold", outside: 'missed outside, no recovery', good: 'on mark', lane: 'lane (your call)', ball: 'ball (your call)' };
+  const SPLIT_CAUSE = { exec: 'poor shot', nohold: "missed inside, didn't hold", outside: 'missed outside, no recovery', good: 'on mark', lane: 'lane (your call)', ball: 'ball (your call)', match: 'matchup (your call)' };
   function splitRows(sess, lefty) {
     if (lefty == null) lefty = isLefty();
     const all = ((sess && sess.shots) || []).filter(z => z && z.type !== 'gameStart');
@@ -1999,6 +1999,21 @@
     const held = lefty ? 'rightRecovered' : 'leftHeld', not = lefty ? 'rightMiss' : 'leftMiss'; let h = 0, n = 0;
     (sessList || []).forEach(S => ((S && S.shots) || []).forEach(z => { if (!z || z.type === 'gameStart' || z.isFill || Number(z.shotNo) >= 2 || Number(z.executionQuality) === 1) return; if (z.miss === held) { h++; n++; } else if (z.miss === not) n++; }));
     return { held: h, n };
+  }
+  // 🔋 Ball stability at a house: across nights, the first half of each night's run with the ball vs the second half
+  // (first-ball shots, poor shots left out; a run needs 6+ shots). Holds up, fades or comes in. Plus Witsee hook spread when there.
+  function ballStability(sessList, ball) {
+    const e = { n: 0, P: 0, X: 0 }, l = { n: 0, P: 0, X: 0 }, hk = []; let nights = 0;
+    const sx = (z) => { const L = z.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || z.leaveTag === 'Strike'; };
+    (sessList || []).forEach(S => { const A = ((S && S.shots) || []).filter(z => z && z.type !== 'gameStart' && !z.isFill && !(Number(z.shotNo) >= 2) && z.ball === ball && Number(z.executionQuality) !== 1).sort((a, z) => (a.at || 0) - (z.at || 0));
+      A.forEach(z => { const h = z.sensor && Number(z.sensor.hook); if (isFinite(h) && h > 0) hk.push(h); });
+      if (A.length < 6) return; nights++; const h = Math.floor(A.length / 2);
+      A.forEach((z, i) => { const o = i < h ? e : i >= A.length - h ? l : null; if (!o) return; o.n++; if (isPocketHit(z)) o.P++; if (sx(z)) o.X++; }); });
+    const pc = (o) => o.n ? Math.round(o.P / o.n * 100) : null, d = e.n >= 8 && l.n >= 8 ? pc(l) - pc(e) : null;
+    const tag = d == null || nights < 2 ? '' : d <= -15 ? 'fades' : d >= 15 ? 'comes in' : Math.abs(d) < 10 ? 'holds up' : '';
+    let hsd = null; if (hk.length >= 8) { const m = hk.reduce((a, b) => a + b, 0) / hk.length; hsd = Math.round(Math.sqrt(hk.reduce((a, b) => a + (b - m) ** 2, 0) / hk.length) * 10) / 10; }
+    const text = tag ? `${tag === 'fades' ? '🪫 fades' : tag === 'holds up' ? '🔋 holds up' : '📈 comes in'}: pocket ${pc(e)}% → ${pc(l)}% early vs late in its run (${nights} night${nights === 1 ? '' : 's'})${tag === 'fades' ? ', have the next ball ready' : ''}${hsd != null ? ` · Witsee hook ±${hsd} ft` : ''}` : '';
+    return { nights, e, l, d, tag, hookSd: hsd, text };
   }
   function isSplit(pins) {
     const S = new Set((pins || []).map(Number)); if (S.has(1) || S.size < 2) return false;
@@ -2233,7 +2248,7 @@
     renderNav,
     speak, stopSpeaking, isSpeaking, wireReadAloud, speechText,
     isTestMode, hasTestData, enterTestMode, exitTestMode, resetTestData, checkForUpdate,
-    exportBackup, buildBackup, appDataKeys, scoreGame, standingPins, isSplit, splitRows, splitCause, holdCount, SPLIT_CAUSE, isLefty, normPocket, normExit, normMiss, normalizeShot, isPocketHit, execScore, execRated, inferLanes, splitPair,
+    exportBackup, buildBackup, appDataKeys, scoreGame, standingPins, isSplit, splitRows, splitCause, holdCount, ballStability, SPLIT_CAUSE, isLefty, normPocket, normExit, normMiss, normalizeShot, isPocketHit, execScore, execRated, inferLanes, splitPair,
     importBackupFile,
     lastBackupAt,
     setupStatus,

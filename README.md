@@ -58,6 +58,14 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v219-beta156
+- 🎳🛣️ Matchup: the Was it… row is now 🙋 Me / 🎳🛣️ Matchup (ball and lane together). Coach sorts out ball or line: same lane twice = that lane's line; high then light on one lane = the ball is over/under (calmer ball); high on one lane, light on the other = a line per lane; already moved = change balls; otherwise line first, ball next. Older Ball / Lane calls still count.
+- 🔔 Early warning while striking: still striking but 2 of the last 3 shots tapped 🧱 Wall or Too early → keep throwing it, have the calmer ball ready.
+- 😬 Two tight swings in a row → Coach: you're helping it, release first. Night report Bottom line counts tight shots vs free swings.
+- 🪟 Hook window watch (Witsee): each ball's hook distance start to finish, the throw where it got shorter and stayed short, which kind (reading earlier / skidding late / back end gave up), and whether your release changed at the same time.
+- 📡 Witsee: throws are timed by when you threw them (ThrowMadeAt), not when they reached the phone (late after a lost connection), so shots match correctly. Misread speeds under 8 mph are ignored. Hook window says when the hook got longer.
+- 🔋 Ball stability at a house (bag card and night report balls): holds up / fades / comes in, early vs late in each night's run with the ball (2+ nights), plus Witsee hook spread.
+
 ## Changes in v218-beta155
 
 - Speed fix: the spare-ball check (run for every logged shot in your history while Coach and the house notes redraw) re-read your whole history each time. It's now cached for a few seconds and cleared on any save. Logging a shot went from about 3 s to 0.2 s on a desktop; the night report and Arsenal open faster too.

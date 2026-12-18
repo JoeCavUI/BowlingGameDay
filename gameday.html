@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Day</title>
-  <link rel="stylesheet" href="styles.css?v=218" />
+  <link rel="stylesheet" href="styles.css?v=219" />
 </head>
 <body data-page="gameday">
   <div class="navlinks"></div>
@@ -245,7 +245,7 @@
           </details>
 
           <div class="gd-swing" id="swingRow"><span class="small">Swing felt</span><button type="button" class="gd-swc" data-swing="free">🙂 Free</button><button type="button" class="gd-swc" data-swing="tight">😬 Tight</button></div>
-          <div class="gd-swing" id="whoRow"><span class="small"><b>Was it…</b></span><button type="button" class="gd-swc" data-who="me">🙋 Me</button><button type="button" class="gd-swc" data-who="ball">🎳 Ball</button><button type="button" class="gd-swc" data-who="lane">🛣️ Lane</button></div>
+          <div class="gd-swing" id="whoRow"><span class="small"><b>Was it…</b></span><button type="button" class="gd-swc" data-who="me">🙋 Me</button><button type="button" class="gd-swc" data-who="match" title="The ball and the lane together: the ball read the lane wrong. Coach works out ball or line.">🎳🛣️ Matchup</button></div>
           <button class="btn gd-log" id="log">Log this shot</button>
           <div id="faultNote" class="gd-faultnote" style="display:none"></div>
         </div>
@@ -339,18 +339,18 @@
     </div>
   </div>
 
-  <script src="app.js?v=218"></script>
-  <script src="coach.js?v=218"></script>
-  <script src="pinpal.js?v=218"></script>
-  <script src="history.js?v=218"></script>
-  <script src="profile.js?v=218"></script>
-  <script src="chart.js?v=218"></script>
-  <script src="plan.js?v=218"></script>
-  <script src="insight.js?v=218"></script>
-  <script src="eyes.js?v=218"></script>
-  <script src="cloud.js?v=218"></script>
-  <script src="sensor.js?v=218"></script>
-  <script src="housecard.js?v=218"></script>
+  <script src="app.js?v=219"></script>
+  <script src="coach.js?v=219"></script>
+  <script src="pinpal.js?v=219"></script>
+  <script src="history.js?v=219"></script>
+  <script src="profile.js?v=219"></script>
+  <script src="chart.js?v=219"></script>
+  <script src="plan.js?v=219"></script>
+  <script src="insight.js?v=219"></script>
+  <script src="eyes.js?v=219"></script>
+  <script src="cloud.js?v=219"></script>
+  <script src="sensor.js?v=219"></script>
+  <script src="housecard.js?v=219"></script>
   <script>
     BT.renderNav('gameday');
     BT.wireReadAloud(document.getElementById('coachSpeak'), () => { const q = document.querySelector('#coachText .gd-q1'), full = document.querySelector('#coachFull'); if (q && full && full.hidden) return q.innerText; return ((document.getElementById('coachText') || {}).innerText || '').split('\n').filter(l => !/^(Why & what's next|What Coach is using|Why ›|Less ‹)/i.test(l.trim())).join('\n'); });
@@ -1141,7 +1141,7 @@ function selectedPills(container) {
     // 🙂/😬 How your swing felt: free (you could relax and let it go) or tight (steering, forcing, guiding)
     let swingFeel = '';
     BT.$all('#swingRow [data-swing]').forEach(b => b.addEventListener('click', () => { swingFeel = swingFeel === b.dataset.swing ? '' : b.dataset.swing; BT.$all('#swingRow [data-swing]').forEach(x => x.classList.toggle('on', x.dataset.swing === swingFeel)); }));
-    // 🙋 / 🎳 / 🛣️ Was it me, the ball or the lane? One tap, optional. "Me" also counts as a poor shot if you didn't rate execution.
+    // 🙋 / 🎳🛣️ Was it me, or the matchup (ball and lane together)? One tap, optional. "Me" also counts as a poor shot if you didn't rate execution.
     let whoSel = '';
     const paintWho = () => BT.$all('#whoRow [data-who]').forEach(x => x.classList.toggle('on', x.dataset.who === whoSel));
     BT.$all('#whoRow [data-who]').forEach(b => b.addEventListener('click', () => { whoSel = whoSel === b.dataset.who ? '' : b.dataset.who; paintWho(); }));
@@ -2371,15 +2371,40 @@ function saveCurrentSessionDraft() {
         eyes = eyes.map(x => Object.assign({}, x, { text: bagOnly(x.text, bag0, ars0) })).filter(x => x.text); } catch (_e) {}
       if (r._hold) eyes = []; // a poor shot: no lane talk until the next good one
       const eyesHtml = eyes.length ? `<div class="gd-eyes">${eyes.slice(0, 1).map(x => `<div class="small" style="opacity:1">${escapeHtml(x.text)}</div>`).join('')}</div>` : '';
-      // 🙋 / 🎳 / 🛣️ Your own calls on the last two shots beat the app's guess: "me" = don't move, "lane" twice on a lane = move, "ball" twice = switch.
+      // 🙋 / 🎳🛣️ Your own calls on the last shots beat the app's guess: "me" = don't move, "matchup" = Coach works out ball or line (older "lane" / "ball" calls still count).
       let W = null; try { const L = sessionShots.filter(x => x && x.type !== 'gameStart' && !x.isFill && !(Number(x.shotNo) >= 2));
         const a = L[0], b = L[1], lf = isLeftyBowler(), inW = lf ? 'right' : 'left', outW = lf ? 'left' : 'right';
         const sx = (x) => { const lv = x.leaves || []; return lv.includes('Strike') || lv.includes('Brooklyn') || x.leaveTag === 'Strike'; }; // a "lane" or "ball" call only counts on a shot that didn't strike
         if (a && b && a.who === 'me' && b.who === 'me') W = { tone: 'warn', key: 'who:me:' + a.id, text: `🙋 You called your last two shots yourself: don't move. Reset your speed and target, and make your shot.` };
+        else if (a && b && a.swing === 'tight' && b.swing === 'tight') W = { tone: 'warn', key: 'who:tight:' + a.id, text: `😬 Two tight swings in a row: you're helping it. Release first (stay tall, stay slow, just roll it); the ball or line decision comes next.` };
+        else if (a && sx(a) && L.slice(0, 3).filter(x => (x.obs || []).some(o => o === 'Midlane wall' || o === 'Too early')).length >= 2) {
+          // 🔔 Still striking, but reading earlier: keep throwing it, get the next ball ready (don't change while it strikes).
+          const bagNames = [...el.ball.options].map(o => o.value).filter(Boolean), calm = BT.calmBalls ? BT.calmBalls(bagNames, { exclude: [a.ball] }).slice(0, 1) : [];
+          const nx = calm.length ? calm[0].n : (r && r.ballSuggestion && r.ballSuggestion !== a.ball ? r.ballSuggestion : '');
+          W = { tone: 'warn', key: 'who:early:' + a.id, text: `🔔 Still striking, but it's reading earlier. Keep throwing ${a.ball || 'it'}, and have ${nx || 'a calmer ball'} ready.` }; }
+        else if (a && a.who === 'match' && !sx(a) && L.slice(1, 3).some(x => x.who === 'match' && !sx(x))) {
+          // 🎳🛣️ Matchup twice in 3 shots: Coach sorts out ball or line.
+          // Same lane twice (other lane fine) = that lane's line. High and light on one lane = the ball is over/under: calmer ball.
+          // High on one lane, light on the other = the lanes differ: a line per lane. Already moved = change balls. Otherwise line first, ball next.
+          const b2 = L.slice(1, 3).find(x => x.who === 'match' && !sx(x));
+          const hi = (x) => /high|Brooklyn/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed right' : 'Missed left'), lo = (x) => /light/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed left' : 'Missed right');
+          const la = String(a.lane || ''), lb = String(b2.lane || ''), same = la && la === lb;
+          const moved = [a, b2].some(x => (x.changed || []).includes('feet') || (x.changed || []).includes('ball'));
+          const bagNames = [...el.ball.options].map(o => o.value).filter(Boolean), calm = BT.calmBalls ? BT.calmBalls(bagNames, { exclude: [a.ball] }).slice(0, 1) : [];
+          const pick = r && r.ballSuggestion && r.ballSuggestion !== a.ball ? r.ballSuggestion : '';
+          const dir = hi(a) && hi(b2) ? `move ${inW} (feet and eyes)` : lo(a) && lo(b2) ? `move ${outW} (feet and eyes)` : '';
+          const mixed = (hi(a) && lo(b2)) || (lo(a) && hi(b2));
+          let t;
+          if (same && mixed) t = `🎳🛣️ High, then light on lane ${la}: the ball is over/under (reading the dry too hard, skidding through the oil). That's the ball: go calmer${calm.length ? `: ${calm[0].n}` : pick ? `: ${pick}` : ''}, same line.`;
+          else if (same) t = `🎳🛣️ Matchup twice on lane ${la}, the other lane is fine: it's that lane. ${dir ? dir[0].toUpperCase() + dir.slice(1) : 'Move with the miss'} on lane ${la} only.`;
+          else if (mixed && la && lb) t = `🎳🛣️ Lane ${hi(a) ? la : lb} high, lane ${hi(a) ? lb : la} light: the lanes play different. Not the ball: play a line per lane (↔️), ${inW} on the high lane, ${outW} on the light one.`;
+          else if (moved) t = `🎳🛣️ You already moved and it's still the matchup: that's the ball. Change balls${pick ? ` (Coach's pick: ${pick})` : calm.length ? ` (${calm[0].n})` : ''}.`;
+          else t = `🎳🛣️ Matchup on both lanes: line first (cheaper), ${dir || 'move with the miss'}, 2 boards. Still off after the move? Change balls${pick ? ` (${pick})` : ''}.`;
+          W = { tone: 'move', key: 'who:match:' + a.id, text: t }; }
         else if (a && a.who === 'lane' && !sx(a)) { const b2 = L.slice(1).find(x => String(x.lane || '') === String(a.lane || '')); if (b2 && b2.who === 'lane' && !sx(a) && !sx(b2)) { const hi = (x) => /high|Brooklyn/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed right' : 'Missed left'), lo = (x) => /light/i.test(x.pocket || '') || x.pocket === (lf ? 'Missed left' : 'Missed right');
           const dir = hi(a) && hi(b2) ? `both high: move ${inW} (feet and eyes)` : lo(a) && lo(b2) ? `both light: move ${outW} (feet and eyes)` : 'move with the miss';
           W = { tone: 'move', key: 'who:lane:' + a.id, text: `🛣️ You called the lane twice on lane ${a.lane || ''}, ${dir}. Adjust on that lane only.` }; } }
-        else if (a && ((a.obs || []).includes('Midlane wall') || L.slice(0, 3).filter(x => (x.obs || []).includes('Midlane wall')).length >= 2)) {
+        else if (a && !sx(a) && ((a.obs || []).includes('Midlane wall') || L.slice(0, 3).filter(x => (x.obs || []).includes('Midlane wall')).length >= 2)) {
           // 🧱 Hit a wall in the midlane: calmer ball from the same spot (or 1–2 right), not left.
           const bagNames = [...el.ball.options].map(o => o.value).filter(Boolean), calm = BT.calmBalls ? BT.calmBalls(bagNames, { exclude: [a.ball] }).slice(0, 2) : [];
           W = { tone: 'move', key: 'who:wall:' + a.id, text: `🧱 Midlane wall: don't move ${inW} first (more angle into the dry boards). Go calmer from the same spot, or 1–2 ${outW}${calm.length ? `: ${calm.map(c => `${c.n}${c.tag ? ` (${c.tag})` : ''}`).join(', then ')}` : ': your most polished, lowest-flare ball'}. Polished keeps energy for the pins; a dull weak ball can roll out. If it still reads, add a little loft. Keep your release.` };

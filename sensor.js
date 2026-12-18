@@ -13,7 +13,7 @@
 
   // Column names as each sensor writes them (lower case, spaces and symbols removed before matching).
   const COLS = {
-    t:        ['createdatutc', 'createdat', 'timestamp', 'time', 'datetime', 'date'],
+    t:        ['throwmadeatutc', 'throwmadeat', 'createdatutc', 'createdat', 'timestamp', 'time', 'datetime', 'date'],
     n:        ['thrownumber', 'throw', 'shot', 'shotnumber'],
     rpm:      ['releaserpm', 'revrate', 'rpm', 'revs'],
     speed:    ['ballreleasespeedmph', 'releasespeedmph', 'releasespeed', 'ballspeed', 'speedmph', 'speed'],
@@ -97,16 +97,20 @@
     const head = rows[0].map(key), idx = {};
     Object.entries(COLS).forEach(([f, names]) => { const i = names.map(n => head.indexOf(n)).find(i => i >= 0); if (i != null && i >= 0) idx[f] = i; });
     if (idx.t == null || (idx.speed == null && idx.rpm == null)) return { error: "This doesn't look like a sensor file: it needs a time column and speed or rev rate." };
+    const tcI = ['createdatutc', 'createdat'].map(n => head.indexOf(n)).find(i => i >= 0) ?? -1;
     const throws = [];
     rows.slice(1).forEach((r, k) => {
       const o = {};
       Object.entries(idx).forEach(([f, i]) => { const v = (r[i] ?? '').trim(); o[f] = NUM.includes(f) ? (v === '' || isNaN(Number(v)) ? null : Number(v)) : v; });
+      // Throw time = when you threw it (ThrowMadeAt). CreatedAt is when it reached the phone: minutes later if the sensor lost the phone.
+      if (!o.t && tcI >= 0) o.t = (r[tcI] ?? '').trim();
       let t = Date.parse(o.t); if (!isFinite(t) && /^\d{9,13}$/.test(String(o.t))) t = Number(o.t) * (String(o.t).length <= 10 ? 1000 : 1);
       if (!isFinite(t)) return;
       o.t = t; if (o.n == null) o.n = k + 1;
       // PAP from millimetres to inches: over = right of the grip for a righty, up = toward the fingers (the file counts down).
       if (o.papR != null) o.papO = o.papR / 25.4;
       if (o.papD != null) o.papU = -o.papD / 25.4;
+      if (o.speed != null && o.speed < 8) o.speed = null; // a misread (e.g. 1.8 mph): not a real release speed
       o.spare = /^true|1|yes$/i.test(String(o.spare || ''));
       o.foul = /^true|1|yes$/i.test(String(o.foul || ''));
       throws.push(o);
@@ -309,6 +313,29 @@
     return changes(T.slice(0, third), T.slice(-third)).map(changeText);
   }
 
+  // 🪟 Per ball (9+ throws with a hook distance): did the hook window shorten and stay short, and which kind?
+  // Kind: skid got shorter = it started reading earlier (dry midlane); skid got longer = it skidded and turned late (oil moved down).
+  function hookWatch(X) {
+    const by = new Map(); X.filter(x => isFinite(x.hook) && x.t).forEach(x => { const k = x._b || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(x); });
+    const out = [];
+    by.forEach((A, b) => { if (A.length < 9) return; A.sort((p, q) => p.t - q.t);
+      const third = Math.floor(A.length / 3), H0 = median(A.slice(0, third).map(x => x.hook)), drop = Math.max(1.5, H0 * 0.2);
+      const at = A.findIndex((x, i) => i >= 2 && i + 3 <= A.length && A.slice(i, i + 3).every(y => y.hook <= H0 - drop) && median(A.slice(i).map(y => y.hook)) <= H0 - drop * 0.75);
+      const nm = b ? `<b>${esc(b)}:</b> ` : '', sd = Math.sqrt(A.reduce((s, x) => s + (x.hook - median(A.map(y => y.hook))) ** 2, 0) / A.length);
+      if (at < 0) { const He = median(A.slice(-third).map(x => x.hook)); out.push(`${nm}${He - H0 >= drop ? 'hook window got longer' : 'held steady'}: hook about ${fmt('hook', H0)} ft at the start, ${fmt('hook', He)} ft at the end${sd >= 2 ? ` (shot to shot it varied about ±${fmt('hook', sd)} ft)` : ''}.`); return; }
+      const H1 = median(A.slice(at).map(x => x.hook)), sk = A.slice(0, at).map(x => x.skid).filter(isFinite), sk1 = A.slice(at).map(x => x.skid).filter(isFinite);
+      const S0 = median(sk), S1 = median(sk1), ds = S0 != null && S1 != null ? S1 - S0 : 0;
+      const when = `${A[at].n ? 'throw ' + A[at].n : 'shot ' + (at + 1)} (${new Date(A[at].t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })})`;
+      const kind = ds <= -3 ? ` Skid got shorter (${fmt('skid', S0)} → ${fmt('skid', S1)} ft): <b>it started reading earlier</b>, the midlane dried. Calmer, polished ball or a little right, not left.`
+        : ds >= 3 ? ` Skid got longer (${fmt('skid', S0)} → ${fmt('skid', S1)} ft): <b>it skidded and turned late</b>, the oil moved down. Earlier ball or more surface.`
+        : ` Skid held (about ${fmt('skid', S0)} ft): the turn itself got shorter, the back end gave up. Smoother ball or a little more speed.`;
+      // Same throw, your release changed too? Then it may be you, not the lane.
+      const me = ['speed', 'rpm', 'rot', 'loft'].map(f => { const a = median(A.slice(0, at).map(x => x[f]).filter(isFinite)), c = median(A.slice(at).map(x => x[f]).filter(isFinite)); return a != null && c != null && Math.abs(c - a) >= M[f].step ? `${M[f].label.toLowerCase()} ${fmt(f, a)} → ${fmt(f, c)}` : ''; }).filter(Boolean);
+      const meTxt = me.length ? ` <b>But your release changed at the same time</b> (${me.join(', ')}): check that first, it may be you, not the lane.` : '';
+      out.push(`${nm}hook window got shorter, about ${fmt('hook', H0)} → ${fmt('hook', H1)} ft, from ${when} and stayed short.${kind}${meTxt}`); });
+    return out;
+  }
+
   function profilePap() { try { const b = lsGet('bt_bowler_v1', {}) || {}; return String(b.pap || '').trim(); } catch (_e) { return ''; } }
 
   // The whole sensor panel for a night (or a sensor-only session when session is null).
@@ -342,6 +369,9 @@
         if (sw.length >= 9) { const base = median(sw.slice(0, Math.floor(sw.length / 3)).map(x => x.swing)); const at = sw.findIndex((x, i) => i >= 2 && sw.slice(i, i + 3).length === 3 && sw.slice(i, i + 3).every(y => y.swing >= base + 0.3));
           if (at >= 0) grew = ` Your backswing grew from about ${fmt('swing', base)} ft to ${fmt('swing', median(sw.slice(at).map(x => x.swing)))} ft from throw ${sw[at].n || at + 1} (${new Date(sw[at].t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}) and stayed there: watch your pushaway height.`; }
         parts.push(`<div style="margin-top:10px"><b>⏱️ Timing</b> <span class="small dim">(typical tonight)</span><div class="small">${tf.map(f => `${M[f].label.replace(' time', '')} ${fmt(f, median(vals(T, f)))} s`).join(' · ')}.${grew}</div></div>`); } } catch (_e) {}
+    // 🪟 Hook window watch: each ball's hook distance from start to finish, and the throw where it got shorter and stayed short.
+    try { const hw = hookWatch(pairs.length && !few ? pairs.filter(p => p.first).map(p => Object.assign({}, p.x, { _b: p.sh.ball })) : T.map(x => Object.assign({}, x, { _b: x.ball || D.sensorBall || '' })));
+      if (hw.length) parts.push(`<div style="margin-top:10px"><b>🪟 Hook window</b> <span class="small dim">(hook distance, start to finish, per ball)</span><ul class="nr-list">${hw.map(t => `<li>${t}</li>`).join('')}</ul></div>`); } catch (_e) {}
     // 🎯 Target release (Bowler profile): tonight and each game against the release you're working toward.
     try { const tg = (lsGet('bt_bowler_v1', {}) || {}).target; if (tg && !sensorOnly) {
       const F = ['speed', 'tilt', 'rot', 'loft', 'swing'].filter(f => tg[f] != null && isFinite(tg[f]));

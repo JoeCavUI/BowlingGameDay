@@ -149,7 +149,7 @@
       const X = all.filter(z => !BT().standingPins(z).length).length, P = all.filter(z => BT().isPocketHit(z)).length;
       const hi = all.filter(z => /high|Brooklyn/i.test(String(z.pocket || ''))).length, lo = all.filter(z => /light/i.test(String(z.pocket || ''))).length;
       const net = seq.length >= 2 ? Number(seq[seq.length - 1].feet) - Number(seq[0].feet) : 0;
-      lanes[ln] = { n: all.length, X, P, hi, lo, calls: all.filter(z => z.who === 'lane').length, start: fmt(seq[0]), end: fmt(seq[seq.length - 1]), moves, net, netDir: net ? (net > 0 ? inW : outW) : '' };
+      lanes[ln] = { n: all.length, X, P, hi, lo, calls: all.filter(z => z.who === 'lane' || z.who === 'match').length, start: fmt(seq[0]), end: fmt(seq[seq.length - 1]), moves, net, netDir: net ? (net > 0 ? inW : outW) : '' };
     });
     if (!lanes[pair[0]] || !lanes[pair[1]]) return null;
     // Did the two lanes ever play lines 2+ boards apart?
