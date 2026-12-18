@@ -58,6 +58,22 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v221-beta158
+- 🐢 "Speed felt slower": checks the Witsee first; if those shots weren't slower, it says so instead of blaming fatigue.
+- ↔️ Lanes: same pocket rate but a 20+ point carry gap now says which lane didn't carry.
+- Chicken wing: rotation up "fits the chicken wing you tagged" (only when you tagged it), not stated as fact.
+- 🔄 Rev rate: "update your Bowler page" only when your last 3 Witsee nights agree; one night is a trend to watch.
+- Ball reaction varied: blames the lane only if your speed held; otherwise "steady the speed first".
+- 📶 Witsee coverage: under 60% of shots with a reading → "leads, not answers" (and keep the phone near the approach).
+- 📡 Practice vs games: speed, tilt, rotation, loft, swing in practice vs the games (3+ practice throws).
+- 🔗 What moved together: when your backswing height moves with speed / rotation / tilt (15+ throws), one change upstream: check pushaway and tempo before your hand.
+- Misread Witsee throws (speed under 8 mph) are left out entirely.
+- 🧭 Continuation (Witsee section): your continuation window, the Witsee hook / skid on shots you tapped finished right vs rolled out vs still turning (this house when there are 5+, else all houses), by ball.
+- 🛟 Forgiveness (bag card, night report balls): saved on a miss right, light / high hits that still struck, messengers; flags a ball that's "great when perfect, weak when not". The bag card's Start pick favors forgiving balls (+) and marks down perfect-only ones (−).
+- 📨 Msgr on the Off the deck row: a messenger counts as a good finish and in Forgiveness.
+- Ball reaction and Off the deck rows wrap to two lines on a phone so labels aren't cut off (🧱 Wall was showing as "🧱 …").
+- 💪 After a weak finish: your next shot's release vs after a good finish (speed, rotation, swing, tilt). A difference = muscling it: change the matchup, not your release.
+
 ## Changes in v220-beta157
 - 🎒 One start ball: the Game Plan's First ball, the 🔮 Forecast, "Start with" and the slow-burn notes all follow the bag card's Start. The history pick becomes a practice test.
 - Backup no longer says a ball "isn't in tonight's bag" when the bag card has it.

@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Plan</title>
-  <link rel="stylesheet" href="styles.css?v=220" />
+  <link rel="stylesheet" href="styles.css?v=221" />
 </head>
 <body data-page="plan">
   <div class="navlinks"></div>
@@ -60,16 +60,16 @@
     </div>
   </div>
 
-  <script src="app.js?v=220"></script>
-  <script src="coach.js?v=220"></script>
-  <script src="pinpal.js?v=220"></script>
-  <script src="history.js?v=220"></script>
-  <script src="profile.js?v=220"></script>
-  <script src="chart.js?v=220"></script>
-  <script src="eyes.js?v=220"></script>
-  <script src="housecard.js?v=220"></script>
-  <script src="plan.js?v=220"></script>
-  <script src="insight.js?v=220"></script>
+  <script src="app.js?v=221"></script>
+  <script src="coach.js?v=221"></script>
+  <script src="pinpal.js?v=221"></script>
+  <script src="history.js?v=221"></script>
+  <script src="profile.js?v=221"></script>
+  <script src="chart.js?v=221"></script>
+  <script src="eyes.js?v=221"></script>
+  <script src="housecard.js?v=221"></script>
+  <script src="plan.js?v=221"></script>
+  <script src="insight.js?v=221"></script>
   <script>
   (function () {
     BT.renderNav('plan');
@@ -273,6 +273,7 @@
           const bl = Object.entries(L).filter(([, o]) => o.n >= 4).sort((a, z) => (z[1].x + 4 * allRate) / (z[1].n + 4) - (a[1].x + 4 * allRate) / (a[1].n + 4))[0];
           if (bl) bits.push(`line ${esc(bl[0])}: ${bl[1].x} X in ${bl[1].n}`);
           try { const st = BT.ballStability(S, b); if (st.text) bits.push(st.tag === 'fades' ? `<b>${st.text}</b>` : st.text); } catch (_e) {}
+          try { const fg = BT.ballForgiveness(BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], b, house); if (fg.text) bits.push(fg.text); } catch (_e) {}
         }
         if (jbWhy[b]) { const plain = (t) => String(t).replace(/<[^>]+>/g, ''), w = plain(jbWhy[b]); for (let i = bits.length - 1; i >= 0; i--) { const b1 = plain(bits[i]); if (w.includes(b1) || w.includes(b1.split(',')[0]) || w.includes(b1.split(',')[0].replace(/^Game Day /, 'Game Day here '))) bits.splice(i, 1); } bits.unshift(`<b>Why:</b> ${jbWhy[b]}`); }
         const bk = lastBack(b); if (bk) bits.push(`bring back: ${bk}`);

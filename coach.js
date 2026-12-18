@@ -161,7 +161,7 @@
     // Righty: exit right = deflected (weak), exit left = drove through too hard (strong). Lefty mirrored.
     const exitRaw = String(s.exit || "Didn't notice");
     let exitRead = '';
-    if (exitRaw === 'Exit straight') exitRead = 'good';
+    if (exitRaw === 'Exit straight' || exitRaw === 'Messenger') exitRead = 'good'; // 📨 a messenger = drove through with energy
     else if (exitRaw === 'Exit right') exitRead = lefty ? 'strong' : 'weak';
     else if (exitRaw === 'Exit left') exitRead = lefty ? 'weak' : 'strong';
     const keyPin = String(s.keyPin || '');
@@ -877,7 +877,10 @@
     const hand = C.filter(c => chg(c, 'hand'));
     if (hand.length) { const w = hand.filter(c => c.strike || c.pocketHit).length; rSubs.push(sub('Versatility', pct(w, hand.length), `You changed your hand on purpose ${hand.length}×; ${of(w, hand.length)} found the pocket.`)); }
     else rSubs.push(sub('Versatility', null, 'To grade a planned rev change: tap Release (hand) in the LASER row.'));
-    out.push({ key: 'Revs', icon: '🔄', score: rScore, subs: rSubs, text: (() => { const R = C.map(c => c.shot && c.shot.sensor ? Number(c.shot.sensor.rpm) : NaN).filter(v => Number.isFinite(v) && v > 50).sort((a, b) => a - b); if (R.length >= 5) { const m = Math.round(R[Math.floor(R.length / 2)]); const off = prof.rpm && Math.abs(prof.rpm - m) >= 8 ? ` Your Bowler page says ${prof.rpm}: worth updating.` : ''; return `Witsee: ${m} rpm typical (median) on ${R.length} shots (±${Math.round((R[Math.floor(R.length * 0.84)] - R[Math.floor(R.length * 0.16)]) / 2)}).${off} `; } return prof.rpm ? `Profile: ${prof.rpm} rpm (your Bowler page, not measured tonight). ` : ''; })() + (rd.length ? `The right amount of hook on ${of(right, rd.length)} shots.` : rSubs[0].text) });
+    out.push({ key: 'Revs', icon: '🔄', score: rScore, subs: rSubs, text: (() => { const R = C.map(c => c.shot && c.shot.sensor ? Number(c.shot.sensor.rpm) : NaN).filter(v => Number.isFinite(v) && v > 50).sort((a, b) => a - b); if (R.length >= 5) { const m = Math.round(R[Math.floor(R.length / 2)]); let off = ''; if (prof.rpm && Math.abs(prof.rpm - m) >= 8) { // one night is a reading, not a new baseline: suggest it only when your last 3 Witsee nights agree
+        let meds = []; try { meds = (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).slice().sort((a, z) => (z.savedAt || 0) - (a.savedAt || 0)).map(S => { const v = (S.shots || []).map(z => z && z.sensor && Number(z.sensor.rpm)).filter(x => x > 50).sort((a, z) => a - z); return v.length >= 5 ? v[Math.floor(v.length / 2)] : null; }).filter(x => x != null).slice(0, 3); } catch (_e) {}
+        const same = meds.length >= 3 && meds.every(x => Math.sign(x - prof.rpm) === Math.sign(m - prof.rpm) && Math.abs(x - prof.rpm) >= 8);
+        off = same ? ` Your last 3 Witsee nights (${meds.map(Math.round).join(', ')}) all differ from your Bowler page's ${prof.rpm}: worth updating.` : ` Tonight differs from your Bowler page's ${prof.rpm}; one night is a trend to watch, not a new baseline.`; } return `Witsee: ${m} rpm typical (median) on ${R.length} shots (±${Math.round((R[Math.floor(R.length * 0.84)] - R[Math.floor(R.length * 0.16)]) / 2)}).${off} `; } return prof.rpm ? `Profile: ${prof.rpm} rpm (your Bowler page, not measured tonight). ` : ''; })() + (rd.length ? `The right amount of hook on ${of(right, rd.length)} shots.` : rSubs[0].text) });
 
     // 5. ROLL: how the ball finished: exit off the deck and the key pin
     // Graded only on pocket hits you watched off the deck (strikes included); each shot lands in exactly one bucket.
@@ -954,6 +957,7 @@
       if (W.length >= 9) { const k = Math.floor(W.length / 3), av = (L, f) => L.reduce((t, x) => t + Number(x.sensor[f] || 0), 0) / L.length;
         const a = W.slice(0, k), z = W.slice(-k), dS = av(z, 'speed') - av(a, 'speed'), dR = av(z, 'rpm') - av(a, 'rpm');
         if (Math.abs(dS) >= 0.6 || Math.abs(dR) >= 8) TIP.reaction = `The ball's reaction varied most from the same line, but your release changed too: Witsee had your speed ${dS >= 0 ? 'up' : 'down'} ${Math.abs(dS).toFixed(1)} mph and revs ${dR >= 0 ? 'up' : 'down'} ${Math.abs(Math.round(dR))} rpm from your first shots to your last. Check that before reading it as the lane.`; } } catch (_e) {}
+    { const spP = parts.find(p => p.k === 'speed'); if (spP && spP.score < 75 && /If your mark and speed held/.test(TIP.reaction)) TIP.reaction = `The ball's reaction varied most from the same line, but your speed varied too (${spP.text.replace(/^Witsee: /, '')}). Steady the speed first; then a varying reaction is the lane.`; }
     return { score, parts, weakest: weakest ? weakest.k : '', tip: weakest && weakest.score < 80 ? TIP[weakest.k] : '' };
   }
   function repeatByGame(shots, bowler) {
@@ -2233,7 +2237,12 @@
     if (sL >= 2 && sL > sE) out.push({ k: 'squeezed', t: `🖐️ Squeezed it ${sL} times in game ${gL}: usually a fit that's gone loose or a tired hand. Check the tape first.` });
     const pl = (A) => A.filter(x => x.fault === 'pulled' || x.fault === 'chicken').length, pE = pl(E), pLt = pl(L);
     if (pLt >= 3 && pLt >= pE + 2) out.push({ k: 'pull', t: `💪 Pulled / chicken-wing shots went from ${pE} in game ${g1} to ${pLt} in game ${gL}: a tiring swing. Slow the feet and let the ball swing, instead of moving on the lane.` });
-    const sl = L.filter(x => x.speedTrend === 'slower').length; if (sl >= 2) out.push({ k: 'speed', t: `🐢 Ball speed felt slower ${sl} times in game ${gL}: tired legs or arm. The ball will read earlier; that's you, not the lane.` });
+    const slA = L.filter(x => x.speedTrend === 'slower'), sl = slA.length; if (sl >= 2) {
+      // Witsee first: if the shots you felt slower weren't slower (vs the night's middle), it's the feel, not fatigue.
+      const allSp = R.map(x => x.sensor && Number(x.sensor.speed)).filter(v => v > 5).sort((p, q) => p - q), midSp = allSp.length >= 6 ? allSp[Math.floor(allSp.length / 2)] : null;
+      const meas = slA.map(x => x.sensor && Number(x.sensor.speed)).filter(v => v > 5), notSlow = midSp != null ? meas.filter(v => v >= midSp - 0.2).length : 0;
+      if (meas.length >= 2 && notSlow * 2 >= meas.length) out.push({ k: 'speed', t: `🐢 Ball speed felt slower ${sl} times in game ${gL}, but the Witsee had ${notSlow} of ${meas.length} of them at or above your night's middle (${midSp.toFixed(1)} mph). It wasn't the speed: check the ball's read and your feel for tempo.` });
+      else out.push({ k: 'speed', t: `🐢 Ball speed felt slower ${sl} times in game ${gL}${meas.length ? ` (Witsee agreed on ${meas.length - notSlow} of ${meas.length})` : ''}: tired legs or arm. The ball will read earlier; that's you, not the lane.` }); }
     const bal = L.filter(x => x.fault === 'balance').length; if (bal >= 2 && bal > E.filter(x => x.fault === 'balance').length) out.push({ k: 'balance', t: `🦵 Fell off the shot ${bal} times in game ${gL}: your legs are tiring. A shorter, softer slide holds up better late.` });
     const rated = (A) => A.filter(x => x.execTapped === true || Number(x.executionQuality) === 1 || Number(x.executionQuality) === 5), rE = rated(E), rL = rated(L);
     if (rE.length >= 6 && rL.length >= 6) { const pc = (A) => Math.round(A.filter(x => Number(x.executionQuality) <= 1).length / A.length * 100), a = pc(rE), b = pc(rL);
@@ -2245,7 +2254,7 @@
     if (sg.length >= 2) { const a1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[0])), z1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[sg.length - 1]));
       const av = (A, f) => { const v = A.map(o => Number(o[f])).filter(Number.isFinite); return v.length >= 4 ? v.reduce((t, x) => t + x, 0) / v.length : null; }, d = (f) => { const p = av(a1, f), q = av(z1, f); return p != null && q != null ? q - p : null; };
       const bits = [], rot = d('rot'), sw = d('swing'), lo = d('loft'), sp = d('speed'), rp = d('rpm');
-      if (rot != null && rot >= 6) bits.push(`axis rotation up ${Math.round(rot)}° (the hand coming around the ball: that's the chicken wing / spin you feel)`);
+      if (rot != null && rot >= 6) bits.push(`axis rotation up ${Math.round(rot)}° (the hand coming around the ball${R.some(x => x.fault === 'chicken') ? ': fits the chicken wing you tagged' : ''})`);
       if (sw != null && sw <= -0.25) bits.push(`backswing ${Math.abs(Math.round(sw * 10) / 10)} ft lower`);
       if (sw != null && sw >= 0.4) bits.push(`backswing ${Math.round(sw * 10) / 10} ft higher`);
       if (lo != null && lo <= -0.3) bits.push(`loft down ${Math.abs(Math.round(lo * 10) / 10)} ft`);

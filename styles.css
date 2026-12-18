@@ -1035,3 +1035,6 @@ table.bs-tbl a{color:var(--accent);text-decoration:none}
 #linePanel.gd-2R .gd-2badge { background: rgba(255,150,40,.24); }
 #linePanel.gd-2flash { animation: gd2flash .9s ease-out 1; }
 @keyframes gd2flash { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.65); } 100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
+/* Ball reaction and Off the deck: 5 choices wrap to two lines so every label shows in full on a phone */
+#readsBallObs, #readsExit { flex-wrap: wrap; }
+#readsBallObs .btn, #readsExit .btn { flex: 1 1 28%; overflow: visible; text-overflow: clip; }

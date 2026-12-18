@@ -110,7 +110,7 @@
       // PAP from millimetres to inches: over = right of the grip for a righty, up = toward the fingers (the file counts down).
       if (o.papR != null) o.papO = o.papR / 25.4;
       if (o.papD != null) o.papU = -o.papD / 25.4;
-      if (o.speed != null && o.speed < 8) o.speed = null; // a misread (e.g. 1.8 mph): not a real release speed
+      if (o.speed != null && o.speed < 8) return; // a misread throw (e.g. 1.8 mph, 127° rotation): left out
       o.spare = /^true|1|yes$/i.test(String(o.spare || ''));
       o.foul = /^true|1|yes$/i.test(String(o.foul || ''));
       throws.push(o);
@@ -336,6 +336,26 @@
     return out;
   }
 
+  // 🧭 / 💪 From every Game Day night with Witsee readings and exit taps (first balls only).
+  function continuity(sessions, cl, house) {
+    const hk = (x) => String(x || '').toLowerCase().replace(/\s+lanes?$/, '').trim();
+    const rows = []; const nxt = { weak: [], good: [] };
+    (sessions || []).forEach(S => { const A = ((S && S.shots) || []).filter(z => z && z.type !== 'gameStart' && !z.isFill && !(Number(z.shotNo) >= 2)).sort((a, z) => (a.at || 0) - (z.at || 0));
+      A.forEach((z, i) => { const f = z.sensor ? cl(z) : ''; if (z.sensor && f && isFinite(z.sensor.hook)) rows.push({ f, hook: Number(z.sensor.hook), skid: Number(z.sensor.skid), ball: z.ball || '', house: hk(S.house) });
+        // The next shot after a weak or a good finish, both with a sensor reading: did your release change?
+        const f0 = cl(z), n = A[i + 1]; if ((f0 === 'weak' || f0 === 'good') && n && n.sensor && z.sensor) nxt[f0].push(n.sensor); }); });
+    const out = [];
+    const here = rows.filter(r => r.house && r.house === hk(house)), use = here.filter(r => r.f === 'good').length >= 5 ? here : rows, where = use === here ? 'here' : 'all houses';
+    const g = use.filter(r => r.f === 'good'), w = use.filter(r => r.f === 'weak'), st = use.filter(r => r.f === 'strong');
+    if (g.length >= 5 && w.length + st.length >= 3) { const hm = (A) => fmt('hook', median(A.map(r => r.hook))), sm = (A) => fmt('skid', median(A.map(r => r.skid).filter(isFinite)));
+      const byB = {}; g.forEach(r => { (byB[r.ball] = byB[r.ball] || []).push(r.hook); });
+      const bl = Object.entries(byB).filter(([b, v]) => b && v.length >= 4).map(([b, v]) => `${esc(b)} ${fmt('hook', median(v))} ft`).slice(0, 3);
+      out.push(`<li>🧭 <b>Your continuation window</b> (${where}): <b>finished right</b> at hook about <b>${hm(g)} ft</b>, skid ${sm(g)} ft (${g.length} shots)${w.length ? ` · rolled out at hook ${hm(w)} ft (${w.length})` : ''}${st.length ? ` · still turning at hook ${hm(st)} ft (${st.length})` : ''}.${bl.length ? ` By ball: ${bl.join(', ')}.` : ''}</li>`); }
+    if (nxt.weak.length >= 4 && nxt.good.length >= 4) { const d = ['speed', 'rot', 'swing', 'tilt'].map(f => { const a = median(nxt.good.map(x => Number(x[f])).filter(isFinite)), b = median(nxt.weak.map(x => Number(x[f])).filter(isFinite)); return a != null && b != null && Math.abs(b - a) >= M[f].step ? `${M[f].label.toLowerCase()} ${b > a ? '+' : '−'}${fmt(f, Math.abs(b - a))}${M[f].unit === '°' ? '°' : ' ' + M[f].unit}` : ''; }).filter(Boolean);
+      out.push(`<li>💪 <b>After a weak finish</b>, your next shot vs after a good one (${nxt.weak.length} vs ${nxt.good.length} shots): ${d.length ? `${d.join(', ')}. <b>That's muscling it.</b> Change the matchup (ball or line), not your release.` : 'same release. You aren\'t muscling it after a weak finish. 👍'}</li>`); }
+    return out.length ? `<div style="margin-top:10px"><b>🧭 Continuation</b> <span class="small dim">(your exit taps vs the Witsee, all your nights)</span><ul class="nr-list">${out.join('')}</ul></div>` : '';
+  }
+
   function profilePap() { try { const b = lsGet('bt_bowler_v1', {}) || {}; return String(b.pap || '').trim(); } catch (_e) { return ''; } }
 
   // The whole sensor panel for a night (or a sensor-only session when session is null).
@@ -355,6 +375,12 @@
     const tm = (d) => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     const parts = [];
     parts.push(`<div class="small">${T.length} throw${T.length === 1 ? '' : 's'} from ${esc(D.sensorName || 'the sensor')}${D.sensorBall ? ` (${esc(D.sensorBall)})` : ''}, ${tm(first)}–${tm(last)}${D.moved ? ' · <b>moved with you</b> (every ball but your spare ball)' : ''}${D.ball ? ` · in <b>${esc(D.ball)}</b>` : ''}${!sensorOnly && D.events ? ` · matched <b>${D.matched} of ${D.events}</b> ${D.moved ? "strike-ball" : esc(D.ball)} shots <span class="dim">(first balls, fill balls and spare tries with that ball)</span>${D.delaySec != null && D.matched ? ` (you logged about ${D.delaySec} s after each throw)` : ''}` : ''}${!sensorOnly && prac ? ` · ${prac} practice throw${prac === 1 ? '' : 's'} before game 1` : ''}${!sensorOnly && D.extra - prac > 0 ? ` · ${D.extra - prac} throw${D.extra - prac === 1 ? '' : 's'} not matched (extra balls or a missed log)` : ''}</div>`);
+    // 📶 Coverage: fewer than 60% of your shots have a reading → leads, not answers.
+    if (!sensorOnly && !few && D.events && D.matched / D.events < 0.6) parts.push(`<div class="small" style="margin-top:6px">📶 Only <b>${D.matched} of ${D.events}</b> shots have a Witsee reading: treat tonight's sensor findings as leads, not answers. Keep your phone near the approach; the sensor loses it from the settee area.</div>`);
+    // 📡 Practice vs games (3+ practice throws, 6+ game shots): does your delivery change when the games start?
+    try { if (!sensorOnly && !few && prac >= 3) { const P = T.filter(x => x.t < firstAt - 5000), Gm = pairs.filter(q => q.first).map(q => q.x);
+        const md = (A, f) => median(A.map(x => x[f]).filter(isFinite)), dd = ['speed', 'tilt', 'rot', 'loft', 'swing', 'rpm'].map(f => { const a = md(P, f), b = md(Gm, f); return a != null && b != null && Math.abs(b - a) >= M[f].step ? `${M[f].label.toLowerCase()} ${fmt(f, a)} → ${fmt(f, b)}${M[f].unit === '°' ? '°' : ' ' + M[f].unit}` : ''; }).filter(Boolean);
+        if (Gm.length >= 6) parts.push(`<div class="small" style="margin-top:6px;opacity:1">📡 <b>Practice vs games</b> (${P.length} practice throws, ${Gm.length} game shots): ${dd.length ? dd.join(' · ') + '. If you strike in practice and not in the games, this is the difference: bowl the games like practice.' : 'same delivery in both. 👍'}</div>`); } } catch (_e) {}
     if (few) parts.push(`<div class="small" style="margin-top:6px">⚠️ Only <b>${pairs.length}</b> game shot${pairs.length === 1 ? '' : 's'} matched${D.events ? ` of ${D.events}` : ''}: too few to read your game release. The table below is every throw${prac ? ` (${prac} in practice)` : ''}. Keep the sensor connected all night for game reads.</div>`);
     parts.push(`<div style="margin-top:8px"><b>Your release${pairs.length && !few ? ' on the matched shots' : few ? ', every throw' : ''}</b>${summaryTable(used, base)}</div>`);
     // Tilt and the hook window: high tilt = more skid and a short, abrupt turn (the "short hook window" that needs perfect shots).
@@ -372,6 +398,15 @@
     // 🪟 Hook window watch: each ball's hook distance from start to finish, and the throw where it got shorter and stayed short.
     try { const hw = hookWatch(pairs.length && !few ? pairs.filter(p => p.first).map(p => Object.assign({}, p.x, { _b: p.sh.ball })) : T.map(x => Object.assign({}, x, { _b: x.ball || D.sensorBall || '' })));
       if (hw.length) parts.push(`<div style="margin-top:10px"><b>🪟 Hook window</b> <span class="small dim">(hook distance, start to finish, per ball)</span><ul class="nr-list">${hw.map(t => `<li>${t}</li>`).join('')}</ul></div>`); } catch (_e) {}
+    // 🔗 What moved together (15+ throws): one change upstream (the swing) often shows up as several release changes. Correlation, not proof.
+    try { const U = used.filter(x => isFinite(x.swing)); if (U.length >= 15) { const r = (f, g) => { const A = U.filter(x => isFinite(x[f]) && isFinite(x[g])); if (A.length < 15) return null; const ma = A.reduce((t, x) => t + x[f], 0) / A.length, mb = A.reduce((t, x) => t + x[g], 0) / A.length; let sab = 0, sa = 0, sb = 0; A.forEach(x => { sab += (x[f] - ma) * (x[g] - mb); sa += (x[f] - ma) ** 2; sb += (x[g] - mb) ** 2; }); return sa && sb ? sab / Math.sqrt(sa * sb) : null; };
+        const W = ['speed', 'rot', 'tilt', 'loft'].map(g => ({ g, c: r('swing', g) })).filter(o => o.c != null && Math.abs(o.c) >= 0.6);
+        if (W.length) parts.push(`<div style="margin-top:10px"><b>🔗 What moved together</b> <span class="small dim">(${U.length} throws)</span><div class="small" style="opacity:1">When your backswing was higher, ${W.map(o => `${M[o.g].label.toLowerCase()} went ${o.c > 0 ? 'up' : 'down'}`).join(', ')} with it. One change upstream, not ${W.length + 1} separate problems: check your pushaway height and tempo before your hand. <span class="dim">(A pattern, not proof.)</span></div></div>`); } } catch (_e) {}
+    // 🧭 Continuation profile + 💪 muscling test: your exit taps (finished right / rolled out / still turning) against the Witsee, all your nights.
+    try { if (!sensorOnly && session) { const cl = (z) => { try { return window.BTCoach && window.BTCoach.classifyShot ? window.BTCoach.classifyShot(z).finish || '' : ''; } catch (_e) { return ''; } };
+        let all = []; try { all = (typeof BT !== 'undefined' ? BT.lsGet(BT.KEYS.GAME_SESSIONS, []) : []) || []; } catch (_e) {}
+        if (session.id && !all.some(S => S && S.id === session.id)) all = all.concat([session]);
+        const ex = continuity(all, cl, session.house); if (ex) parts.push(ex); } } catch (_e) {}
     // 🎯 Target release (Bowler profile): tonight and each game against the release you're working toward.
     try { const tg = (lsGet('bt_bowler_v1', {}) || {}).target; if (tg && !sensorOnly) {
       const F = ['speed', 'tilt', 'rot', 'loft', 'swing'].filter(f => tg[f] != null && isFinite(tg[f]));

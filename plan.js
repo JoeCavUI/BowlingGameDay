@@ -331,7 +331,10 @@
     // 1) Start: Game Day game 1 strikes on this pair / here, then PinPal game 1s here.
     pick('Start', pool.filter(n => !cautions[n]).map(n => { const o = gd[n], g1 = (own[n] || []).filter(g => g.gn === 1), pr = lanes ? (own[n] || []).filter(g => g.lanes === lanes) : [];
       const sc = (o && o.pair.n >= 6 ? (o.pair.x + 4 * xr) / (o.pair.n + 4) * 300 : 0) + (o && o.g1n >= 6 ? (o.g1x + 4 * xr) / (o.g1n + 4) * 200 : 0) + (g1.length >= 3 ? shrink(g1, gAvg(1)) - gAvg(1) : 0) + (pr.length >= 2 ? (shrink(pr, hAvg) - hAvg) / 2 : 0);
-      return (o && (o.pair.n >= 6 || o.g1n >= 6)) || g1.length >= 3 ? { n, sc, o, g1, pr } : null; }).filter(Boolean),
+      // 🛟 You need a ball that makes an imperfect shot look good: forgiving +25, great-when-perfect-only −40 (Game Day, all houses).
+      let fg = null; try { fg = B.ballForgiveness(B.lsGet(B.KEYS.GAME_SESSIONS, []) || [], n, house); } catch (_e) {}
+      const fsc = fg && fg.tag === 'forgiving' ? 25 : fg && fg.tag === 'perfect-only' ? -40 : 0;
+      return (o && (o.pair.n >= 6 || o.g1n >= 6)) || g1.length >= 3 ? { n, sc: sc + fsc, o, g1, pr, fg } : null; }).filter(Boolean),
       (c0) => [c0.o && c0.o.pair.n >= 6 ? `${c0.o.pair.x} X in ${c0.o.pair.n} on ${lanes} (Game Day)` : '', c0.o && c0.o.g1n >= 6 ? `game 1s here ${c0.o.g1x} X in ${c0.o.g1n}` : '', c0.g1.length >= 3 ? `PinPal game 1s ${r1(avgS(c0.g1))} (${c0.g1.length} g)` : ''].filter(Boolean).join(' · '));
     // 2) Switch: best Game Day strike rate here (10+ shots), else game 2s.
     pick('Switch (if the start ball reads early, or game 2)', pool.map(n => { const o = gd[n], g2 = (own[n] || []).filter(g => g.gn === 2);
