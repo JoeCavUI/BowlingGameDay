@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Plan</title>
-  <link rel="stylesheet" href="styles.css?v=219" />
+  <link rel="stylesheet" href="styles.css?v=220" />
 </head>
 <body data-page="plan">
   <div class="navlinks"></div>
@@ -60,16 +60,16 @@
     </div>
   </div>
 
-  <script src="app.js?v=219"></script>
-  <script src="coach.js?v=219"></script>
-  <script src="pinpal.js?v=219"></script>
-  <script src="history.js?v=219"></script>
-  <script src="profile.js?v=219"></script>
-  <script src="chart.js?v=219"></script>
-  <script src="eyes.js?v=219"></script>
-  <script src="housecard.js?v=219"></script>
-  <script src="plan.js?v=219"></script>
-  <script src="insight.js?v=219"></script>
+  <script src="app.js?v=220"></script>
+  <script src="coach.js?v=220"></script>
+  <script src="pinpal.js?v=220"></script>
+  <script src="history.js?v=220"></script>
+  <script src="profile.js?v=220"></script>
+  <script src="chart.js?v=220"></script>
+  <script src="eyes.js?v=220"></script>
+  <script src="housecard.js?v=220"></script>
+  <script src="plan.js?v=220"></script>
+  <script src="insight.js?v=220"></script>
   <script>
   (function () {
     BT.renderNav('plan');
@@ -303,7 +303,7 @@
       const extra = insightHtml(p);
       const foot = `<div class="pl-foot">${p.basedOn && p.basedOn.length ? 'Based on ' + p.basedOn.map(esc).join(', ') + '. ' : ''}Built by Coach, ${today}.<br><span class="dim">How numbers are counted: <b>ball averages</b> = PinPal games where that ball threw most frames (all years; rankings weight the last 12 months more); <b>Game Day</b> numbers = first balls only; <b>room to miss</b> = acceptable releases only; <b>season</b> = this league season. The same ball can show different numbers in different sections because these groups differ. Small samples are marked.</span></div>`;
       let hbH = ''; try { if (window.BTEyes && BTEyes.houseBook) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, lf = /^l/i.test(String(bw.handedness || '')); hbH = BTEyes.houseBookHtml(BTEyes.houseBook($('#pHouse').value.trim(), BT.formatLanes($('#pLanes').value), BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lf), lf, { noLines: true }); } } catch (_e) {}
-      let hcH = ''; try { if (window.BTHouseCard) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, lf = /^l/i.test(String(bw.handedness || '')); hcH = BTHouseCard.html(BTHouseCard.build($('#pHouse').value.trim(), BT.formatLanes($('#pLanes').value), BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lf), lf); } } catch (e) { console.error(e); }
+      let hcH = ''; try { if (window.BTHouseCard) { const bw = BT.lsGet(BT.KEYS.BOWLER, {}) || {}, lf = /^l/i.test(String(bw.handedness || '')); const jst = p && p.jobBag && (p.jobBag.picked.find(p => p.job === 'Start') || {}).n; hcH = BTHouseCard.html(BTHouseCard.build($('#pHouse').value.trim(), BT.formatLanes($('#pLanes').value), BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], lf, jst || ''), lf); } } catch (e) { console.error(e); }
       let bagH = ''; try { bagH = bagCardHtml(p); } catch (e) { console.error(e); }
       // 🧭 Your read of the house, in your words, checked against your data (add or edit notes in Details → Your notes).
       let readH = ''; try { const I = window.BTInsight, hs = $('#pHouse').value.trim(); if (I && hs && I.notesFor(hs).length) readH = `<div class="panel pl-read" style="padding:12px;margin-top:10px"><b>🧭 Your read of ${esc(hs)}</b> <span class="small dim">· checked against your games: ✅ supported · 🟡 partly · ❌ not supported · 👀 watch · ⏳ not enough data</span>${I.notesHtml(hs)}</div>`; } catch (e) { console.error(e); }

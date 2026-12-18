@@ -362,8 +362,8 @@
     while (picked.length < 5) { const c0 = pick('Extra (best remaining here)', pool.map(n => { const gs = own[n] || []; return gs.length >= 3 ? { n, sc: shrink(gs, hAvg) - hAvg, gs } : null; }).filter(Boolean), (c1) => `${r1(avgS(c1.gs))} here (${c1.gs.length} g)`); if (!c0) break; }
     const sp = names.find(n => info[n].spare); if (sp) picked.push({ n: sp, job: 'Spares', why: '' });
     // Game 3 note: when game 3 is your lowest game here on recent Game Day nights.
-    let g3note = ''; try { const rec = S.slice(-5).map(x => (x.scores || []).map(Number)).filter(a => a.length >= 3); if (rec.length >= 3) { const m = (i) => rec.reduce((a, s0) => a + s0[i], 0) / rec.length; if (m(2) < Math.min(m(0), m(1)) - 8) g3note = `Game 3 is the problem here: your last ${rec.length} game 3s were ${rec.map(a => a[2]).join(', ')}. Decide your game 3 ball before you bowl.`; } } catch (_e) {}
-    return { picked, leave: leave.slice(0, 5), g3note, hAvg: r1(hAvg), reads: { early: rE, long: rL, longHouse } };
+    let g3note = '', g3recent = null; try { const rec = S.slice(-5).map(x => (x.scores || []).map(Number)).filter(a => a.length >= 3); if (rec.length >= 3) { const m = (i) => rec.reduce((a, s0) => a + s0[i], 0) / rec.length; if (m(2) < Math.min(m(0), m(1)) - 8) { g3recent = { n: rec.length, avg: Math.round(m(2)) }; g3note = `Game 3 has slipped here lately: your last ${rec.length} game 3s were ${rec.map(a => a[2]).join(', ')} (about ${Math.round(m(2))}), even if your season game 3s look better. Decide your game 3 ball before you bowl.`; } } } catch (_e) {}
+    return { picked, leave: leave.slice(0, 5), g3note, g3recent, hAvg: r1(hAvg), reads: { early: rE, long: rL, longHouse } };
   }
   function build(opts) {
     opts = opts || {};
@@ -378,6 +378,8 @@
     try { if (!wear && opts.league && BT().leagueByName) { const lgO = BT().leagueByName(opts.league, opts.house); wear = (lgO && lgO.wear) || ''; } } catch (_e) {}
     try { if (!wear && BT().houseRead) wear = BT().houseRead(opts.house, '') || ''; } catch (_e) {}
     const today = opts.date || BT().localDate();
+    let JB; // 🎒 the bag card's job bag (computed once, below): its Start ball is the plan's start ball everywhere
+    const getJB = () => { if (JB === undefined) { JB = null; try { if (G.length >= MIN_HOUSE) JB = jobBag({ hist, G, lanes, house, today }); } catch (e) { console.error(e); } } return JB; };
     const sess = sessionsAt(houseLabel);
     const out = { title: `Game Plan: ${houseLabel || 'pick a house'}`, sub: [], sections: [], house: houseLabel, lefty };
     const sec = (icon, h, items, lead) => { if ((items && items.length) || lead) out.sections.push({ icon, h, lead: lead || '', items: items || [] }); };
@@ -477,7 +479,7 @@
         if (spread < 4) items.push(`${gmWho}Games 1–3 all about ${Math.round(gm.reduce((t, r) => t + r.avg, 0) / gm.length)}: <b>get the right ball and line from frame 1.</b>`);
         else if (gm.length >= 3 && gm[1].avg <= gm[0].avg - 5 && gm[1].avg < gm[2].avg) items.push(`${gmWho}Game 2 is your low game here, <b>${r1(gm[0].avg - gm[1].avg)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}). A theory to test: the lanes change early here (or traffic changes them). Decide your game 2 change before you bowl. One change, then 2 good shots. Try a ball change before moving deeper.`);
         else if (d31 <= -5) items.push(`${gmWho}Game 3 is <b>${Math.abs(d31)} pins below game 1</b> (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): decide your game 3 change before you bowl. One change, then 2 good shots. Try a ball change before moving deeper.`);
-        else if (d31 >= 5) items.push(`${gmWho}You finish stronger (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): find the line faster in practice.`);
+        else if (d31 >= 5) { const jb = getJB(); items.push(`${gmWho}You finish stronger (${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}): find the line faster in practice.${jb && jb.g3recent ? ` <b>But lately here game 3 has slipped</b> (last ${jb.g3recent.n}: about ${jb.g3recent.avg}): decide your game 3 ball before you bowl.` : ''}`); }
         else items.push(`${gmWho}By game: ${gm.map(r => `G${r.key.slice(5)} ${r.avg}`).join(', ')}.`);
         out.flat = spread < 4; out.drop = d31 <= -5; out.lowG = gm.length >= 3 && gm[1].avg <= gm[0].avg - 5 && gm[1].avg < gm[2].avg ? 2 : d31 <= -5 ? 3 : 0;
       }
@@ -576,7 +578,9 @@
         if (onPair && onPair.r !== pool[0]) { pool = [onPair.r, ...pool.filter(r => r !== onPair.r)]; }
         // Your recent Game Day opener here (2+ nights) is tonight's start ball; the history pick becomes a practice test.
         const roOK = (ro0) => ro0 && ro0.ball && (ro0.shots >= 8 || ro0.nights >= 2);
-        const ro = opts.recentOpener, roR = roOK(ro) ? pool.find(r => (r.ar || r.key) === ro.ball) : null;
+        let ro = opts.recentOpener;
+        { const jb = getJB(), st = jb && jb.picked.find(p => p.job === 'Start'); if (st && (!bag.length || bag.includes(st.n))) ro = { ball: st.n, nights: 9, shots: 99, x: null, fromBag: true, why: String(st.why || '').replace(/<[^>]+>/g, '').split(' · ')[0] }; }
+        const roR = roOK(ro) ? pool.find(r => (r.ar || r.key) === ro.ball) : null;
         let histPick = null;
         if (roOK(ro) && (pool[0].ar || pool[0].key) !== ro.ball && (roR || arsenal.includes(ro.ball)) && !BT().isRetired(ro.ball)) {
           histPick = pool[0];
@@ -584,7 +588,7 @@
         }
         const first = pool[0], fl = first.__recent ? null : lately(first), f1 = fresh && fresh.r === first ? fresh.g1 : null, fp = onPair && onPair.r === first ? onPair : null;
         out.firstBall = first.ar || first.key;
-        if (histPick) { items.push(`<b>First ball: ${esc(first.ar || first.key)}</b>: your best game 1 ball on Game Day here${ro.x != null ? ` (${ro.x} strikes on ${ro.shots} game 1 shots)` : ''}${first.__recent ? '' : `; ${first.avg} over ${first.n} games here`}.`);
+        if (histPick) { items.push(ro.fromBag ? `<b>First ball: ${esc(first.ar || first.key)}</b>: the bag card's Start${ro.why ? `: ${esc(ro.why)}` : ''}${first.__recent ? '' : `; ${first.avg} over ${first.n} games here`}.` : `<b>First ball: ${esc(first.ar || first.key)}</b>: your best game 1 ball on Game Day here${ro.x != null ? ` (${ro.x} strikes on ${ro.shots} game 1 shots)` : ''}${first.__recent ? '' : `; ${first.avg} over ${first.n} games here`}.`);
           if (histPick !== pool[1]) items.push(`<span class="dim">History pick to test in practice: ${esc(histPick.ar || histPick.key)} (${histPick.avg} over ${histPick.n} games here${recentCut.length && !usedRecently.has(histPick.key) ? ', not thrown this season' : ''}).</span>`); }
         else
         if (fp) items.push(`<b>First ball: ${esc(first.ar || first.key)}</b>: best on lanes ${esc(lanes)}, <b>${fp.s.avg}</b> over ${fp.n} (pair avg ${pBase}); ${first.avg} at the house over ${first.n}${fl ? `; ${fl.avg} in its ${fl.n} games here in the last 12 months` : ''}.`);
@@ -598,7 +602,8 @@
         }
         const picked = new Set([first.ar || first.key, second && (second.ar || second.key)].filter(Boolean));
         const avoid = hist.groupBy(G, 'ball', 4).filter(r => r.avg <= S.avg - 12 && owned(r.key) && !picked.has(owned(r.key)) && (!bag.length || bag.includes(owned(r.key)))).sort((a, b) => a.avg - b.avg).slice(0, 2);
-        if (avoid.length) items.push(`Avoid opening with ${avoid.map(r => `${esc(owned(r.key))} (${r.avg} over ${r.n})`).join(' or ')}: ${avoid.length > 1 ? 'both have' : 'it has'} struggled here.`);
+        if (avoid.length) { const jb = getJB(), jobOf = (n) => { const q = jb && jb.picked.find(p => p.n === n); return q ? q.job.split(' (')[0] : ''; };
+          items.push(`Avoid opening with ${avoid.map(r => `${esc(owned(r.key))} (${r.avg} over ${r.n})`).join(' or ')}: ${avoid.length > 1 ? 'both have' : 'it has'} struggled as an opener here.${avoid.filter(r => jobOf(owned(r.key))).map(r => ` ${esc(owned(r.key))} still has its bag card job (${esc(jobOf(owned(r.key)))}): just not first.`).join('')}`); }
       } else if (byBall.length) items.push(`Your best balls here (${byBall.slice(0, 3).map(r => `${esc(r.key)} ${r.avg}`).join(', ')}) aren't matched to balls in your arsenal yet. Match them under Scores → History → Ball names.`);
       if (bag.length && pool.length) {
         const rows = bag.map(n => { const pps = Object.keys(map).filter(p => map[p] === n); const gs = G.filter(g => pps.includes(hist.mainBall(g))); return { n, s: gs.length ? hist.summary(gs) : null }; });
@@ -627,7 +632,7 @@
         const rb = recommendBag({ hist, G, lanes, S, b, count: Math.max(1, Math.min(6, Number(opts.count) || 3)), lean, today, firstBall: out.firstBall, keepBalls, keepAway, gdHere, switchBall });
         if (rb) { out.darkHorse = rb.dark; out.recWhy = rb.why; out.recTraits = rb.traits; out.recRoles = rb.roles; out.recFirst = rb.first; out.recBest = rb.best; out.recBestPair = rb.bestPair; out.recPairBase = rb.pairBase; out.recShort = rb.short; sec('🎒', `Your ball history ${lanes ? 'on lanes ' + lanes + ' and ' : ''}at this house`, rb.items); out.recBag = rb.picked;
           try { const bagN = new Set(rb.picked), ballSec = out.sections.find(x => x.h === 'Ball'); const bi = ballSec ? ballSec.items.findIndex(t => /data-backup/.test(t)) : -1;
-            if (bi >= 0 && out._ballPool) { const cur = out._ballPool[1]; if (cur && !bagN.has(cur.name)) { const alt = out._ballPool.slice(2).find(x => bagN.has(x.name));
+            if (bi >= 0 && out._ballPool) { const cur = out._ballPool[1]; if (cur && !bagN.has(cur.name) && !((getJB() || {}).picked || []).some(p => p.n === cur.name)) { const alt = out._ballPool.slice(2).find(x => bagN.has(x.name));
               ballSec.items[bi] = alt ? `<b data-backup>Backup: ${esc(alt.name)}</b> (${alt.avg} over ${alt.n} games here; ${esc(cur.name)} scores a little higher here but isn't in tonight's bag).` : ballSec.items[bi] + ` <span class="dim">Not in tonight's bag.</span>`; } } } catch (_e) {} }
       } catch (e) { console.error(e); }
     }
@@ -762,7 +767,9 @@
       if (withLine.length) {
         const last = withLine[0], f = last.shots[0], end = last.shots[last.shots.length - 1];
         const d = BT().localDate(last.s.savedAt || f.at || Date.now());
-        items.push(`Last Game Day (${fmtDate(d)}): started slide ${f.feet}, target ${f.arrows}${f.targetFt && f.targetFt !== 15 ? ` (at ${f.targetFt} ft)` : ''}${Number.isFinite(f.bp) ? `, breakpoint ${f.bp}` : ''}${f.ball ? ` with ${esc(f.ball)}` : ''} → finished ${end.feet}/${end.arrows}${end.targetFt && end.targetFt !== 15 ? ` (at ${end.targetFt} ft)` : ''}${Number.isFinite(end.bp) ? `, breakpoint ${end.bp}` : ''}.`);
+        const allS = (last.s.shots || []).filter(x => x && x.type !== 'gameStart' && !x.isFill && !(Number(x.shotNo) >= 2)).slice().sort((a, z) => (a.at || 0) - (z.at || 0)), op = allS[0];
+        const opTxt = op && op !== f && (op.ball !== f.ball || !Number.isFinite(op.feet)) ? `opened with ${esc(op.ball || 'a ball')}${Number.isFinite(op.feet) ? ` at ${op.feet}/${op.arrows}` : ' (line not logged)'}; first logged line: ` : '';
+        items.push(`Last Game Day (${fmtDate(d)}): ${opTxt}${opTxt ? '' : 'started '}slide ${f.feet}, target ${f.arrows}${f.targetFt && f.targetFt !== 15 ? ` (at ${f.targetFt} ft)` : ''}${Number.isFinite(f.bp) ? `, breakpoint ${f.bp}` : ''}${f.ball ? ` with ${esc(f.ball)}` : ''} → finished ${end.feet}/${end.arrows}${end.targetFt && end.targetFt !== 15 ? ` (at ${end.targetFt} ft)` : ''}${Number.isFinite(end.bp) ? `, breakpoint ${end.bp}` : ''}.`);
       }
       const lines = G.filter(g => g.lines && g.lines.length).sort((a, b) => (a.d < b.d ? 1 : -1));
       if (lines.length) {
@@ -867,7 +874,7 @@
       let hs = []; try { hs = houseOptions().map(o => o.name); } catch (_e) {}
       const other = hs.map(first).filter(w => w.length >= 4 && w !== me).find(w => new RegExp('\\b' + w + '\\b').test(nm));
       if (other && me && !nm.includes(me)) out.sub.push(`⚠️ Built from your "${opts.setName}" bag: pick tonight's bag above and build again`); }
-    try { if (G.length >= MIN_HOUSE) out.jobBag = jobBag({ hist, G, lanes, house, today }); } catch (e) { console.error(e); }
+    out.jobBag = getJB();
     out.basedOn = [G.length ? `${G.length} PinPal games at ${house}` : '', sess.length ? `${sess.length} Game Day night${sess.length === 1 ? '' : 's'} here` : '', arsenal.length ? `${arsenal.length} balls in your arsenal` : '', bag.length ? `bag "${opts.setName}"` : ''].filter(Boolean);
     return out;
   }

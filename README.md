@@ -58,6 +58,13 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v220-beta157
+- 🎒 One start ball: the Game Plan's First ball, the 🔮 Forecast, "Start with" and the slow-burn notes all follow the bag card's Start. The history pick becomes a practice test.
+- Backup no longer says a ball "isn't in tonight's bag" when the bag card has it.
+- "Avoid opening with": says "as an opener", and a ball with a bag card job keeps it ("just not first").
+- Game 3: "You finish stronger" (season) now adds "but lately here game 3 has slipped" when your last nights here say so; the bag card note says the same.
+- Last Game Day: when you opened with another ball or didn't log the line, it says "opened with X (line not logged); first logged line: …".
+
 ## Changes in v219-beta156
 - 🎳🛣️ Matchup: the Was it… row is now 🙋 Me / 🎳🛣️ Matchup (ball and lane together). Coach sorts out ball or line: same lane twice = that lane's line; high then light on one lane = the ball is over/under (calmer ball); high on one lane, light on the other = a line per lane; already moved = change balls; otherwise line first, ball next. Older Ball / Lane calls still count.
 - 🔔 Early warning while striking: still striking but 2 of the last 3 shots tapped 🧱 Wall or Too early → keep throwing it, have the calmer ball ready.

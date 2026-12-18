@@ -11,7 +11,8 @@
   const r0 = (x) => Math.round(x);
   const scoresOf = (s) => (Array.isArray(s.scores) && s.scores.length) ? s.scores : ((s.pinpal && s.pinpal.scores) || []);
 
-  function build(house, lanes, sessions, lefty) {
+  // prefer: the plan's start ball (the bag card's Start). When given, the Forecast opens with it so the page gives one answer.
+  function build(house, lanes, sessions, lefty, prefer) {
     const all = (sessions || []).filter(s => s && Array.isArray(s.shots) && s.shots.some(z => z && z.type !== 'gameStart'));
     const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
     if (!at.length) return null;
@@ -57,7 +58,7 @@
       // Counting openings alone picked a ball that faded (Ion Max at Imperial).
       const lastOpen = opens[0];
       const g1b = grid.map(o => ({ o, c: o.g[1] })).filter(x => x.c.n >= 8).map(x => ({ x, s: (x.c.x + 0.5) / (x.c.n + 1) + (x.o.ball === lastOpen ? 0.05 : 0) })).sort((a, b) => b.s - a.s)[0];
-      const ball = g1b ? g1b.x.o.ball : topOpen && oc[topOpen] >= 2 ? topOpen : g1 ? g1.o.ball : (grid[0] && grid[0].ball);
+      const ball = prefer ? prefer : g1b ? g1b.x.o.ball : topOpen && oc[topOpen] >= 2 ? topOpen : g1 ? g1.o.ball : (grid[0] && grid[0].ball);
       const st = ball ? sh.filter(z => z.ball === ball && gOf(z) === 1) : [];
       const line = st.length ? `${md(st.map(z => Number(z.feet)))}/${md(st.map(z => Number(z.arrows)))}` : null;
       const mv = hb && hb.moves && hb.moves.length ? hb.moves : [];
