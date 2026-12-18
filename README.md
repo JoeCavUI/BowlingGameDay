@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v222-beta159
+- Strikes vs the rest (Witsee): adds Hook and Roll rows, and a 🔎 Patterns line that says what the bold differences mean (faster / slower strikes, rotation, tilt, loft, skid, hook, roll) with what to do; flags thin samples (under 10 a side) as a lead, not proof. No difference → says carry came down to where it hit, not how you threw it.
+- Witsee tables fit a phone better (tighter columns, "Diff").
+
 ## Changes in v221-beta158
 - 🐢 "Speed felt slower": checks the Witsee first; if those shots weren't slower, it says so instead of blaming fatigue.
 - ↔️ Lanes: same pocket rate but a 20+ point carry gap now says which lane didn't carry.

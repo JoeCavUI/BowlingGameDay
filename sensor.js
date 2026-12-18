@@ -295,8 +295,30 @@
     const K = F.filter(p => isK(p.sh)).map(p => p.x), R = F.filter(p => !isK(p.sh)).map(p => p.x);
     if (K.length < 3 || R.length < 3) return '';
     const a = stats(K), b = stats(R);
-    const rows = ['speed', 'rpm', 'rot', 'tilt', 'loft', 'skid'].filter(f => a[f] && b[f]).map(f => { const d = a[f].avg - b[f].avg, big = Math.abs(d) >= M[f].step; return row([M[f].label, fmt(f, a[f].avg), fmt(f, b[f].avg), big ? `<b>${signed(f, d)}</b>` : `<span class="dim">${signed(f, d)}</span>`]); });
-    return `<div style="margin-top:10px"><b>Strikes vs the rest</b> <span class="small dim">(${K.length} strikes, ${R.length} other first balls; bold = a real difference)</span>${table(['', 'Strikes', 'Other', 'Difference'], rows)}</div>`;
+    const FL = ['speed', 'rpm', 'rot', 'tilt', 'loft', 'skid', 'hook', 'roll'].filter(f => a[f] && b[f]);
+    const rows = FL.map(f => { const d = a[f].avg - b[f].avg, big = Math.abs(d) >= M[f].step; return row([M[f].label, fmt(f, a[f].avg), fmt(f, b[f].avg), big ? `<b>${signed(f, d)}</b>` : `<span class="dim">${signed(f, d)}</span>`]); });
+    // 🔎 Patterns: say in words what the bold rows mean (strikes vs the rest). Release rows first, then ball motion.
+    const up = (f) => a[f].avg - b[f].avg >= M[f].step, dn = (f) => b[f].avg - a[f].avg >= M[f].step, has = (f) => FL.includes(f);
+    const P = [];
+    if (has('speed') && up('speed')) P.push(`your strikes were <b>faster</b> (${fmt('speed', a.speed.avg)} vs ${fmt('speed', b.speed.avg)} mph): when you let it go at speed, it carried. Don't slow it down to make it hook.`);
+    if (has('speed') && dn('speed')) P.push(`your strikes were <b>slower</b> (${fmt('speed', a.speed.avg)} vs ${fmt('speed', b.speed.avg)} mph): the faster ones went through the read. Stay slow and smooth.`);
+    if (has('rpm') && up('rpm')) P.push(`more revs on your strikes (${fmt('rpm', a.rpm.avg)} vs ${fmt('rpm', b.rpm.avg)}): the better releases carried.`);
+    if (has('rot') && up('rot')) P.push(`more axis rotation on your strikes: the lane wanted more turn tonight.`);
+    if (has('rot') && dn('rot')) P.push(`<b>less</b> axis rotation on your strikes (${fmt('rot', a.rot.avg)}° vs ${fmt('rot', b.rot.avg)}°): coming around it cost you. Stay behind it.`);
+    if (has('tilt') && dn('tilt')) P.push(`<b>less</b> tilt on your strikes (${fmt('tilt', a.tilt.avg)}° vs ${fmt('tilt', b.tilt.avg)}°): the spinnier shots didn't read.`);
+    if (has('tilt') && up('tilt')) P.push(`more tilt on your strikes: a little more length helped tonight.`);
+    if (has('loft') && dn('loft')) P.push(`less loft on your strikes: setting it down earlier helped.`);
+    if (has('loft') && up('loft')) P.push(`more loft on your strikes (${fmt('loft', a.loft.avg)} vs ${fmt('loft', b.loft.avg)} ft): getting it out onto the lane helped.`);
+    if (has('skid') && up('skid')) P.push(`<b>longer skid</b> on your strikes (${fmt('skid', a.skid.avg)} vs ${fmt('skid', b.skid.avg)} ft): the ones that read early didn't carry. Keep it clean through the front (more speed, a little more loft, or a cleaner ball).`);
+    if (has('skid') && dn('skid')) P.push(`<b>shorter skid</b> on your strikes (${fmt('skid', a.skid.avg)} vs ${fmt('skid', b.skid.avg)} ft): the ones that went long didn't carry. Get it into the lane sooner (more surface or less speed).`);
+    if (has('hook') && up('hook')) P.push(`<b>longer hook</b> on your strikes (${fmt('hook', a.hook.avg)} vs ${fmt('hook', b.hook.avg)} ft): when it kept turning longer, it carried.`);
+    if (has('hook') && dn('hook')) P.push(`<b>shorter hook</b> on your strikes (${fmt('hook', a.hook.avg)} vs ${fmt('hook', b.hook.avg)} ft): a quick, sharp turn carried better than a long arc tonight.`);
+    if (has('roll') && dn('roll')) P.push(`<b>less roll</b> on your strikes (${fmt('roll', a.roll.avg)} vs ${fmt('roll', b.roll.avg)} ft): the ones that rolled out early didn't carry. Save energy: a little more speed or a smoother ball.`);
+    if (has('roll') && up('roll')) P.push(`more roll on your strikes (${fmt('roll', a.roll.avg)} vs ${fmt('roll', b.roll.avg)} ft): the ones still hooking at the pins didn't carry. Get it rolling sooner.`);
+    const thin = Math.min(K.length, R.length) < 10;
+    const pat = P.length ? `<div class="small" style="margin-top:6px;opacity:1">🔎 <b>Pattern${P.length > 1 ? 's' : ''}:</b> ${P.map(t => t.replace(/^(<b>)?([a-z])/, (m, b, c) => (b || '') + c.toUpperCase())).join(' ')}${thin ? ` <span class="dim">(${K.length} vs ${R.length} shots: a lead to watch, not proof.)</span>` : ''}</div>`
+      : `<div class="small dim" style="margin-top:6px">🔎 No real difference between your strikes and the rest: the release and ball motion were the same. Carry came down to where it hit (pocket, line), not how you threw it.</div>`;
+    return `<div style="margin-top:10px"><b>Strikes vs the rest</b> <span class="small dim">(${K.length} strikes, ${R.length} other first balls; bold = a real difference)</span>${table(['', 'Strikes', 'Other', 'Diff'], rows)}${pat}</div>`;
   }
 
   function byGame(pairs) {
@@ -453,7 +475,7 @@
     a.unshift(o); saveSessions(a); return o;
   }
 
-  const CSS = `.sn-tw{overflow-x:auto;margin-top:6px}.sn-t{border-collapse:collapse;font-size:13px;min-width:100%}.sn-t th,.sn-t td{padding:4px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(127,127,127,.2)}.sn-t th:first-child,.sn-t td:first-child{text-align:left}.sn-t th{font-weight:700;opacity:.8}.sn-pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.sn-pick select{flex:1;min-width:160px}`;
+  const CSS = `.sn-tw{overflow-x:auto;margin-top:6px}.sn-t{border-collapse:collapse;font-size:13px;min-width:100%}.sn-t th,.sn-t td{padding:4px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(127,127,127,.2)}.sn-t th:first-child,.sn-t td:first-child{text-align:left}.sn-t th{font-weight:700;opacity:.8}.sn-pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.sn-pick select{flex:1;min-width:160px}`;
   function css() { if (document.getElementById('snCss')) return; const st = document.createElement('style'); st.id = 'snCss'; st.textContent = CSS; document.head.appendChild(st); }
 
   // Opens the phone's file picker for a CSV and hands back the text.
