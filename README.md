@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v224-beta161
+- ⏱️ Timing (Witsee section) grows: 🥁 rhythm (approaches within ±0.2 s of your typical), 💪 forced downswings (down 0.06 s+ quicker than your typical = pulled it down) and what they did, 🚦 started differently (sensor found no pushaway; approach length) and what they did, 🎳 your timing on strikes vs the rest. Your own patterns: the sensor can't see your feet.
+
 ## Changes in v223-beta160
 - 📐 Layout + cover in front of each 🛟 Forgiveness line (bag card, night report balls): pin-to-PAP × PSA-to-PAP × pin buffer (or pin + VAL angle), cover and grit.
 - Arsenal (Gap lab page): 🛟 Which layouts forgive. Every Game Day ball, most forgiving first, with layout, cover, saved miss right, light/high struck, flush struck; 🛟 forgiving / ⚠️ great when perfect, weak when not.
