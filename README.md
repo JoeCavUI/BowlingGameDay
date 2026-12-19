@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v225-beta162
+- 🏁 Crew chief, first in the night report's Bottom line: 1 Power (Witsee speed / revs vs your usual), 2 Setup (did it use it: carry on pocket hits, light/high struck, misses right saved), 3 Traction (your early / long / over-under / carrydown reads, and what that calls for), 4 Lost (missed pocket, no carry, splits, opens, biggest first). The combination before the driver.
+
 ## Changes in v224-beta161
 - ⏱️ Timing (Witsee section) grows: 🥁 rhythm (approaches within ±0.2 s of your typical), 💪 forced downswings (down 0.06 s+ quicker than your typical = pulled it down) and what they did, 🚦 started differently (sensor found no pushaway; approach length) and what they did, 🎳 your timing on strikes vs the rest. Your own patterns: the sensor can't see your feet.
 

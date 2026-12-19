@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=224" />
+  <link rel="stylesheet" href="styles.css?v=225" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=224"></script>
-  <script src="coach.js?v=224"></script>
-  <script src="eyes.js?v=224"></script>
-  <script src="pinpal.js?v=224"></script>
-  <script src="history.js?v=224"></script>
-  <script src="profile.js?v=224"></script>
-  <script src="stats.js?v=224"></script>
-  <script src="replay.js?v=224"></script>
-  <script src="trends.js?v=224"></script>
-  <script src="season.js?v=224"></script>
-  <script src="sensor.js?v=224"></script>
+  <script src="app.js?v=225"></script>
+  <script src="coach.js?v=225"></script>
+  <script src="eyes.js?v=225"></script>
+  <script src="pinpal.js?v=225"></script>
+  <script src="history.js?v=225"></script>
+  <script src="profile.js?v=225"></script>
+  <script src="stats.js?v=225"></script>
+  <script src="replay.js?v=225"></script>
+  <script src="trends.js?v=225"></script>
+  <script src="season.js?v=225"></script>
+  <script src="sensor.js?v=225"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -902,6 +902,20 @@
         const tg = F.filter(z => z.swing === 'tight'), fr = F.filter(z => z.swing === 'free'), xs = (z) => { const L = z.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || z.leaveTag === 'Strike'; };
         const pk = (A) => Math.round(A.filter(z => BT.isPocketHit(z)).length / A.length * 100);
         if (tg.length >= 2) t1 += ` 😬 Helped it (tight) on ${tg.length} shot${tg.length === 1 ? '' : 's'}: pocket ${pk(tg)}%, ${tg.filter(xs).length} X${fr.length >= 3 ? `; free swings: pocket ${pk(fr)}%, ${fr.filter(xs).length} X in ${fr.length}` : ''}.${fr.length >= 3 && pk(fr) - pk(tg) >= 15 ? ' Helping it cost you: change the matchup before you force a reaction.' : ''}`; } catch (_e) {}
+      // 🏁 Crew chief: check the combination before the driver. 1 power (Witsee) · 2 did the setup use it (carry, imperfect hits, misses right) · 3 traction (your reads) · 4 where pins were lost.
+      try { const cc = [];
+        const sp = sh.map(x => x.sensor && Number(x.sensor.speed)).filter(v => v > 8).sort((a, b) => a - b), rp = sh.map(x => x.sensor && Number(x.sensor.rpm)).filter(v => v > 50).sort((a, b) => a - b), md = (A) => A.length ? A[Math.floor(A.length / 2)] : null;
+        if (sp.length >= 5) { const hs = (BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []).filter(S => S && S.id !== s.id).flatMap(S => (S.shots || []).map(x => x && x.sensor && Number(x.sensor.speed)).filter(v => v > 8)).sort((a, b) => a - b), hm = md(hs), d = hm != null && hs.length >= 20 ? md(sp) - hm : null;
+          cc.push(`<b>1 Power:</b> ${md(sp).toFixed(1)} mph${rp.length >= 5 ? `, ${Math.round(md(rp))} rpm` : ''}${d == null ? '' : Math.abs(d) < 0.4 ? ' (your usual)' : d > 0 ? ` (${d.toFixed(1)} mph above your usual: the ball reads later)` : ` (${(-d).toFixed(1)} mph below your usual: it reads earlier)`}.`); }
+        const P = sh.filter(pk), XP = P.filter(isX).length, imp = sh.filter(x => x.pocket === 'Pocket light' || x.pocket === 'Pocket high'), impX = imp.filter(isX).length, mr = sh.filter(x => x.miss === 'rightRecovered' || x.miss === 'rightMiss'), mrS = mr.filter(x => x.miss === 'rightRecovered').length;
+        if (P.length >= 5) { const c = Math.round(XP / P.length * 100); cc.push(`<b>2 Setup:</b> ${c >= 60 ? 'used it' : c < 45 ? "didn't convert" : 'so-so'}: carry ${c}% on pocket hits${imp.length >= 3 ? `; light/high struck ${impX} of ${imp.length}` : ''}${mr.length >= 2 ? `; saved ${mrS} of ${mr.length} misses right` : ''}.`); }
+        const ob = (k) => sh.filter(x => (x.obs || []).includes(k)).length, er = ob('Too early') + ob('Midlane wall'), lg = ob('Too long'), ou = ob('Over/under'), cd = ob('Carrydown');
+        const tr = [[er, 'early / wall'], [lg, 'long'], [ou, 'over/under'], [cd, 'carrydown']].filter(a => a[0] >= 2).sort((a, b) => b[0] - a[0]);
+        if (tr.length) cc.push(`<b>3 Traction:</b> your reads said ${tr.map(a => `${a[1]} ${a[0]}`).join(', ')}${tr[0][1] === 'early / wall' ? ': too much traction, calmer ball or move right' : tr[0][1] === 'long' ? ': not enough, more surface or move left' : tr[0][1] === 'over/under' ? ': uneven, smoother ball' : ': the backends went away, earlier ball or move in'}.`);
+        const tl2 = R && R.tally, op2 = tl2 && tl2.second ? tl2.second - tl2.spares : 0; let spl = 0; try { spl = sh.filter(x => { const L = BT.standingPins(x); return L && L.length >= 2 && BT.isSplit(L); }).length; } catch (_e) {}
+        const lost = [[miss, `${miss} missed the pocket`], [ns, `${ns} pocket hits didn't carry`], [spl, `${spl} split${spl === 1 ? '' : 's'}`], [op2, `${op2} open${op2 === 1 ? '' : 's'}`]].filter(a => a[0] > 0).sort((a, b) => b[0] - a[0]);
+        if (lost.length) cc.push(`<b>4 Lost:</b> ${lost.map(a => a[1]).join(', ')}.`);
+        if (cc.length >= 2) out.push(['🏁 Crew chief', cc.join('<br>')]); } catch (_e) {}
       out.push(['Tonight', t1.trim()]);
       // 2) The pattern here (this night + every other night at this house)
       const house = String(s.house || '').trim();
