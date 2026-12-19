@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Arsenal</title>
-  <link rel="stylesheet" href="styles.css?v=222" />
+  <link rel="stylesheet" href="styles.css?v=223" />
 </head>
 <body data-page="arsenal">
   <div class="navlinks"></div>
@@ -62,6 +62,12 @@
       <h2 style="margin:0">🧪 Gap lab</h2>
       <div class="small">Your whole arsenal (layouts, surfaces, covers, cores) on your game: the biggest untested gaps first, and how to test into them.</div>
       <div id="gapLab" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel" data-arpage="gaps">
+      <h2 style="margin:0">🛟 Which layouts forgive</h2>
+      <div class="small">Every ball you've thrown on Game Day, most forgiving first: did it save your misses right, and did light / high hits still strike? Layout = pin-to-PAP × PSA-to-PAP × pin buffer.</div>
+      <div id="forgiveTable" style="margin-top:10px;overflow-x:auto"></div>
     </div>
 
     <details class="panel gd-fold" data-arpage="barnes">
@@ -385,13 +391,13 @@
     </div>
   </div>
 
-  <script src="app.js?v=222"></script>
-  <script src="coach.js?v=222"></script>
-  <script src="chart.js?v=222"></script>
-  <script src="gaplab.js?v=222"></script>
-  <script src="pinpal.js?v=222"></script>
-  <script src="history.js?v=222"></script>
-  <script src="plan.js?v=222"></script>
+  <script src="app.js?v=223"></script>
+  <script src="coach.js?v=223"></script>
+  <script src="chart.js?v=223"></script>
+  <script src="gaplab.js?v=223"></script>
+  <script src="pinpal.js?v=223"></script>
+  <script src="history.js?v=223"></script>
+  <script src="plan.js?v=223"></script>
   <script>
     BT.renderNav('arsenal');
 
@@ -1631,6 +1637,14 @@
       const rows = chartScopeRows();
       const sum = BT.$('#chartSummary'), fnd = BT.$('#chartFindings');
       try { if (window.BTGapLab) BTGapLab.render(BT.$('#gapLab'), viewRows().filter(r => !r.__proposed), bowler); } catch (e) { console.error(e); }
+      // 🛟 Which layouts forgive: all houses, balls with enough misses right or light/high hits to judge.
+      try { const S = BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], names = [...new Set(S.flatMap(s => (s.shots || []).map(z => z && z.ball)).filter(Boolean))];
+        const R = names.map(n => ({ n, f: BT.ballForgiveness(S, n, '') })).filter(o => o.f.saved != null || o.f.impPct != null);
+        const sc = (f) => (f.impPct != null ? f.impPct : 35) + (f.saved != null ? (f.saved - 50) * 0.5 : 0) + (f.tag === 'forgiving' ? 10 : f.tag === 'perfect-only' ? -20 : 0);
+        R.sort((a, z) => sc(z.f) - sc(a.f));
+        const td = (v, n) => v == null ? '<span class="dim">–</span>' : `${v}%<span class="dim small"> (${n})</span>`, esc2 = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        BT.$('#forgiveTable').innerHTML = R.length ? `${R.map(o => `<div style="padding:6px 0;border-bottom:1px solid rgba(127,127,127,.2)"><div>${o.f.tag === 'forgiving' ? '🛟 ' : o.f.tag === 'perfect-only' ? '⚠️ ' : ''}<b>${esc2(o.n)}</b> <span class="small dim">📐 ${esc2(o.f.layout || 'layout not entered')}</span></div><div class="small" style="opacity:1">Saved miss right ${td(o.f.saved, o.f.outM)} · Light/high struck ${td(o.f.impPct, o.f.imp)} · Flush ${td(o.f.flushPct, o.f.fl)}</div></div>`).join('')}<div class="small dim" style="margin-top:6px">🛟 forgiving · ⚠️ great when perfect, weak when not. Layout = pin-to-PAP × PSA-to-PAP × pin buffer. Needs 5+ misses right or 8+ light/high hits per ball. A pattern to watch, not proof: cover, lane and line matter too.</div>`
+          : '<div class="small dim">Log a few nights on Game Day (Room to miss taps and pocket reads) and this fills in.</div>'; } catch (e) { console.error(e); }
       if (!rows.filter(r => !r.__proposed).length) {
         box.innerHTML = `<div class="setup-banner"><b>No balls yet.</b><div class="small" style="margin-top:4px;opacity:1">Upload your ball spreadsheet or tap <b>+ Add a ball</b> above.</div>
           <div class="btn-row"><button class="btn secondary" type="button" id="loadSample">Try the sample arsenal (35 balls)</button></div></div>`;

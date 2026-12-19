@@ -58,6 +58,10 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v223-beta160
+- 📐 Layout + cover in front of each 🛟 Forgiveness line (bag card, night report balls): pin-to-PAP × PSA-to-PAP × pin buffer (or pin + VAL angle), cover and grit.
+- Arsenal (Gap lab page): 🛟 Which layouts forgive. Every Game Day ball, most forgiving first, with layout, cover, saved miss right, light/high struck, flush struck; 🛟 forgiving / ⚠️ great when perfect, weak when not.
+
 ## Changes in v222-beta159
 - Strikes vs the rest (Witsee): adds Hook and Roll rows, and a 🔎 Patterns line that says what the bold differences mean (faster / slower strikes, rotation, tilt, loft, skid, hook, roll) with what to do; flags thin samples (under 10 a side) as a lead, not proof. No difference → says carry came down to where it hit, not how you threw it.
 - Witsee tables fit a phone better (tighter columns, "Diff").

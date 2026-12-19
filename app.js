@@ -6,7 +6,7 @@
 
 (function () {
   // Bump this string each build so pages can display it and cache-bust resources.
-  const APP_VERSION = 'v222-beta159';
+  const APP_VERSION = 'v223-beta160';
   const KEYS = {
     CSV_CACHE: 'bt_csv_cache_v1',          // stringified { savedAt, name, rows }
     BOWLER: 'bt_bowler_v1',               // stringified object
@@ -2018,6 +2018,17 @@
   // 🛟 Forgiveness: does the ball make an imperfect shot look good? (Game Day first balls, poor releases left out)
   // Saved on a miss right = your outside misses that still got to the pocket ("rightRecovered"); light / high hits that still struck;
   // flush hits that struck (the perfect-shot number, for contrast); messengers (exit tap or note). This house when there's enough, else all houses.
+  // 📐 Short layout + cover for a ball: "4.8 × 4.6 × 2.4 · solid 2000" (VLS pin-to-PAP × PSA-to-PAP × pin buffer; else pin + VAL angle).
+  function layoutShort(ball) {
+    try { const rows = withCustomBalls(((lsGet(KEYS.CSV_CACHE, null) || {}).rows) || []); const k = String(ball || '').toLowerCase().trim();
+      const r = rows.find(x => ballName(x).toLowerCase().trim() === k); if (!r) return '';
+      const n = (v) => { const x = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; }, f1 = (x) => String(+x.toFixed(1));
+      const pin = n(r['PAP#1']) || n(r['PAP']), psa = n(r['PSA#1']), buf = n(r['Val#1']), val = n(r['Val']);
+      const lay = pin && psa && buf && psa > 1 ? `${f1(pin)} × ${f1(psa)} × ${f1(buf)}` : pin ? `pin ${f1(pin)}"${val ? ` · VAL ${Math.round(val)}°` : ''}` : '';
+      const cov = String(r.Cover || '').toLowerCase().trim(), sf = String(r.Surface || '').trim();
+      return [lay, [cov, sf].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+    } catch (_e) { return ''; }
+  }
   function ballForgiveness(sessions, ball, house) {
     const k0 = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/lanes?$/, ''), hk = k0(house);
     const sx = (z) => { const L = z.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || z.leaveTag === 'Strike'; };
@@ -2033,8 +2044,9 @@
     const pc = (a, b) => b ? Math.round(a / b * 100) : null, sv = o.outM >= 5 ? pc(o.outP, o.outM) : null, im = o.imp >= 8 ? pc(o.impX, o.imp) : null, fl = o.fl >= 8 ? pc(o.flX, o.fl) : null;
     const tag = fl != null && fl >= 65 && ((im != null && im <= 25) || (sv != null && sv <= 30)) ? 'perfect-only' : (im != null && im >= 50) || (sv != null && sv >= 75 && (im == null || im >= 35)) ? 'forgiving' : '';
     const bits = [sv != null ? `saved ${sv}% of misses right (${o.outM})` : '', im != null ? `light/high hits struck ${im}% (${o.imp})` : '', o.msg ? `${o.msg} messenger${o.msg === 1 ? '' : 's'}` : ''].filter(Boolean);
-    const text = bits.length ? `🛟 ${tag === 'perfect-only' ? '<b>great when perfect, weak when not</b>: ' : tag === 'forgiving' ? '<b>forgiving</b>: ' : ''}${bits.join(' · ')}${tag === 'perfect-only' && fl != null ? ` (flush hits ${fl}%)` : ''} <span class="dim">(${where})</span>` : '';
-    return Object.assign(o, { saved: sv, impPct: im, flushPct: fl, tag, where, text });
+    const lay = layoutShort(ball);
+    const text = bits.length ? `🛟 ${lay ? `<span style="opacity:.85">📐 ${lay}</span> · ` : ''}${tag === 'perfect-only' ? '<b>great when perfect, weak when not</b>: ' : tag === 'forgiving' ? '<b>forgiving</b>: ' : ''}${bits.join(' · ')}${tag === 'perfect-only' && fl != null ? ` (flush hits ${fl}%)` : ''} <span class="dim">(${where})</span>` : '';
+    return Object.assign(o, { saved: sv, impPct: im, flushPct: fl, tag, where, text, layout: lay });
   }
   function isSplit(pins) {
     const S = new Set((pins || []).map(Number)); if (S.has(1) || S.size < 2) return false;
@@ -2269,7 +2281,7 @@
     renderNav,
     speak, stopSpeaking, isSpeaking, wireReadAloud, speechText,
     isTestMode, hasTestData, enterTestMode, exitTestMode, resetTestData, checkForUpdate,
-    exportBackup, buildBackup, appDataKeys, scoreGame, standingPins, isSplit, splitRows, splitCause, holdCount, ballStability, ballForgiveness, SPLIT_CAUSE, isLefty, normPocket, normExit, normMiss, normalizeShot, isPocketHit, execScore, execRated, inferLanes, splitPair,
+    exportBackup, buildBackup, appDataKeys, scoreGame, standingPins, isSplit, splitRows, splitCause, holdCount, layoutShort, ballStability, ballForgiveness, SPLIT_CAUSE, isLefty, normPocket, normExit, normMiss, normalizeShot, isPocketHit, execScore, execRated, inferLanes, splitPair,
     importBackupFile,
     lastBackupAt,
     setupStatus,
