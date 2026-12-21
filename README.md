@@ -58,6 +58,15 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v226-beta163
+- 🔁 Ball switch in a sensor file: the PAP jumps 2"+ and stays when the sensor moves to another ball. A sensor session shows "Ball switch?" with the throw ranges; name each stretch's ball once (Save balls).
+- Sensor sessions with 2+ balls get a By ball table (speed, revs, rotation, tilt, swing, skid, hook, roll) and a ⚠️ when you threw them at different speeds (part of the difference is speed, not the ball).
+- PAP after a ball switch uses only the first stretch (the ball the Witsee app is set up in).
+- Newer Witsee files (PapHorizontal_mm / PapVertical_mm) now read the PAP.
+- ⚡ Breakdowns in ⏱️ Timing: throws with rotation 15°+ above your typical, each labeled rushed (quick approach / downswing), hesitated (slow start, no pushaway) or timing normal (the hand alone), with counts.
+- 🏆 Your success profile (Bowler page): every Game Day shot with a Witsee reading, all nights; your strike range for each data point vs the rest, ✔ matters / doesn't. Good + free shots count 3×, good 2×, free 1.5×, poor / tight 0.5×. "Building: N of 30" until there are 30. 🏆 Use my success profile fills the 🎯 Target release.
+- Sensor sessions keep timing (approach, pushaway, backswing, downswing) and loft angle per throw.
+
 ## Changes in v225-beta162
 - 🏁 Crew chief, first in the night report's Bottom line: 1 Power (Witsee speed / revs vs your usual), 2 Setup (did it use it: carry on pocket hits, light/high struck, misses right saved), 3 Traction (your early / long / over-under / carrydown reads, and what that calls for), 4 Lost (missed pocket, no carry, splits, opens, biggest first). The combination before the driver.
 

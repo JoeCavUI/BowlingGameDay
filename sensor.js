@@ -38,8 +38,8 @@
     hole:     ['sensorhole'],
     sensor:   ['sensorname', 'sensor'],
     ball:     ['userballname', 'ballname', 'ball'],
-    papR:     ['paprightmm'],
-    papD:     ['papdownmm'],
+    papR:     ['paprightmm', 'paphorizontalmm'],
+    papD:     ['papdownmm', 'papverticalmm'],
     notes:    ['notes'],
     pins:     ['pinsstanding'],
     spare:    ['isspare'],
@@ -118,7 +118,12 @@
     if (!throws.length) return { error: 'No throws with a time on them were found.' };
     throws.sort((a, b) => a.t - b.t);
     const most = (f) => { const c = {}; throws.forEach(x => { if (x[f]) c[x[f]] = (c[x[f]] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1]).map(e => e[0])[0] || ''; };
-    return { throws, found: Object.keys(idx), sensorName: most('sensor'), ballName: most('ball'), hole: most('hole') };
+    // 🔁 Ball switch: the PAP is measured from the sensor's hole, so moving the sensor to another ball makes the PAP jump (2"+) and stay.
+    const segs = []; { let a = 0; const P = throws.map(x => x.papO);
+      for (let i = 1; i < throws.length; i++) { if (P[i] == null) continue; const cur = P.slice(Math.max(a, i - 2), i).filter(v => v != null); if (!cur.length) continue; const m = cur.reduce((x, y) => x + y, 0) / cur.length;
+        const nx = P.slice(i + 1, i + 2).filter(v => v != null); if (Math.abs(P[i] - m) >= 2 && (!nx.length || Math.abs(nx[0] - m) >= 2)) { segs.push({ a, b: i - 1 }); a = i; } }
+      segs.push({ a, b: throws.length - 1 }); }
+    return { throws, found: Object.keys(idx), sensorName: most('sensor'), ballName: most('ball'), hole: most('hole'), segs: segs.length > 1 ? segs : null };
   }
 
   // ---------- numbers ----------
@@ -198,7 +203,7 @@
     return { pairs, extra: T.filter((_, k) => !used.has(k)), unlogged: ev.filter(e => !pairs.some(p => p.e === e)), delay: realDelay, events: ev.length };
   }
 
-  const pick = (x) => { const o = {}; ['t', 'n', 'rpm', 'speed', 'avgSpeed', 'rot', 'tilt', 'loft', 'swing', 'relH', 'skid', 'hook', 'roll', 'flare', 'papO', 'papU'].forEach(f => { if (x[f] != null) o[f] = x[f]; }); return o; };
+  const pick = (x) => { const o = {}; ['t', 'n', 'ball', 'rpm', 'speed', 'avgSpeed', 'rot', 'tilt', 'loft', 'loftAng', 'swing', 'relH', 'appr', 'push', 'backT', 'down', 'skid', 'hook', 'roll', 'flare', 'papO', 'papU'].forEach(f => { if (x[f] != null) o[f] = x[f]; }); return o; };
 
   // Writes the match onto the night: each matched shot gets .sensor, the night gets .sensorData.
   function attach(session, parsed, ball, fileName) {
@@ -378,6 +383,31 @@
     return out.length ? `<div style="margin-top:10px"><b>🧭 Continuation</b> <span class="small dim">(your exit taps vs the Witsee, all your nights)</span><ul class="nr-list">${out.join('')}</ul></div>` : '';
   }
 
+  // 🏆 Success profile: every Game Day first ball with a Witsee reading, all nights. Success = strike, or a pocket hit that finished right.
+  // Weight: good + free 3, good 2, free 1.5, unrated / OK 1, poor or tight 0.5. Ranges = weighted middle half of successful shots.
+  function successProfile(sessions) {
+    const F = ['speed', 'rpm', 'rot', 'tilt', 'loft', 'swing', 'relH', 'appr', 'down', 'skid', 'hook', 'roll'].filter(f => M[f]);
+    const isX = (z) => { const L = z.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || z.leaveTag === 'Strike'; };
+    const fin = (z) => { try { return window.BTCoach && window.BTCoach.classifyShot ? window.BTCoach.classifyShot(z).finish || '' : ''; } catch (_e) { return ''; } };
+    const pk = (z) => { try { return window.BT && BT.isPocketHit ? BT.isPocketHit(z) : /pocket|brooklyn/i.test(z.pocket || ''); } catch (_e) { return false; } };
+    const wt = (z) => { const g = Number(z.executionQuality) === 5, fr = z.swing === 'free', bad = Number(z.executionQuality) === 1 || z.swing === 'tight'; return g && fr ? 3 : g ? 2 : fr ? 1.5 : bad ? 0.5 : 1; };
+    const S = [], R = [];
+    (sessions || []).forEach(ss => (ss && ss.shots || []).forEach(z => { if (!z || z.type === 'gameStart' || z.isFill || Number(z.shotNo) >= 2 || !z.sensor) return; if (!(Number(z.sensor.speed) > 8)) return;
+      ((isX(z) || (pk(z) && fin(z) === 'good')) ? S : R).push({ x: z.sensor, w: wt(z) }); }));
+    const wq = (A, f, q) => { const B = A.filter(o => Number.isFinite(Number(o.x[f]))).map(o => ({ v: Number(o.x[f]), w: o.w })).sort((a, b) => a.v - b.v); if (B.length < 3) return null; const tot = B.reduce((t, o) => t + o.w, 0); let c = 0; for (const o of B) { c += o.w; if (c >= tot * q) return o.v; } return B[B.length - 1].v; };
+    const rows = F.map(f => { const lo = wq(S, f, 0.25), md = wq(S, f, 0.5), hi = wq(S, f, 0.75), rs = wq(R, f, 0.5); if (md == null) return null;
+      const st = f === 'appr' || f === 'down' ? 0.06 : f === 'swing' ? 0.2 : M[f].step; return { f, lo, md, hi, rest: rs, matters: rs != null && S.length >= 8 && R.length >= 8 && Math.abs(md - rs) >= st }; }).filter(Boolean);
+    const wS = S.reduce((t, o) => t + o.w, 0);
+    return { n: S.length, nRest: R.length, gf: S.filter(o => o.w === 3).length, weight: wS, rows, ready: S.length >= 30 };
+  }
+  function successHTML(P) {
+    if (!P || !P.n) return '<div class="small dim">No Game Day shots with a Witsee reading yet. Wear the Witsee on league nights (phone near the approach) and import the file in the night report.</div>';
+    const u = (f) => f === 'appr' || f === 'down' ? ' s' : M[f].unit === '°' ? '°' : ` ${M[f].unit}`;
+    const head = P.ready ? `<b>${P.n}</b> successful shots (${P.gf} rated good + free) vs ${P.nRest} others.` : `<b>Building: ${P.n} of 30</b> successful shots so far (${P.gf} good + free). Ranges below are early reads.`;
+    const tr = P.rows.map(r => `<tr><td style="text-align:left">${M[r.f].label.replace(' time', '')}</td><td>${r.lo === r.hi ? fmt(r.f, r.md) : `${fmt(r.f, r.lo)}–${fmt(r.f, r.hi)}`}${u(r.f)}</td><td>${r.rest == null ? '–' : fmt(r.f, r.rest) + u(r.f)}</td><td>${r.matters ? '<b>✔ matters</b>' : '<span class="dim">doesn\'t</span>'}</td></tr>`).join('');
+    return `<div class="small" style="margin-top:4px">${head} Shots you rated good and free count 3×, good 2×, free 1.5×.</div><div class="sn-tw"><table class="sn-t"><tr><th style="text-align:left"></th><th>Your strike range</th><th>The rest</th><th></th></tr>${tr}</table></div><div class="small dim" style="margin-top:4px">✔ matters = your strikes really differ from the rest on it: aim there. "Doesn't" = no difference, don't chase it. Hook / skid / roll also depend on the ball and lane.</div>`;
+  }
+
   function profilePap() { try { const b = lsGet('bt_bowler_v1', {}) || {}; return String(b.pap || '').trim(); } catch (_e) { return ''; } }
 
   // The whole sensor panel for a night (or a sensor-only session when session is null).
@@ -422,6 +452,12 @@
         const dn = ok(T, 'down'), dM = median(dn); const isF = (x) => Number.isFinite(x.down) && dM != null && x.down <= dM - 0.06;
         const res = (x) => { const q = pairs.find(p => p.x === x); return q ? q.sh : null; }, kRes = (A) => { const S = A.map(res).filter(Boolean); if (!S.length) return ''; const k = S.filter(sh => sh.leaveTag === 'Strike' || (Array.isArray(sh.leavePins) && sh.leavePins.length === 0)).length; return ` (${k} strike${k === 1 ? '' : 's'} in ${S.length} you logged)`; };
         const FD = T.filter(isF); if (dn.length >= 8 && FD.length) li.push(`💪 <b>Forced downswing on ${FD.length} throw${FD.length === 1 ? '' : 's'}</b>: down in ${FD.map(x => fmt('down', x.down)).join(', ')} s vs your ${fmt('down', dM)} s${kRes(FD)}. A free swing falls by gravity; a quicker one means you pulled it down (helping it).`);
+        // ⚡ Breakdowns: rotation 15°+ above your typical = the hand came around. What did the timing do on those throws?
+        { const rM = median(ok(T, 'rot')), BK = rM == null ? [] : T.filter(x => Number.isFinite(x.rot) && x.rot >= rM + 15);
+          if (BK.length && ap.length >= 8) { let ru = 0, he = 0; const desc = BK.map(x => { const quick = Number.isFinite(x.appr) && x.appr <= apM - 0.25, slow = (Number.isFinite(x.appr) && x.appr >= apM + 0.25) || !Number.isFinite(x.push), qd = Number.isFinite(x.down) && dM != null && x.down <= dM - 0.03;
+              const why = quick ? (ru++, `rushed (approach ${fmt('appr', x.appr)} s${qd ? ', quick downswing' : ''})`) : slow ? (he++, `hesitated (${Number.isFinite(x.push) ? `approach ${fmt('appr', x.appr)} s` : 'no pushaway found'})`) : qd ? (ru++, `quick downswing (${fmt('down', x.down)} s)`) : 'timing normal: the hand alone';
+              return `throw ${x.n} ${fmt('rot', x.rot)}°: ${why}`; });
+            li.push(`⚡ <b>Breakdowns</b> (rotation 15°+ above your ${fmt('rot', rM)}°): ${desc.join(' · ')}${kRes(BK)}.${ru + he ? ` ${ru ? `${ru} rushed` : ''}${ru && he ? ', ' : ''}${he ? `${he} hesitated` : ''}: a break in rhythm gets fixed with your hand. Same unhurried rhythm every shot.` : ''}`); } }
         const ND = T.filter(x => !Number.isFinite(x.push) && Number.isFinite(x.appr)); if (ND.length >= 2 && ap.length >= 8) { const nm = median(ok(ND, 'appr')); li.push(`🚦 <b>Started differently on ${ND.length} throw${ND.length === 1 ? '' : 's'}</b>: the sensor couldn't find your pushaway${nm != null && apM != null && nm - apM >= 0.2 ? `, and those approaches ran long (${fmt('appr', nm)} s vs ${fmt('appr', apM)} s)` : ''}${kRes(ND)}. A hesitation or a different start: same start every time.`); }
         const PF = pairs.filter(p => p.first && p.sh), KK = PF.filter(p => p.sh.leaveTag === 'Strike' || (Array.isArray(p.sh.leavePins) && p.sh.leavePins.length === 0)).map(p => p.x), RR = PF.filter(p => !(p.sh.leaveTag === 'Strike' || (Array.isArray(p.sh.leavePins) && p.sh.leavePins.length === 0))).map(p => p.x);
         if (KK.length >= 5 && RR.length >= 5) { const dd = ['appr', 'push', 'down', 'swing'].map(f => { const a = median(ok(KK, f)), b = median(ok(RR, f)); const st = f === 'swing' ? 0.2 : 0.06; return a != null && b != null && Math.abs(a - b) >= st ? `${M[f].label.replace(' time', '').toLowerCase()} ${fmt(f, a)} vs ${fmt(f, b)}${f === 'swing' ? ' ft' : ' s'}` : ''; }).filter(Boolean);
@@ -451,6 +487,11 @@
         parts.push(`<div style="margin-top:10px"><b>🎯 Tonight vs your target release</b> <span class="small dim">(${esc(tg.from || 'Bowler profile')})</span><div style="overflow-x:auto"><table class="bs-tbl" style="font-size:13px;margin-top:4px"><tr><th></th>${F.map(f => `<th>${({ speed: 'Speed', tilt: 'Tilt', rot: 'Rotation', loft: 'Loft', swing: 'Swing' })[f]}<br><span class="dim">target ${fmt(f, tg[f])}</span></th>`).join('')}</tr>${rowsH}</table></div><div class="small">${line}${few ? ' Too few game shots matched for a game-by-game read.' : ''}</div></div>`);
       } } } catch (_e) {}
     if (base && !few) { const ch = changes(session.sensor.baseline.throws || [], used).map(changeText); parts.push(`<div style="margin-top:10px"><b>Tonight vs your warm-up</b>${ch.length ? `<ul class="nr-list">${ch.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Same release as your warm-up.</div>'}</div>`); }
+    if (sensorOnly && !pairs.length) {
+      // By ball (sensor file on its own, after a 🔁 ball switch was named): same release numbers and ball motion, ball against ball.
+      const by = {}; T.forEach(x => { const b = x.ball || ''; if (b) (by[b] = by[b] || []).push(x); }); const B = Object.entries(by).filter(([, a]) => a.length >= 3);
+      if (B.length >= 2) { const F = ['speed', 'rpm', 'rot', 'tilt', 'swing', 'skid', 'hook', 'roll'].filter(f => M[f]);
+        parts.push(`<div style="margin-top:10px"><b>By ball</b> <span class="small dim">(middle of each ball's throws)</span>${table(['Ball', 'Throws'].concat(F.map(f => M[f].label.replace(/^Release /, ''))), B.map(([b, a]) => row([esc(b), String(a.length)].concat(F.map(f => { const v = median(a.map(x => x[f]).filter(Number.isFinite)); return v == null ? '–' : fmt(f, v); })))))}${(() => { const s0 = median(B[0][1].map(x => x.speed).filter(Number.isFinite)), s1 = median(B[1][1].map(x => x.speed).filter(Number.isFinite)); return s0 != null && s1 != null && Math.abs(s0 - s1) >= 0.6 ? `<div class="small" style="margin-top:4px;opacity:1">⚠️ You threw them at different speeds (${fmt('speed', s0)} vs ${fmt('speed', s1)} mph): part of the hook / roll difference is the speed, not the ball. Same speed next time for a clean comparison.</div>` : ''; })()}</div>`); } }
     if (pairs.length && !few) {
       // By ball (Game Day's ball for each matched shot)
       { const by = {}; pairs.forEach(p => { const b = p.sh.ball || '?'; (by[b] = by[b] || []).push(p.x); }); const B = Object.entries(by).filter(([, a]) => a.length >= 2);
@@ -463,7 +504,10 @@
       parts.push(strikesVsRest(pairs));
       parts.push(`<div style="margin-top:10px"><b>👁️ Your feel vs the sensor</b><ul class="nr-list">${feelChecks(pairs, used).map(t => `<li>${t}</li>`).join('')}</ul></div>`);
     }
-    const s = stats(used), pp = profilePap();
+    // PAP: after a 🔁 ball switch the sensor's PAP is only right in the ball the Witsee app has it set up in: use the first stretch (that ball).
+    const papT = D && D.segs && D.segs.length > 1 ? T.slice(D.segs[0].a, D.segs[0].b + 1) : used;
+    const s = stats(papT), pp = profilePap();
+    if (D && D.segs && D.segs.length > 1) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from throws ${(T[D.segs[0].a] || {}).n || 1}–${(T[D.segs[0].b] || {}).n || D.segs[0].b + 1} only: the sensor's PAP jumped when it moved to another ball, so the other throws' PAP isn't yours.</div>`);
     if (s.papO) parts.push(`<div class="small" style="margin-top:10px">📍 <b>PAP from the sensor:</b> ${frac(s.papO.avg)} over, ${frac(s.papU ? Math.abs(s.papU.avg) : null)} ${s.papU && s.papU.avg < 0 ? 'down' : 'up'} (throw to throw ±${frac(s.papO.sd)})${pp ? ` · your saved PAP: ${esc(pp)}` : ''}. One session isn't enough to change your PAP: watch it over a few nights.</div>`);
     return parts.join('');
   }
@@ -479,7 +523,7 @@
   function saveSessions(a) { return lsSet(SESS_KEY, a); }
   function newSession(parsed, fileName, ball) {
     const a = sessions(), T = parsed.throws;
-    const o = { id: 'sns_' + Math.random().toString(36).slice(2, 10), savedAt: T[0].t, file: fileName || '', sensorName: parsed.sensorName, sensorBall: parsed.ballName, ball: ball || '', throws: T.map(pick), kind: 'practice' };
+    const o = { id: 'sns_' + Math.random().toString(36).slice(2, 10), savedAt: T[0].t, file: fileName || '', sensorName: parsed.sensorName, sensorBall: parsed.ballName, ball: ball || '', throws: T.map(pick), kind: 'practice', segs: parsed.segs || null };
     const dup = a.findIndex(x => x.throws && x.throws.length === o.throws.length && x.throws[0].t === o.throws[0].t);
     if (dup >= 0) a.splice(dup, 1);
     a.unshift(o); saveSessions(a); return o;
@@ -495,5 +539,5 @@
     document.body.appendChild(inp); inp.click();
   }
 
-  window.BTSensor = { ALL, eyeAccuracy, shapeOf, shapeWithPins, esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
+  window.BTSensor = { successProfile, successHTML, ALL, eyeAccuracy, shapeOf, shapeWithPins, esc, parse, stats, match, attach, guessBall, reviewHTML, throwListHTML, changes, changeText, frac, fmt, sessions, saveSessions, newSession, pickFile, css, lsGet, lsSet, MAP_KEY, PREF_KEY, SESS_KEY, M };
 })();

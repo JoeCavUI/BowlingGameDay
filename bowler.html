@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Bowler</title>
-  <link rel="stylesheet" href="styles.css?v=225" />
+  <link rel="stylesheet" href="styles.css?v=226" />
 </head>
 <body data-page="bowler">
   <div class="navlinks"></div>
@@ -78,6 +78,11 @@
         </div>
       </div>
 
+      <div class="panel" id="successPanel" style="margin-top:16px;padding:14px">
+        <h2 style="margin:0 0 4px 0">🏆 Your success profile</h2>
+        <div class="small">Built from every Game Day shot with a Witsee reading: what your strikes and good finishes have in common, all nights.</div>
+        <div id="successBody" style="margin-top:6px"></div>
+      </div>
       <div class="panel" id="targetPanel" style="margin-top:16px;padding:14px">
         <h2 style="margin:0 0 4px 0">🎯 Target release</h2>
         <div class="small">The release you're working toward, in Witsee numbers. The night report compares each game to it, so you can see when you drift. Load it from a Witsee file (a good practice session) or type it in. This doesn't change your speed, revs, tilt or rotation above: those stay your measured game.</div>
@@ -89,6 +94,7 @@
           <label class="small">Swing height (ft)<input class="input" id="tgSwing" type="number" step="0.1" inputmode="decimal"></label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button type="button" class="btn" id="tgFromBest">🏆 Use my success profile</button>
           <button type="button" class="btn" id="tgLoad">📂 Load from a Witsee file</button><input type="file" id="tgFile" accept=".csv,text/csv" hidden>
           <button type="button" class="btn primary" id="tgSave">Save target</button>
           <button type="button" class="btn" id="tgClear">Clear</button>
@@ -200,10 +206,10 @@
     </div>
   </div>
 
-  <script src="app.js?v=225"></script>
-  <script src="coach.js?v=225"></script>
-  <script src="chart.js?v=225"></script>
-  <script src="sensor.js?v=225"></script>
+  <script src="app.js?v=226"></script>
+  <script src="coach.js?v=226"></script>
+  <script src="chart.js?v=226"></script>
+  <script src="sensor.js?v=226"></script>
   <script>
     // 🎯 Target release: medians from a Witsee file, or typed in; saved as bowler.target.
     (function () {
@@ -212,6 +218,11 @@
       const show = () => { const t = (BT.lsGet(BT.KEYS.BOWLER, {}) || {}).target; Object.entries(F).forEach(([k, id]) => { $(id).value = t && t[k] != null ? t[k] : ''; });
         from = t && t.from || ''; $('tgStatus').textContent = t ? `Saved: ${t.from || 'typed in'}${t.at ? ' · ' + new Date(t.at).toLocaleDateString() : ''}` : 'No target saved yet.'; };
       const med = (a) => { const b = a.filter(v => v != null && isFinite(v)).sort((x, y) => x - y); if (!b.length) return null; const h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
+      // 🏆 Success profile: shown above, and one tap fills the target with its middles (then Save target).
+      let SP = null; try { BTSensor.css(); SP = BTSensor.successProfile(BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []); $('successBody').innerHTML = BTSensor.successHTML(SP); } catch (e) { console.error(e); }
+      $('tgFromBest').addEventListener('click', () => { if (!SP || !SP.n) { $('tgStatus').textContent = 'No success profile yet: see 🏆 above.'; return; }
+        const dp = { speed: 1, tilt: 0, rot: 0, loft: 1, swing: 1 }; Object.entries(F).forEach(([k, id]) => { const r = SP.rows.find(o => o.f === k); if (r) $(id).value = Math.round(r.md * 10 ** dp[k]) / 10 ** dp[k]; });
+        from = `🏆 success profile, ${SP.n} shots${SP.ready ? '' : ' (still building)'}`; $('tgStatus').textContent = `Filled from your ${from}. Check the numbers, then Save target.`; });
       $('tgLoad').addEventListener('click', () => $('tgFile').click());
       $('tgFile').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; if (!f || !window.BTSensor) return;
         const r = BTSensor.parse(await f.text()); if (r.error) { $('tgStatus').textContent = r.error; return; }
