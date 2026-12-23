@@ -334,10 +334,10 @@
     return `<div style="margin-top:10px"><b>Game by game</b>${table(['', 'Shots', 'mph', 'rpm', 'Rotation', 'Loft'].concat(xf.map(f => ({ swing: 'Swing', relH: 'Release ht', down: 'Downswing s' })[f])), rows)}</div>`;
   }
 
-  function driftList(T) {
+  function driftList(T, noPap) {
     if (T.length < 9) return [];
     const third = Math.floor(T.length / 3);
-    return changes(T.slice(0, third), T.slice(-third)).map(changeText);
+    return changes(T.slice(0, third), T.slice(-third)).filter(c => !(noPap && (c.f === 'papO' || c.f === 'papU'))).map(changeText);
   }
 
   // 🪟 Per ball (9+ throws with a hook distance): did the hook window shorten and stay short, and which kind?
@@ -439,7 +439,9 @@
     { const tl = stats(used).tilt; if (tl && tl.avg >= 21) parts.push(`<div class="small" style="margin-top:6px">🎯 <b>Axis tilt ${fmt('tilt', tl.avg)}°:</b> high tilt tends to mean more skid and a shorter, more abrupt turn: a short hook window. If the ball is snapping or still turning at the pins, two options: a little less tilt (hand behind the ball, turn the fingers, not the elbow), or a smoother ball or more surface.</div>`); }
     const roll = stats(used).roll, skid = stats(used).skid;
     if (roll && skid && roll.avg < 4) parts.push(`<div class="small" style="margin-top:6px">The ball skidded about <b>${fmt('skid', skid.avg)} ft</b> and rolled only about <b>${fmt('roll', roll.avg)} ft</b> before the pins: it's still finishing its hook at the pins, not rolling into them.</div>`);
-    const dr = driftList(pairs.length && !few ? pairs.map(p => p.x).sort((a, b) => a.t - b.t) : T);
+    // The sensor's PAP is measured from its hole in one ball: when it moved between balls tonight, PAP numbers mix balls.
+    const gBalls = [...new Set(pairs.filter(p => p.sh && p.sh.ball).map(p => p.sh.ball))], mixedPap = gBalls.length > 1 || !!(D && D.segs && D.segs.length > 1);
+    const dr = driftList(pairs.length && !few ? pairs.map(p => p.x).sort((a, b) => a.t - b.t) : T, mixedPap);
     if (!few) parts.push(`<div style="margin-top:10px"><b>Start to finish</b> <span class="small dim">(first third vs last third)</span>${dr.length ? `<ul class="nr-list">${dr.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Your release held steady from start to finish.</div>'}</div>`);
     // ⏱️ Timing (newer Witsee files): tonight's typical pushaway, backswing, downswing and approach, and when the swing grew.
     try { const tf = ['push', 'backT', 'down', 'appr'].filter(f => vals(T, f).length >= 5);
@@ -505,9 +507,12 @@
       parts.push(`<div style="margin-top:10px"><b>👁️ Your feel vs the sensor</b><ul class="nr-list">${feelChecks(pairs, used).map(t => `<li>${t}</li>`).join('')}</ul></div>`);
     }
     // PAP: after a 🔁 ball switch the sensor's PAP is only right in the ball the Witsee app has it set up in: use the first stretch (that ball).
-    const papT = D && D.segs && D.segs.length > 1 ? T.slice(D.segs[0].a, D.segs[0].b + 1) : used;
+    // PAP only from one ball: the Witsee app's ball if you threw it (else the ball with the most throws); a sensor-only file uses its first stretch.
+    const papBall = gBalls.length > 1 ? (gBalls.includes(D && D.sensorBall) ? D.sensorBall : gBalls.map(b => [b, pairs.filter(p => p.sh && p.sh.ball === b).length]).sort((a, z) => z[1] - a[1])[0][0]) : '';
+    const papT = D && D.segs && D.segs.length > 1 && !pairs.length ? T.slice(D.segs[0].a, D.segs[0].b + 1) : papBall ? pairs.filter(p => p.sh && p.sh.ball === papBall).map(p => p.x) : used;
+    if (papBall) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from your ${esc(papBall)} throws only: the sensor moved between balls tonight, and its PAP is measured from where it sits in each ball.</div>`);
     const s = stats(papT), pp = profilePap();
-    if (D && D.segs && D.segs.length > 1) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from throws ${(T[D.segs[0].a] || {}).n || 1}–${(T[D.segs[0].b] || {}).n || D.segs[0].b + 1} only: the sensor's PAP jumped when it moved to another ball, so the other throws' PAP isn't yours.</div>`);
+    if (D && D.segs && D.segs.length > 1 && !pairs.length) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from throws ${(T[D.segs[0].a] || {}).n || 1}–${(T[D.segs[0].b] || {}).n || D.segs[0].b + 1} only: the sensor's PAP jumped when it moved to another ball, so the other throws' PAP isn't yours.</div>`);
     if (s.papO) parts.push(`<div class="small" style="margin-top:10px">📍 <b>PAP from the sensor:</b> ${frac(s.papO.avg)} over, ${frac(s.papU ? Math.abs(s.papU.avg) : null)} ${s.papU && s.papU.avg < 0 ? 'down' : 'up'} (throw to throw ±${frac(s.papO.sd)})${pp ? ` · your saved PAP: ${esc(pp)}` : ''}. One session isn't enough to change your PAP: watch it over a few nights.</div>`);
     return parts.join('');
   }

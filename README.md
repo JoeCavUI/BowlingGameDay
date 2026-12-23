@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v228-beta165
+- 🏁 Crew chief, Traction: direction fixed. Long → more surface or move right (feet and eyes); early / wall → calmer ball or move left (mirrored for lefties).
+- 📍 PAP when the sensor moved between balls: the PAP reading uses only one ball (the Witsee app's ball, else the one thrown most) and says so; Start to finish no longer lists "PAP moved" when the ball changed.
+- 🏠 House card: 🎯 corner-pin alert when your last 3 nights here have 3+ channel misses on the 10 (7 for lefties) over 2+ nights: check your spare alignment.
+
 ## Changes in v227-beta164
 - Ball scores: the "Forgive" column is now "Off→pocket" (off-target shots that still found the pocket), so it isn't confused with 🛟 Forgiveness.
 - 🔮 What-if ball (Arsenal, Gap lab page): pick a ball; for each house, how your balls most like it (same core type only, close RG / diff / cover / surface / pin / buffer) struck vs your own strike rate that season, recent seasons counted most; split fresh / transition / burned; confidence label and the closest balls shown; "untested matchup" when nothing is close enough (no number). The ball's own results phase in (n / (n + 60)). Game Day nights replace PinPal games from the same house and date. Plus "Theory from the specs" (labeled, not measured).

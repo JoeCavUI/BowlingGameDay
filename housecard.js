@@ -45,6 +45,10 @@
     if (hb && hb.cd && hb.cd.signs) { let tested = ''; try { const cc = E().carryCompare(all, lefty); if (cc && cc.with && cc.without && cc.with.n >= 3 && cc.without.n >= 3 && !(cc.with.drift != null && cc.without.drift != null && cc.with.drift < cc.without.drift - 1)) tested = '; your nights: no clear effect yet'; } catch (_e) {}
       chips.push({ t: `Possible carrydown (${hb.cd.plastic ? 'plastic' : 'urethane'} on pair${tested})`, k: tested ? '' : 'warn' }); }
     if (hb && hb.tough && hb.tough.tough) chips.push({ t: `${hb.tough.tough.l} tougher`, k: '' });
+    // 🎯 Corner pin (10 righty / 7 lefty) here lately: 3+ channel misses over your last 3 nights here = alignment on that spare.
+    try { if (root.BTEyes && root.BTEyes.cornerSpares) { const last = use.slice().sort((a, b) => b.savedAt - a.savedAt).slice(0, 3); let att = 0, made = 0, ch = 0, nights = 0;
+      last.forEach(s0 => { const c = root.BTEyes.cornerSpares(s0.shots || [], lefty); if (!c) return; att += c.att; made += c.made; ch += c.channel; if (c.channel) nights++; });
+      if (ch >= 3 && nights >= 2) chips.push({ t: `${lefty ? 7 : 10} pin: made ${made} of ${att} lately, ${ch} to the channel on ${nights} nights: check your spare alignment (stand farther ${lefty ? 'right' : 'left'}, spare ball straight across)`, k: 'warn' }); } } catch (_e) {}
     const ph = sh.filter(z => BT().isPocketHit(z)); if (sh.length >= 20) chips.push({ t: `Pocket ${r0(ph.length / sh.length * 100)}% · carry ${ph.length ? r0(ph.filter(X).length / ph.length * 100) : 0}%`, k: '' });
     // 🔮 forecast (theory): best G1 ball and its usual start, first move timing, a shrunk G1 range
     let fc = null;

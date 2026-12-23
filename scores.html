@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=227" />
+  <link rel="stylesheet" href="styles.css?v=228" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=227"></script>
-  <script src="coach.js?v=227"></script>
-  <script src="eyes.js?v=227"></script>
-  <script src="pinpal.js?v=227"></script>
-  <script src="history.js?v=227"></script>
-  <script src="profile.js?v=227"></script>
-  <script src="stats.js?v=227"></script>
-  <script src="replay.js?v=227"></script>
-  <script src="trends.js?v=227"></script>
-  <script src="season.js?v=227"></script>
-  <script src="sensor.js?v=227"></script>
+  <script src="app.js?v=228"></script>
+  <script src="coach.js?v=228"></script>
+  <script src="eyes.js?v=228"></script>
+  <script src="pinpal.js?v=228"></script>
+  <script src="history.js?v=228"></script>
+  <script src="profile.js?v=228"></script>
+  <script src="stats.js?v=228"></script>
+  <script src="replay.js?v=228"></script>
+  <script src="trends.js?v=228"></script>
+  <script src="season.js?v=228"></script>
+  <script src="sensor.js?v=228"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -924,7 +924,7 @@
         if (P.length >= 5) { const c = Math.round(XP / P.length * 100); cc.push(`<b>2 Setup:</b> ${c >= 60 ? 'used it' : c < 45 ? "didn't convert" : 'so-so'}: carry ${c}% on pocket hits${imp.length >= 3 ? `; light/high struck ${impX} of ${imp.length}` : ''}${mr.length >= 2 ? `; saved ${mrS} of ${mr.length} misses right` : ''}.`); }
         const ob = (k) => sh.filter(x => (x.obs || []).includes(k)).length, er = ob('Too early') + ob('Midlane wall'), lg = ob('Too long'), ou = ob('Over/under'), cd = ob('Carrydown');
         const tr = [[er, 'early / wall'], [lg, 'long'], [ou, 'over/under'], [cd, 'carrydown']].filter(a => a[0] >= 2).sort((a, b) => b[0] - a[0]);
-        if (tr.length) cc.push(`<b>3 Traction:</b> your reads said ${tr.map(a => `${a[1]} ${a[0]}`).join(', ')}${tr[0][1] === 'early / wall' ? ': too much traction, calmer ball or move right' : tr[0][1] === 'long' ? ': not enough, more surface or move left' : tr[0][1] === 'over/under' ? ': uneven, smoother ball' : ': the backends went away, earlier ball or move in'}.`);
+        if (tr.length) cc.push(`<b>3 Traction:</b> your reads said ${tr.map(a => `${a[1]} ${a[0]}`).join(', ')}${tr[0][1] === 'early / wall' ? `: too much traction, calmer ball or move ${BT.isLefty && BT.isLefty() ? 'right' : 'left'} (feet and eyes)` : tr[0][1] === 'long' ? `: not enough, more surface or move ${BT.isLefty && BT.isLefty() ? 'left' : 'right'} (feet and eyes)` : tr[0][1] === 'over/under' ? ': uneven, smoother ball' : ': the backends went away, earlier ball or move in'}.`);
         const tl2 = R && R.tally, op2 = tl2 && tl2.second ? tl2.second - tl2.spares : 0; let spl = 0; try { spl = sh.filter(x => { const L = BT.standingPins(x); return L && L.length >= 2 && BT.isSplit(L); }).length; } catch (_e) {}
         const lost = [[miss, `${miss} missed the pocket`], [ns, `${ns} pocket hits didn't carry`], [spl, `${spl} split${spl === 1 ? '' : 's'}`], [op2, `${op2} open${op2 === 1 ? '' : 's'}`]].filter(a => a[0] > 0).sort((a, b) => b[0] - a[0]);
         if (lost.length) cc.push(`<b>4 Lost:</b> ${lost.map(a => a[1]).join(', ')}.`);
