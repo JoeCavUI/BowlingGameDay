@@ -58,6 +58,9 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v230-beta167
+- ⏱️ Timing: when your backswing grows and stays up, it says why from the Witsee: "got lower at the line" (release height down, loft angle steeper: stay tall), "a bigger, harder swing" (speed / tilt up, release height steady: soft pushaway, let it swing), and "a quicker pushaway" when pushaway time shortened.
+
 ## Changes in v229-beta166
 - 🎯 Target release takes every Witsee data point: Release (speed, revs, tilt, rotation, loft, loft angle, release height, swing height), Timing (pushaway, backswing, downswing, approach), Ball motion (skid, hook, roll: shown, not graded). Load from a Witsee file and 🏆 Use my success profile fill them all.
 - Night report "Tonight vs your target release": turned sideways (a row per data point; Target, Tonight, G1, G2, G3 across) so it fits a phone; ball-motion rows marked · and not graded.
