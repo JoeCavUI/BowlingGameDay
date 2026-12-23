@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Arsenal</title>
-  <link rel="stylesheet" href="styles.css?v=226" />
+  <link rel="stylesheet" href="styles.css?v=227" />
 </head>
 <body data-page="arsenal">
   <div class="navlinks"></div>
@@ -62,6 +62,13 @@
       <h2 style="margin:0">🧪 Gap lab</h2>
       <div class="small">Your whole arsenal (layouts, surfaces, covers, cores) on your game: the biggest untested gaps first, and how to test into them.</div>
       <div id="gapLab" style="margin-top:12px"></div>
+    </div>
+
+    <div class="panel" data-arpage="gaps">
+      <h2 style="margin:0">🔮 What-if ball</h2>
+      <div class="small">Pick a ball (a new one, or a new layout: update its specs first). The app finds your balls most like it and shows how they did at each house against your own strike rate that season. An estimate, not a simulation.</div>
+      <select class="input" id="wiBall" style="margin-top:8px"><option value="">Pick a ball…</option></select>
+      <div id="wiOut" style="margin-top:8px"></div>
     </div>
 
     <div class="panel" data-arpage="gaps">
@@ -133,7 +140,7 @@
 
     <div class="panel" data-arpage="list" id="scorePanel">
       <h2>🎯 Ball scores</h2>
-      <div class="small dim">From your Game Day first balls (on target or not). <b>Score</b>: strikes per 100 shots at your usual accuracy, so every ball is judged on the same mix of good and off-target shots. <b>Forgiveness</b>: how often off-target shots still found the pocket (A 65%+, B 55%+, C 45%+, D under). <b>10s</b>: single 10s per pocket hit (lower is better; shows at 10 pocket hits). Balls with few shots are pulled toward your averages. Tap a heading to sort, a ball to open it.</div>
+      <div class="small dim">From your Game Day first balls (on target or not). <b>Score</b>: strikes per 100 shots at your usual accuracy, so every ball is judged on the same mix of good and off-target shots. <b>Off→pocket</b>: how often off-target shots still found the pocket (A 65%+, B 55%+, C 45%+, D under). Not the same as 🛟 Forgiveness (misses right saved, light / high hits that struck). <b>10s</b>: single 10s per pocket hit (lower is better; shows at 10 pocket hits). Balls with few shots are pulled toward your averages. Tap a heading to sort, a ball to open it.</div>
       <select class="input" id="scoreHouse" style="margin-top:8px;max-width:260px"><option value="">All houses</option></select>
       <div id="scoreTable" style="margin-top:8px"></div>
       <div id="pitchBox" style="margin-top:12px"></div>
@@ -391,13 +398,14 @@
     </div>
   </div>
 
-  <script src="app.js?v=226"></script>
-  <script src="coach.js?v=226"></script>
-  <script src="chart.js?v=226"></script>
-  <script src="gaplab.js?v=226"></script>
-  <script src="pinpal.js?v=226"></script>
-  <script src="history.js?v=226"></script>
-  <script src="plan.js?v=226"></script>
+  <script src="app.js?v=227"></script>
+  <script src="coach.js?v=227"></script>
+  <script src="chart.js?v=227"></script>
+  <script src="gaplab.js?v=227"></script>
+  <script src="pinpal.js?v=227"></script>
+  <script src="history.js?v=227"></script>
+  <script src="whatif.js?v=227"></script>
+  <script src="plan.js?v=227"></script>
   <script>
     BT.renderNav('arsenal');
 
@@ -960,8 +968,8 @@
           if (q.miss === 'noMiss') { on[0]++; if (x) on[1]++; } else { off[0]++; if (x) off[2]++; if (BT.isPocketHit(q)) off[1]++; } }));
         let fg = BT.$('#tuneForgive'); if (!fg) { fg = document.createElement('div'); fg.id = 'tuneForgive'; fg.className = 'small'; fg.style.marginTop = '6px'; info.parentNode.insertBefore(fg, info); }
         fg.textContent = '';
-        if (off[0] >= 10) fg.textContent = `🎯 Forgiveness: off target, ${Math.round(off[1] / off[0] * 100)}% still found the pocket and ${Math.round(off[2] / off[0] * 100)}% struck (${off[0]} shots)${on[0] >= 10 ? `. On target: ${Math.round(on[1] / on[0] * 100)}% struck (${on[0]})` : ''}.`;
-        else if (off[0] > 0) fg.textContent = `🎯 Forgiveness: ${off[0]} off-target shot${off[0] === 1 ? '' : 's'} so far; it shows at 10.`;
+        if (off[0] >= 10) fg.textContent = `🎯 Off-target → pocket: ${Math.round(off[1] / off[0] * 100)}% still found the pocket and ${Math.round(off[2] / off[0] * 100)}% struck (${off[0]} shots)${on[0] >= 10 ? `. On target: ${Math.round(on[1] / on[0] * 100)}% struck (${on[0]})` : ''}.`;
+        else if (off[0] > 0) fg.textContent = `🎯 Off-target → pocket: ${off[0]} off-target shot${off[0] === 1 ? '' : 's'} so far; it shows at 10.`;
       } catch (_e) {}
       try {
         if (window.BTHistory && BTHistory.has()) {
@@ -1552,7 +1560,7 @@
       if (!rows.length) { box.innerHTML = `<div class="small dim">${scoreHouse ? `No ball has 10 Game Day shots at ${escR(scoreHouse)} yet.` : 'Log Game Day nights with your target read (on target / missed) and scores show here once a ball has 15 shots.'}</div>`; return; }
       const f = { score: (a, b) => b.score - a.score || b.fp - a.fp, fp: (a, b) => b.fp - a.fp || b.score - a.score, n: (a, b) => b.n - a.n, ten: (a, b) => (a.ten == null ? 999 : a.ten) - (b.ten == null ? 999 : b.ten) || b.score - a.score }[scoreSort] || ((a, b) => b.score - a.score);
       const H = (k, t) => `<th data-ssort="${k}" style="cursor:pointer">${t}${scoreSort === k ? ' ▾' : ''}</th>`;
-      box.innerHTML = `<table class="bs-tbl"><colgroup><col style="width:36%"><col style="width:15%"><col style="width:19%"><col style="width:14%"><col style="width:16%"></colgroup><thead><tr><th>Ball</th>${H('score', 'Score')}${H('fp', 'Forgive')}${H('ten', '10s')}${H('n', 'Shots')}</tr></thead><tbody>${rows.sort(f).map(r => `<tr><td><a href="#" data-sball="${escR(r.nm)}">${escR(r.nm)}</a></td><td><b>${r.score}</b></td><td>${r.grade} <span class="dim">${r.fp}%</span></td><td>${r.ten == null ? '<span class="dim">—</span>' : r.ten + '%'}</td><td class="dim">${r.n}</td></tr>`).join('')}</tbody></table><div class="small dim" style="margin-top:4px">You're on target on ${Math.round(pOn * 100)}% of first balls${scoreHouse ? ` at ${escR(scoreHouse)}` : ''}; every score assumes that mix.${scoreHouse ? ' At one house, a ball needs 10 shots.' : ''}</div>`;
+      box.innerHTML = `<table class="bs-tbl"><colgroup><col style="width:36%"><col style="width:15%"><col style="width:19%"><col style="width:14%"><col style="width:16%"></colgroup><thead><tr><th>Ball</th>${H('score', 'Score')}${H('fp', 'Off→pocket')}${H('ten', '10s')}${H('n', 'Shots')}</tr></thead><tbody>${rows.sort(f).map(r => `<tr><td><a href="#" data-sball="${escR(r.nm)}">${escR(r.nm)}</a></td><td><b>${r.score}</b></td><td>${r.grade} <span class="dim">${r.fp}%</span></td><td>${r.ten == null ? '<span class="dim">—</span>' : r.ten + '%'}</td><td class="dim">${r.n}</td></tr>`).join('')}</tbody></table><div class="small dim" style="margin-top:4px">You're on target on ${Math.round(pOn * 100)}% of first balls${scoreHouse ? ` at ${escR(scoreHouse)}` : ''}; every score assumes that mix.${scoreHouse ? ' At one house, a ball needs 10 shots.' : ''}</div>`;
       box.querySelectorAll('[data-ssort]').forEach(th => th.addEventListener('click', () => { scoreSort = th.dataset.ssort; renderScores(); }));
       box.querySelectorAll('[data-sball]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openTune(a.dataset.sball); }));
     }
@@ -1637,6 +1645,10 @@
       const rows = chartScopeRows();
       const sum = BT.$('#chartSummary'), fnd = BT.$('#chartFindings');
       try { if (window.BTGapLab) BTGapLab.render(BT.$('#gapLab'), viewRows().filter(r => !r.__proposed), bowler); } catch (e) { console.error(e); }
+      // 🔮 What-if ball: fill the picker once, run on change.
+      try { const sel = BT.$('#wiBall'); if (sel && sel.options.length <= 1 && window.BTWhatIf) { const names = [...new Set(viewRows().filter(r => !r.__proposed).map(r => BT.ballName(r)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+          names.forEach(n => { const o = document.createElement('option'); o.textContent = n; sel.appendChild(o); });
+          sel.addEventListener('change', () => { const v = sel.value; BT.$('#wiOut').innerHTML = v ? '<div class="small dim">Working…</div>' : ''; if (v) setTimeout(() => { try { BT.$('#wiOut').innerHTML = BTWhatIf.html(BTWhatIf.run(v)); } catch (e) { console.error(e); BT.$('#wiOut').textContent = 'Could not run it.'; } }, 30); }); } } catch (e) { console.error(e); }
       // 🛟 Which layouts forgive: all houses, balls with enough misses right or light/high hits to judge.
       try { const S = BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || [], names = [...new Set(S.flatMap(s => (s.shots || []).map(z => z && z.ball)).filter(Boolean))];
         const R = names.map(n => ({ n, f: BT.ballForgiveness(S, n, '') })).filter(o => o.f.saved != null || o.f.impPct != null);

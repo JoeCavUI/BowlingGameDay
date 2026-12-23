@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v227-beta164
+- Ball scores: the "Forgive" column is now "Off→pocket" (off-target shots that still found the pocket), so it isn't confused with 🛟 Forgiveness.
+- 🔮 What-if ball (Arsenal, Gap lab page): pick a ball; for each house, how your balls most like it (same core type only, close RG / diff / cover / surface / pin / buffer) struck vs your own strike rate that season, recent seasons counted most; split fresh / transition / burned; confidence label and the closest balls shown; "untested matchup" when nothing is close enough (no number). The ball's own results phase in (n / (n + 60)). Game Day nights replace PinPal games from the same house and date. Plus "Theory from the specs" (labeled, not measured).
+- 🎒 Bag card staleness: old evidence counts less (1–2 yrs ×0.7, 2–4 ×0.4, 4+ ×0.25); a pick whose record here is 2+ years old says so in bold ("old evidence, a different you. A test ball, not a sure thing").
+
 ## Changes in v226-beta163
 - 🔁 Ball switch in a sensor file: the PAP jumps 2"+ and stays when the sensor moves to another ball. A sensor session shows "Ball switch?" with the throw ranges; name each stretch's ball once (Save balls).
 - Sensor sessions with 2+ balls get a By ball table (speed, revs, rotation, tilt, swing, skid, hook, roll) and a ⚠️ when you threw them at different speeds (part of the difference is speed, not the ball).
