@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v229-beta166
+- 🎯 Target release takes every Witsee data point: Release (speed, revs, tilt, rotation, loft, loft angle, release height, swing height), Timing (pushaway, backswing, downswing, approach), Ball motion (skid, hook, roll: shown, not graded). Load from a Witsee file and 🏆 Use my success profile fill them all.
+- Night report "Tonight vs your target release": turned sideways (a row per data point; Target, Tonight, G1, G2, G3 across) so it fits a phone; ball-motion rows marked · and not graded.
+- 🏆 Success profile adds loft angle, pushaway and backswing time.
+
 ## Changes in v228-beta165
 - 🏁 Crew chief, Traction: direction fixed. Long → more surface or move right (feet and eyes); early / wall → calmer ball or move left (mirrored for lefties).
 - 📍 PAP when the sensor moved between balls: the PAP reading uses only one ball (the Witsee app's ball, else the one thrown most) and says so; Start to finish no longer lists "PAP moved" when the ball changed.

@@ -386,7 +386,7 @@
   // 🏆 Success profile: every Game Day first ball with a Witsee reading, all nights. Success = strike, or a pocket hit that finished right.
   // Weight: good + free 3, good 2, free 1.5, unrated / OK 1, poor or tight 0.5. Ranges = weighted middle half of successful shots.
   function successProfile(sessions) {
-    const F = ['speed', 'rpm', 'rot', 'tilt', 'loft', 'swing', 'relH', 'appr', 'down', 'skid', 'hook', 'roll'].filter(f => M[f]);
+    const F = ['speed', 'rpm', 'rot', 'tilt', 'loft', 'loftAng', 'swing', 'relH', 'push', 'backT', 'appr', 'down', 'skid', 'hook', 'roll'].filter(f => M[f]);
     const isX = (z) => { const L = z.leaves || []; return L.includes('Strike') || L.includes('Brooklyn') || z.leaveTag === 'Strike'; };
     const fin = (z) => { try { return window.BTCoach && window.BTCoach.classifyShot ? window.BTCoach.classifyShot(z).finish || '' : ''; } catch (_e) { return ''; } };
     const pk = (z) => { try { return window.BT && BT.isPocketHit ? BT.isPocketHit(z) : /pocket|brooklyn/i.test(z.pocket || ''); } catch (_e) { return false; } };
@@ -396,13 +396,13 @@
       ((isX(z) || (pk(z) && fin(z) === 'good')) ? S : R).push({ x: z.sensor, w: wt(z) }); }));
     const wq = (A, f, q) => { const B = A.filter(o => Number.isFinite(Number(o.x[f]))).map(o => ({ v: Number(o.x[f]), w: o.w })).sort((a, b) => a.v - b.v); if (B.length < 3) return null; const tot = B.reduce((t, o) => t + o.w, 0); let c = 0; for (const o of B) { c += o.w; if (c >= tot * q) return o.v; } return B[B.length - 1].v; };
     const rows = F.map(f => { const lo = wq(S, f, 0.25), md = wq(S, f, 0.5), hi = wq(S, f, 0.75), rs = wq(R, f, 0.5); if (md == null) return null;
-      const st = f === 'appr' || f === 'down' ? 0.06 : f === 'swing' ? 0.2 : M[f].step; return { f, lo, md, hi, rest: rs, matters: rs != null && S.length >= 8 && R.length >= 8 && Math.abs(md - rs) >= st }; }).filter(Boolean);
+      const st = f === 'appr' || f === 'down' || f === 'push' || f === 'backT' ? 0.06 : f === 'swing' ? 0.2 : M[f].step; return { f, lo, md, hi, rest: rs, matters: rs != null && S.length >= 8 && R.length >= 8 && Math.abs(md - rs) >= st }; }).filter(Boolean);
     const wS = S.reduce((t, o) => t + o.w, 0);
     return { n: S.length, nRest: R.length, gf: S.filter(o => o.w === 3).length, weight: wS, rows, ready: S.length >= 30 };
   }
   function successHTML(P) {
     if (!P || !P.n) return '<div class="small dim">No Game Day shots with a Witsee reading yet. Wear the Witsee on league nights (phone near the approach) and import the file in the night report.</div>';
-    const u = (f) => f === 'appr' || f === 'down' ? ' s' : M[f].unit === '°' ? '°' : ` ${M[f].unit}`;
+    const u = (f) => f === 'appr' || f === 'down' || f === 'push' || f === 'backT' ? ' s' : M[f].unit === '°' ? '°' : ` ${M[f].unit}`;
     const head = P.ready ? `<b>${P.n}</b> successful shots (${P.gf} rated good + free) vs ${P.nRest} others.` : `<b>Building: ${P.n} of 30</b> successful shots so far (${P.gf} good + free). Ranges below are early reads.`;
     const tr = P.rows.map(r => `<tr><td style="text-align:left">${M[r.f].label.replace(' time', '')}</td><td>${r.lo === r.hi ? fmt(r.f, r.md) : `${fmt(r.f, r.lo)}–${fmt(r.f, r.hi)}`}${u(r.f)}</td><td>${r.rest == null ? '–' : fmt(r.f, r.rest) + u(r.f)}</td><td>${r.matters ? '<b>✔ matters</b>' : '<span class="dim">doesn\'t</span>'}</td></tr>`).join('');
     return `<div class="small" style="margin-top:4px">${head} Shots you rated good and free count 3×, good 2×, free 1.5×.</div><div class="sn-tw"><table class="sn-t"><tr><th style="text-align:left"></th><th>Your strike range</th><th>The rest</th><th></th></tr>${tr}</table></div><div class="small dim" style="margin-top:4px">✔ matters = your strikes really differ from the rest on it: aim there. "Doesn't" = no difference, don't chase it. Hook / skid / roll also depend on the ball and lane.</div>`;
@@ -479,14 +479,17 @@
         const ex = continuity(all, cl, session.house); if (ex) parts.push(ex); } } catch (_e) {}
     // 🎯 Target release (Bowler profile): tonight and each game against the release you're working toward.
     try { const tg = (lsGet('bt_bowler_v1', {}) || {}).target; if (tg && !sensorOnly) {
-      const F = ['speed', 'tilt', 'rot', 'loft', 'swing'].filter(f => tg[f] != null && isFinite(tg[f]));
-      const tol = { speed: 0.4, tilt: 3, rot: 5, loft: 0.5, swing: 0.25 };
-      const grp = few ? [['All throws', T]] : [['Tonight', used]].concat([1, 2, 3].map(g => [`Game ${g}`, pairs.filter(p => p.first && (Number(p.sh.gameNo) || 1) === g).map(p => p.x)]).filter(([, L]) => L.length >= 4));
+      // Rows = data points (fits a phone), columns = target, tonight, each game. Ball-motion rows are shown but not graded (ball and lane).
+      const F = ['speed', 'rpm', 'tilt', 'rot', 'loft', 'loftAng', 'relH', 'swing', 'push', 'backT', 'down', 'appr', 'skid', 'hook', 'roll'].filter(f => M[f] && tg[f] != null && isFinite(tg[f]));
+      const tol = { speed: 0.4, rpm: 8, tilt: 3, rot: 5, loft: 0.5, loftAng: 2, relH: 0.1, swing: 0.25, push: 0.15, backT: 0.03, down: 0.03, appr: 0.2, skid: 2, hook: 2, roll: 2 }, motion = { skid: 1, hook: 1, roll: 1 };
+      const grp = few ? [['All', T]] : [['Tonight', used]].concat([1, 2, 3].map(g => [`G${g}`, pairs.filter(p => p.first && (Number(p.sh.gameNo) || 1) === g).map(p => p.x)]).filter(([, L]) => L.length >= 4));
       if (F.length && grp.length) {
-        const offs = {}; const rowsH = grp.map(([nm, L]) => `<tr><td style="white-space:nowrap">${nm} <span class="dim">(${L.length})</span></td>${F.map(f => { const a = median(vals(L, f)); if (a == null) return '<td>–</td>'; const d = a - tg[f], off = Math.abs(d) > tol[f]; if (off) (offs[nm] = offs[nm] || []).push(`${M[f].label.toLowerCase()} ${signed(f, d)}${U(f)}`); return `<td style="white-space:nowrap">${fmt(f, a)}${off ? ` <b style="color:#f59e0b">${signed(f, d)}</b>` : ' ✓'}</td>`; }).join('')}</tr>`).join('');
-        const lastG = grp.filter(([nm]) => /^Game/.test(nm)).slice(-1)[0], firstG = grp.filter(([nm]) => /^Game/.test(nm))[0];
-        const line = lastG && offs[lastG[0]] ? `${lastG[0]} drifted from your target: ${offs[lastG[0]].join(', ')}.${firstG && firstG !== lastG && !offs[firstG[0]] ? ` ${firstG[0]} was on target, so it's the night wearing on you, not the plan.` : ''}` : grp.some(([nm]) => offs[nm]) ? `Off target: ${Object.entries(offs).map(([k, v]) => `${k}: ${v.join(', ')}`).join('; ')}.` : 'On target all night. ✅';
-        parts.push(`<div style="margin-top:10px"><b>🎯 Tonight vs your target release</b> <span class="small dim">(${esc(tg.from || 'Bowler profile')})</span><div style="overflow-x:auto"><table class="bs-tbl" style="font-size:13px;margin-top:4px"><tr><th></th>${F.map(f => `<th>${({ speed: 'Speed', tilt: 'Tilt', rot: 'Rotation', loft: 'Loft', swing: 'Swing' })[f]}<br><span class="dim">target ${fmt(f, tg[f])}</span></th>`).join('')}</tr>${rowsH}</table></div><div class="small">${line}${few ? ' Too few game shots matched for a game-by-game read.' : ''}</div></div>`);
+        const offs = {}; const lab = (f) => ({ speed: 'Speed', rpm: 'Revs', tilt: 'Tilt', rot: 'Rotation', loft: 'Loft', loftAng: 'Loft angle', relH: 'Release ht', swing: 'Swing', push: 'Pushaway', backT: 'Backswing', down: 'Downswing', appr: 'Approach', skid: 'Skid', hook: 'Hook', roll: 'Roll' })[f];
+        const rowsH = F.map(f => `<tr><td style="white-space:nowrap">${lab(f)}${motion[f] ? ' <span class="dim">·</span>' : ''}</td><td class="dim">${fmt(f, tg[f])}</td>${grp.map(([nm, L]) => { const a = median(vals(L, f)); if (a == null) return '<td>–</td>'; const d = a - tg[f], off = !motion[f] && Math.abs(d) > tol[f];
+          if (off) (offs[nm] = offs[nm] || []).push(`${lab(f).toLowerCase()} ${signed(f, d)}${U(f)}`); return `<td style="white-space:nowrap">${fmt(f, a)}${off ? ` <b style="color:#f59e0b">${signed(f, d)}</b>` : motion[f] ? '' : ' ✓'}</td>`; }).join('')}</tr>`).join('');
+        const gN = grp.filter(([nm]) => /^G\d/.test(nm)), lastG = gN.slice(-1)[0], firstG = gN[0], nmG = (x) => x.replace(/^G/, 'Game ');
+        const line = lastG && offs[lastG[0]] ? `${nmG(lastG[0])} drifted from your target: ${offs[lastG[0]].join(', ')}.${firstG && firstG !== lastG && !offs[firstG[0]] ? ` ${nmG(firstG[0])} was on target, so it's the night wearing on you, not the plan.` : ''}` : grp.some(([nm]) => offs[nm]) ? `Off target: ${Object.entries(offs).map(([k, v]) => `${nmG(k)}: ${v.join(', ')}`).join('; ')}.` : 'On target all night. ✅';
+        parts.push(`<div style="margin-top:10px"><b>🎯 Tonight vs your target release</b> <span class="small dim">(${esc(tg.from || 'Bowler profile')})</span><div style="overflow-x:auto"><table class="bs-tbl" style="font-size:13px;margin-top:4px"><tr><th></th><th>Target</th>${grp.map(([nm, L]) => `<th>${nm} <span class="dim">(${L.length})</span></th>`).join('')}</tr>${rowsH}</table></div><div class="small">${line} <span class="dim">· = ball motion: depends on ball and lane, shown, not graded.</span>${few ? ' (Few matched shots: a lead, not a verdict.)' : ''}</div></div>`);
       } } } catch (_e) {}
     if (base && !few) { const ch = changes(session.sensor.baseline.throws || [], used).map(changeText); parts.push(`<div style="margin-top:10px"><b>Tonight vs your warm-up</b>${ch.length ? `<ul class="nr-list">${ch.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<div class="small">Same release as your warm-up.</div>'}</div>`); }
     if (sensorOnly && !pairs.length) {

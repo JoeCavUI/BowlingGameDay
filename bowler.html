@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Bowler</title>
-  <link rel="stylesheet" href="styles.css?v=228" />
+  <link rel="stylesheet" href="styles.css?v=229" />
 </head>
 <body data-page="bowler">
   <div class="navlinks"></div>
@@ -86,12 +86,29 @@
       <div class="panel" id="targetPanel" style="margin-top:16px;padding:14px">
         <h2 style="margin:0 0 4px 0">🎯 Target release</h2>
         <div class="small">The release you're working toward, in Witsee numbers. The night report compares each game to it, so you can see when you drift. Load it from a Witsee file (a good practice session) or type it in. This doesn't change your speed, revs, tilt or rotation above: those stay your measured game.</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px">
+        <div class="bs-h" style="margin-top:10px">Release</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:6px">
           <label class="small">Release speed (mph)<input class="input" id="tgSpeed" type="number" step="0.1" inputmode="decimal"></label>
+          <label class="small">Rev rate (rpm)<input class="input" id="tgRpm" type="number" step="1" inputmode="decimal"></label>
           <label class="small">Tilt (°)<input class="input" id="tgTilt" type="number" step="1" inputmode="numeric"></label>
           <label class="small">Rotation (°)<input class="input" id="tgRot" type="number" step="1" inputmode="numeric"></label>
           <label class="small">Loft (ft)<input class="input" id="tgLoft" type="number" step="0.1" inputmode="decimal"></label>
+          <label class="small">Loft angle (°)<input class="input" id="tgLoftAng" type="number" step="1" inputmode="decimal"></label>
+          <label class="small">Release height (ft)<input class="input" id="tgRelH" type="number" step="0.01" inputmode="decimal"></label>
           <label class="small">Swing height (ft)<input class="input" id="tgSwing" type="number" step="0.1" inputmode="decimal"></label>
+        </div>
+        <div class="bs-h">Timing</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:6px">
+          <label class="small">Pushaway (s)<input class="input" id="tgPush" type="number" step="0.01" inputmode="decimal"></label>
+          <label class="small">Backswing (s)<input class="input" id="tgBackT" type="number" step="0.01" inputmode="decimal"></label>
+          <label class="small">Downswing (s)<input class="input" id="tgDown" type="number" step="0.01" inputmode="decimal"></label>
+          <label class="small">Approach (s)<input class="input" id="tgAppr" type="number" step="0.01" inputmode="decimal"></label>
+        </div>
+        <div class="bs-h">Ball motion <span class="small dim" style="text-transform:none;letter-spacing:0">(depends on ball and lane: shown, not graded)</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:6px">
+          <label class="small">Skid (ft)<input class="input" id="tgSkid" type="number" step="1" inputmode="decimal"></label>
+          <label class="small">Hook (ft)<input class="input" id="tgHook" type="number" step="0.5" inputmode="decimal"></label>
+          <label class="small">Roll (ft)<input class="input" id="tgRoll" type="number" step="0.5" inputmode="decimal"></label>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button type="button" class="btn" id="tgFromBest">🏆 Use my success profile</button>
@@ -206,14 +223,15 @@
     </div>
   </div>
 
-  <script src="app.js?v=228"></script>
-  <script src="coach.js?v=228"></script>
-  <script src="chart.js?v=228"></script>
-  <script src="sensor.js?v=228"></script>
+  <script src="app.js?v=229"></script>
+  <script src="coach.js?v=229"></script>
+  <script src="chart.js?v=229"></script>
+  <script src="sensor.js?v=229"></script>
   <script>
     // 🎯 Target release: medians from a Witsee file, or typed in; saved as bowler.target.
     (function () {
-      const $ = (id) => document.getElementById(id), F = { speed: 'tgSpeed', tilt: 'tgTilt', rot: 'tgRot', loft: 'tgLoft', swing: 'tgSwing' };
+      const $ = (id) => document.getElementById(id), F = { speed: 'tgSpeed', rpm: 'tgRpm', tilt: 'tgTilt', rot: 'tgRot', loft: 'tgLoft', loftAng: 'tgLoftAng', relH: 'tgRelH', swing: 'tgSwing', push: 'tgPush', backT: 'tgBackT', down: 'tgDown', appr: 'tgAppr', skid: 'tgSkid', hook: 'tgHook', roll: 'tgRoll' };
+      const DP = { speed: 1, rpm: 0, tilt: 0, rot: 0, loft: 1, loftAng: 0, relH: 2, swing: 1, push: 2, backT: 2, down: 2, appr: 2, skid: 0, hook: 1, roll: 1 };
       let from = '';
       const show = () => { const t = (BT.lsGet(BT.KEYS.BOWLER, {}) || {}).target; Object.entries(F).forEach(([k, id]) => { $(id).value = t && t[k] != null ? t[k] : ''; });
         from = t && t.from || ''; $('tgStatus').textContent = t ? `Saved: ${t.from || 'typed in'}${t.at ? ' · ' + new Date(t.at).toLocaleDateString() : ''}` : 'No target saved yet.'; };
@@ -221,12 +239,12 @@
       // 🏆 Success profile: shown above, and one tap fills the target with its middles (then Save target).
       let SP = null; try { BTSensor.css(); SP = BTSensor.successProfile(BT.lsGet(BT.KEYS.GAME_SESSIONS, []) || []); $('successBody').innerHTML = BTSensor.successHTML(SP); } catch (e) { console.error(e); }
       $('tgFromBest').addEventListener('click', () => { if (!SP || !SP.n) { $('tgStatus').textContent = 'No success profile yet: see 🏆 above.'; return; }
-        const dp = { speed: 1, tilt: 0, rot: 0, loft: 1, swing: 1 }; Object.entries(F).forEach(([k, id]) => { const r = SP.rows.find(o => o.f === k); if (r) $(id).value = Math.round(r.md * 10 ** dp[k]) / 10 ** dp[k]; });
+        const dp = DP; Object.entries(F).forEach(([k, id]) => { const r = SP.rows.find(o => o.f === k); if (r) $(id).value = Math.round(r.md * 10 ** dp[k]) / 10 ** dp[k]; });
         from = `🏆 success profile, ${SP.n} shots${SP.ready ? '' : ' (still building)'}`; $('tgStatus').textContent = `Filled from your ${from}. Check the numbers, then Save target.`; });
       $('tgLoad').addEventListener('click', () => $('tgFile').click());
       $('tgFile').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; if (!f || !window.BTSensor) return;
         const r = BTSensor.parse(await f.text()); if (r.error) { $('tgStatus').textContent = r.error; return; }
-        const T = r.throws.filter(x => !x.spare); const dp = { speed: 1, tilt: 0, rot: 0, loft: 1, swing: 1 };
+        const T = r.throws.filter(x => !x.spare); const dp = DP;
         Object.entries(F).forEach(([k, id]) => { const m = med(T.map(x => x[k])); $(id).value = m == null ? '' : (Math.round(m * 10 ** dp[k]) / 10 ** dp[k]); });
         const d0 = new Date(T[0].t); from = `Witsee ${d0.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${T.length} throws${r.ballName ? ', ' + r.ballName : ''} (medians)`;
         $('tgStatus').textContent = `Loaded ${from}. Check the numbers, then Save target.`; e.target.value = ''; });
