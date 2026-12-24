@@ -337,7 +337,7 @@
   function driftList(T, noPap) {
     if (T.length < 9) return [];
     const third = Math.floor(T.length / 3);
-    return changes(T.slice(0, third), T.slice(-third)).filter(c => !(noPap && (c.f === 'papO' || c.f === 'papU'))).map(changeText);
+    return changes(T.slice(0, third), T.slice(-third)).filter(c => !(noPap && (c.f === 'papO' || c.f === 'papU'))).map(c => changeText(c) + (noPap && (c.f === 'swing' || c.f === 'relH') ? ' (may be the sensor: it moved to another ball tonight)' : ''));
   }
 
   // 🪟 Per ball (9+ throws with a hook distance): did the hook window shorten and stay short, and which kind?
@@ -430,7 +430,7 @@
     // 📶 Coverage: fewer than 60% of your shots have a reading → leads, not answers.
     if (!sensorOnly && !few && D.events && D.matched / D.events < 0.6) parts.push(`<div class="small" style="margin-top:6px">📶 Only <b>${D.matched} of ${D.events}</b> shots have a Witsee reading: treat tonight's sensor findings as leads, not answers. Keep your phone near the approach; the sensor loses it from the settee area.</div>`);
     // 📡 Practice vs games (3+ practice throws, 6+ game shots): does your delivery change when the games start?
-    try { if (!sensorOnly && !few && prac >= 3) { const P = T.filter(x => x.t < firstAt - 5000), Gm = pairs.filter(q => q.first).map(q => q.x);
+    try { if (!sensorOnly && !few && prac >= 8) { const P = T.filter(x => x.t < firstAt - 5000), Gm = pairs.filter(q => q.first).map(q => q.x);
         const md = (A, f) => median(A.map(x => x[f]).filter(isFinite)), dd = ['speed', 'tilt', 'rot', 'loft', 'swing', 'rpm'].map(f => { const a = md(P, f), b = md(Gm, f); return a != null && b != null && Math.abs(b - a) >= M[f].step ? `${M[f].label.toLowerCase()} ${fmt(f, a)} → ${fmt(f, b)}${M[f].unit === '°' ? '°' : ' ' + M[f].unit}` : ''; }).filter(Boolean);
         if (Gm.length >= 6) parts.push(`<div class="small" style="margin-top:6px;opacity:1">📡 <b>Practice vs games</b> (${P.length} practice throws, ${Gm.length} game shots): ${dd.length ? dd.join(' · ') + '. If you strike in practice and not in the games, this is the difference: bowl the games like practice.' : 'same delivery in both. 👍'}</div>`); } } catch (_e) {}
     if (few) parts.push(`<div class="small" style="margin-top:6px">⚠️ Only <b>${pairs.length}</b> game shot${pairs.length === 1 ? '' : 's'} matched${D.events ? ` of ${D.events}` : ''}: too few to read your game release. The table below is every throw${prac ? ` (${prac} in practice)` : ''}. Keep the sensor connected all night for game reads.</div>`);
@@ -450,12 +450,16 @@
           if (at >= 0) { grew = ` Your backswing grew from about ${fmt('swing', base)} ft to ${fmt('swing', median(sw.slice(at).map(x => x.swing)))} ft from throw ${sw[at].n || at + 1} (${new Date(sw[at].t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}) and stayed there.`;
             // Which kind: got lower at the line (release height down, loft angle steeper) vs a bigger, harder swing (speed / tilt up, release height steady or up). Pushaway time shorter = a quicker, harder start.
             const B0 = sw.slice(0, at), A0 = sw.slice(at), mm = (A, f) => median(A.map(x => x[f]).filter(Number.isFinite)), dl = (f) => { const a = mm(B0, f), b = mm(A0, f); return a == null || b == null ? null : b - a; };
-            const dRel = dl('relH'), dAng = dl('loftAng'), dSp = dl('speed'), dTi = dl('tilt'), dPu = dl('push'), why = [];
+            // Did the sensor move to another ball right there? Swing and release height are measured from where the sensor sits in each ball.
+            const bOf = (x) => { const q = pairs.find(p => p.x === x); return q && q.sh ? q.sh.ball || '' : ''; }, mode = (A) => { const c = {}; A.forEach(x => { const b = bOf(x); if (b) c[b] = (c[b] || 0) + 1; }); return Object.entries(c).sort((a, z) => z[1] - a[1])[0]; };
+            const bB = mode(B0), bA = mode(A0), swapped = bB && bA && bB[0] !== bA[0];
+            const dRel0 = dl('relH'), dRel = swapped ? null : dRel0, dAng = dl('loftAng'), dSp = dl('speed'), dTi = dl('tilt'), dPu = dl('push'), why = [];
             const lower = dRel != null && dRel <= -0.1 && (dAng == null || dAng <= -2), power = ((dSp != null && dSp >= 0.4) || (dTi != null && dTi >= 3)) && (dRel == null || dRel > -0.1);
             if (lower) why.push(`<b>got lower at the line</b>: release height ${fmt('relH', mm(B0, 'relH'))} → ${fmt('relH', mm(A0, 'relH'))} ft${dAng != null ? `, loft angle ${dAng > 0 ? '+' : ''}${Math.round(dAng)}° (steeper)` : ''}. Leaning forward lets the ball go higher behind you: <b>stay tall</b>`);
             if (power) why.push(`<b>a bigger, harder swing</b>: ${[dSp != null && dSp >= 0.4 ? `speed +${fmt('speed', dSp)} mph` : '', dTi != null && dTi >= 3 ? `tilt +${Math.round(dTi)}°` : ''].filter(Boolean).join(', ')}, release height ${dRel != null && dRel >= 0.1 ? 'higher' : 'steady'}. The arm is adding power: <b>same soft pushaway, let it swing</b>`);
             if (dPu != null && dPu <= -0.12) why.push(`<b>a quicker pushaway</b> (${fmt('push', mm(B0, 'push'))} → ${fmt('push', mm(A0, 'push'))} s): a harder start up and out often builds the bigger swing`);
-            grew += why.length ? ` Why: ${why.join('; ')}. <span class="dim">(From the Witsee; video confirms it.)</span>` : ' Watch your pushaway height and posture (video tells which).'; } }
+            grew += why.length ? ` Why: ${why.join('; ')}. <span class="dim">(From the Witsee; video confirms it.)</span>` : ' Watch your pushaway height and posture (video tells which).';
+            if (swapped) grew += ` ⚠️ <b>That's when the sensor moved from ${esc(bB[0])} to ${esc(bA[0])}.</b> Swing and release height are measured from where the sensor sits in each ball, so part of it may be the sensor, not you. Speed, revs and tilt aren't affected.`; } }
         // Rhythm, forced downswings, started differently, and your timing on strikes vs the rest (Witsee can't see your feet: these are your own patterns, not textbook early / late).
         const li = []; const ok = (A, f) => A.map(x => x[f]).filter(Number.isFinite);
         const ap = ok(T, 'appr'), apM = median(ap); if (ap.length >= 8) { const inB = ap.filter(v => Math.abs(v - apM) <= 0.2).length; li.push(`🥁 <b>Rhythm:</b> ${inB} of ${ap.length} approaches within ±0.2 s of your ${fmt('appr', apM)} s${inB / ap.length >= 0.75 ? ': steady.' : ': it varied. Same start every time (same pushaway, same first step) before anything else.'}`); }
@@ -479,7 +483,7 @@
     // 🔗 What moved together (15+ throws): one change upstream (the swing) often shows up as several release changes. Correlation, not proof.
     try { const U = used.filter(x => isFinite(x.swing)); if (U.length >= 15) { const r = (f, g) => { const A = U.filter(x => isFinite(x[f]) && isFinite(x[g])); if (A.length < 15) return null; const ma = A.reduce((t, x) => t + x[f], 0) / A.length, mb = A.reduce((t, x) => t + x[g], 0) / A.length; let sab = 0, sa = 0, sb = 0; A.forEach(x => { sab += (x[f] - ma) * (x[g] - mb); sa += (x[f] - ma) ** 2; sb += (x[g] - mb) ** 2; }); return sa && sb ? sab / Math.sqrt(sa * sb) : null; };
         const W = ['speed', 'rot', 'tilt', 'loft'].map(g => ({ g, c: r('swing', g) })).filter(o => o.c != null && Math.abs(o.c) >= 0.6);
-        if (W.length) parts.push(`<div style="margin-top:10px"><b>🔗 What moved together</b> <span class="small dim">(${U.length} throws)</span><div class="small" style="opacity:1">When your backswing was higher, ${W.map(o => `${M[o.g].label.toLowerCase()} went ${o.c > 0 ? 'up' : 'down'}`).join(', ')} with it. One change upstream, not ${W.length + 1} separate problems: check your pushaway height and tempo before your hand. <span class="dim">(A pattern, not proof.)</span></div></div>`); } } catch (_e) {}
+        if (W.length) parts.push(`<div style="margin-top:10px"><b>🔗 What moved together</b> <span class="small dim">(${U.length} throws)</span><div class="small" style="opacity:1">When your backswing was higher, ${W.map(o => `${M[o.g].label.toLowerCase()} went ${o.c > 0 ? 'up' : 'down'}`).join(', ')} with it. One change upstream, not ${W.length + 1} separate problems: check your pushaway height and tempo before your hand. <span class="dim">(A pattern, not proof.${mixedPap ? ' The sensor moved between balls tonight, so swing height mixes two balls.' : ''})</span></div></div>`); } } catch (_e) {}
     // 🧭 Continuation profile + 💪 muscling test: your exit taps (finished right / rolled out / still turning) against the Witsee, all your nights.
     try { if (!sensorOnly && session) { const cl = (z) => { try { return window.BTCoach && window.BTCoach.classifyShot ? window.BTCoach.classifyShot(z).finish || '' : ''; } catch (_e) { return ''; } };
         let all = []; try { all = (typeof BT !== 'undefined' ? BT.lsGet(BT.KEYS.GAME_SESSIONS, []) : []) || []; } catch (_e) {}

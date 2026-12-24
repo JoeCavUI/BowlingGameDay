@@ -2253,7 +2253,9 @@
     const sg = [...new Set(R.filter(x => x.sensor).map(x => Number(x.gameNo) || 1))].sort((p, q) => p - q).filter(g => sx(R.filter(x => (Number(x.gameNo) || 1) === g)).length >= 4); // games with 4+ sensor first balls
     if (sg.length >= 2) { const a1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[0])), z1 = sx(R.filter(x => (Number(x.gameNo) || 1) === sg[sg.length - 1]));
       const av = (A, f) => { const v = A.map(o => Number(o[f])).filter(Number.isFinite); return v.length >= 4 ? v.reduce((t, x) => t + x, 0) / v.length : null; }, d = (f) => { const p = av(a1, f), q = av(z1, f); return p != null && q != null ? q - p : null; };
-      const bits = [], rot = d('rot'), sw = d('swing'), lo = d('loft'), sp = d('speed'), rp = d('rpm');
+      // Swing height is measured from where the sensor sits in the ball: if the sensor moved to another ball between those games, don't compare it.
+      const mb = (g) => { const c = {}; R.filter(x => x.sensor && (Number(x.gameNo) || 1) === g).forEach(x => { if (x.ball) c[x.ball] = (c[x.ball] || 0) + 1; }); return (Object.entries(c).sort((a, z) => z[1] - a[1])[0] || [''])[0]; }, bA = mb(sg[0]), bZ = mb(sg[sg.length - 1]), moved = bA && bZ && bA !== bZ;
+      const bits = [], rot = d('rot'), sw = moved ? null : d('swing'), lo = d('loft'), sp = d('speed'), rp = d('rpm');
       if (rot != null && rot >= 6) bits.push(`axis rotation up ${Math.round(rot)}° (the hand coming around the ball${R.some(x => x.fault === 'chicken') ? ': fits the chicken wing you tagged' : ''})`);
       if (sw != null && sw <= -0.25) bits.push(`backswing ${Math.abs(Math.round(sw * 10) / 10)} ft lower`);
       if (sw != null && sw >= 0.4) bits.push(`backswing ${Math.round(sw * 10) / 10} ft higher`);
