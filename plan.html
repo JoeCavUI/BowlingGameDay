@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Plan</title>
-  <link rel="stylesheet" href="styles.css?v=231" />
+  <link rel="stylesheet" href="styles.css?v=232" />
 </head>
 <body data-page="plan">
   <div class="navlinks"></div>
@@ -60,16 +60,16 @@
     </div>
   </div>
 
-  <script src="app.js?v=231"></script>
-  <script src="coach.js?v=231"></script>
-  <script src="pinpal.js?v=231"></script>
-  <script src="history.js?v=231"></script>
-  <script src="profile.js?v=231"></script>
-  <script src="chart.js?v=231"></script>
-  <script src="eyes.js?v=231"></script>
-  <script src="housecard.js?v=231"></script>
-  <script src="plan.js?v=231"></script>
-  <script src="insight.js?v=231"></script>
+  <script src="app.js?v=232"></script>
+  <script src="coach.js?v=232"></script>
+  <script src="pinpal.js?v=232"></script>
+  <script src="history.js?v=232"></script>
+  <script src="profile.js?v=232"></script>
+  <script src="chart.js?v=232"></script>
+  <script src="eyes.js?v=232"></script>
+  <script src="housecard.js?v=232"></script>
+  <script src="plan.js?v=232"></script>
+  <script src="insight.js?v=232"></script>
   <script>
   (function () {
     BT.renderNav('plan');
@@ -195,7 +195,11 @@
       const rep = grab(/Repeating here:\s*([^\n]+)/);
       const ifs = sec('If / then'), sp = sec('Spares'), fo = sec('Focus');
       // The main read first: which way the ball has gone wrong here, from your Game Day reads.
-      const rd = p.jobBag && p.jobBag.reads, mainRead = rd && rd.early + rd.long >= 10 ? (rd.long >= rd.early * 1.5 ? `🧭 <b>Main read here: long / light</b> (${rd.long} vs ${rd.early} early). If it's light, move ${outW} 1 or use more ball; don't move ${inW}.` : rd.early >= rd.long * 1.5 ? `🧭 <b>Main read here: early / high</b> (${rd.early} vs ${rd.long} long). Calmer ball first; small moves ${inW}.` : '') : '';
+      const rd = p.jobBag && p.jobBag.reads, hp = (() => { try { return window.BTHouseProfile ? BTHouseProfile.forHouse($('#pHouse').value.trim()) : null; } catch (_e) { return null; } })();
+      const burn = rd && hp && rd.early >= rd.long * 1.5 && hp.light != null && hp.light >= 5 && hp.light >= 2 * Math.max(1, hp.high);
+      const mainRead = burn ? `🧭 <b>Main read here: reads early, arrives weak</b> (reads ${rd.early} early vs ${rd.long} long; pocket hits that didn't strike ${hp.light} light vs ${hp.high} high): it burns up before the pins. Smoother ball that saves energy; small moves ${inW}.`
+        : rd && rd.early + rd.long >= 10 && Math.abs(rd.early - rd.long) <= Math.max(2, (rd.early + rd.long) * 0.25) ? `⚖️ <b>Main read here: mixed</b> (${rd.early} early vs ${rd.long} long): over / under. Your smoothest ball, and let practice decide.`
+        : rd && rd.early + rd.long >= 10 ? (rd.long >= rd.early * 1.5 ? `🧭 <b>Main read here: long / light</b> (${rd.long} vs ${rd.early} early). If it's light, move ${outW} 1 or use more ball; don't move ${inW}.` : rd.early >= rd.long * 1.5 ? `🧭 <b>Main read here: early / high</b> (${rd.early} vs ${rd.long} long). Calmer ball first; small moves ${inW}.` : '') : '';
       // One lane plays lighter: suggest a separate line for it.
       let laneNote = ''; try { const pr0 = String(lanes || '').match(/(\d+)\D+(\d+)/); if (pr0) { const lc = {}; S.filter(x => x && x.lanes === lanes).forEach(x => (x.shots || []).forEach(q => { if (!q || q.type === 'gameStart' || q.isFill || Number(q.shotNo) >= 2) return; const l = String(q.lane || ''); if (!l) return; const o = lc[l] = lc[l] || { lt: 0, hi: 0 }; if (/light/i.test(q.pocket || '') || q.pocket === (lf ? 'Missed left' : 'Missed right')) o.lt++; else if (/high|Brooklyn/i.test(q.pocket || '')) o.hi++; }));
         const a = lc[pr0[1]] || { lt: 0, hi: 0 }, b = lc[pr0[2]] || { lt: 0, hi: 0 }; const [lgt, oth] = a.lt >= b.lt ? [[pr0[1], a], [pr0[2], b]] : [[pr0[2], b], [pr0[1], a]];

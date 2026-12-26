@@ -330,7 +330,10 @@
     const pick = (job, cands, why) => { cands.forEach(o => { if (o && o.sc > 0 && !o.own) o.sc *= fac(o.n); }); const c0 = cands.filter(o => o && !used.has(o.n) && !picked.some(p => close(p.n, o.n))).sort((a, z) => z.sc - a.sc)[0]; if (c0) { used.add(c0.n); picked.push({ n: c0.n, job, why: why(c0) + (cautions[c0.n] ? ` <span class="dim">· ${cautions[c0.n]}</span>` : '') + (stale(c0.n) ? (() => { const gs = (own[c0.n] || []).map(g => g.d).sort(), y0 = gs.length ? gs[0].slice(0, 4) : '', y1 = yrs(c0.n), old2 = y1 && Number(y1) <= new Date().getFullYear() - 2; return old2 ? ` <b>· ⚠️ its record here is from ${y0 === y1 ? y1 : `${y0}–${y1}`}: old evidence, a different you. A test ball, not a sure thing.</b>` : ` <span class="dim">· not thrown here since ${y1}: throw it in practice first</span>`; })() : '') }); } return c0; };
     // 1) Start: Game Day game 1 strikes on this pair / here, then PinPal game 1s here.
     pick('Start', pool.filter(n => !cautions[n]).map(n => { const o = gd[n], g1 = (own[n] || []).filter(g => g.gn === 1), pr = lanes ? (own[n] || []).filter(g => g.lanes === lanes) : [];
-      const sc = (o && o.pair.n >= 6 ? (o.pair.x + 4 * xr) / (o.pair.n + 4) * 300 : 0) + (o && o.g1n >= 6 ? (o.g1x + 4 * xr) / (o.g1n + 4) * 200 : 0) + (g1.length >= 3 ? shrink(g1, gAvg(1)) - gAvg(1) : 0) + (pr.length >= 2 ? (shrink(pr, hAvg) - hAvg) / 2 : 0);
+      // PinPal game 1s count by age (half every 2 years): a 224 from 2023 is a different you. Game Day game 1s here that went badly (6+ shots, 15 pts under your rate) mark it down.
+      const agew = (g) => Math.pow(0.5, Math.max(0, (Date.now() - Date.parse(g.d + 'T12:00:00')) / (365 * 864e5)) / 2), w1 = g1.reduce((t, g) => t + agew(g), 0), wa = w1 ? g1.reduce((t, g) => t + g.s * agew(g), 0) / w1 : 0;
+      const g1Old = g1.length >= 3 ? (wa * w1 + gAvg(1) * K) / (w1 + K) - gAvg(1) : 0, gdWeak = o && o.g1n >= 6 && o.g1x / o.g1n <= xr - 0.15;
+      const sc = (o && o.pair.n >= 6 ? (o.pair.x + 4 * xr) / (o.pair.n + 4) * 300 : 0) + (o && o.g1n >= 6 ? (o.g1x + 4 * xr) / (o.g1n + 4) * 200 : 0) + g1Old + (pr.length >= 2 ? (shrink(pr, hAvg) - hAvg) / 2 : 0) - (gdWeak ? 40 : 0);
       // 🛟 You need a ball that makes an imperfect shot look good: forgiving +25, great-when-perfect-only −40 (Game Day, all houses).
       let fg = null; try { fg = B.ballForgiveness(B.lsGet(B.KEYS.GAME_SESSIONS, []) || [], n, house); } catch (_e) {}
       const fsc = fg && fg.tag === 'forgiving' ? 25 : fg && fg.tag === 'perfect-only' ? -40 : 0;
@@ -489,7 +492,10 @@
       sec('📊', 'Where you stand', items);
     }
     // 🏠 House profile: what kind of friction this house has, from your own games.
-    try { if (root.BTHouseProfile && opts.house) { const P = root.BTHouseProfile.forHouse(opts.house); sec('🏠', 'House profile', [root.BTHouseProfile.html(P, { title: false, house: opts.house })]); } } catch (e) { console.error(e); }
+    try { if (root.BTHouseProfile && opts.house) { const P = root.BTHouseProfile.forHouse(opts.house);
+      // One read for the whole plan: the house profile uses the same Game Day early / long counts as the traction section below.
+      const sh0 = sess.flatMap(s => s.shots || []).filter(s => s && s.type !== 'gameStart'), rE = sh0.filter(s => (Array.isArray(s.obs) && s.obs.includes('Too early')) || /high|Missed left/i.test(s.pocket || '')).length, rL = sh0.filter(s => (Array.isArray(s.obs) && s.obs.includes('Too long')) || /light|Missed right/i.test(s.pocket || '')).length;
+      sec('🏠', 'House profile', [root.BTHouseProfile.html(P && rE + rL >= 8 ? Object.assign({}, P, { early: rE, long: rL }) : P, { title: false, house: opts.house })]); } } catch (e) { console.error(e); }
 
     // ---- What the lanes are telling you (leave signatures here vs everywhere)
     let lean = 0; // +1 arriving weak (needs more), -1 arriving strong (needs less)

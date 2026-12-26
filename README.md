@@ -58,6 +58,11 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v232 (held)
+- Plan Start pick: old PinPal game 1s count by age (half every 2 years); a ball with weak Game Day game 1s here is marked down.
+- Night report ball notes: carry counts only pocket strikes (no more carry over 100%).
+- One lane read per plan: the house profile uses the same Game Day early / long counts; split reads say over / under; early reads + light hits say "burns up".
+
 ## Changes in v231-beta168
 - 📡 Practice vs games needs 8+ practice throws (5 warm-ups is too few to call your practice delivery different).
 - 📡 Sensor moved to another ball: swing height and release height are measured from where the sensor sits in each ball, so when your swing "grew" at a ball switch, the report says so (⚠️ part of it may be the sensor; speed, revs and tilt aren't affected) and skips the "got lower at the line" call. Start to finish marks swing / release height changes "may be the sensor"; What moved together notes the mix; Late-night signs skip the swing comparison when the games used different balls.

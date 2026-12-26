@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=231" />
+  <link rel="stylesheet" href="styles.css?v=232" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=231"></script>
-  <script src="coach.js?v=231"></script>
-  <script src="eyes.js?v=231"></script>
-  <script src="pinpal.js?v=231"></script>
-  <script src="history.js?v=231"></script>
-  <script src="profile.js?v=231"></script>
-  <script src="stats.js?v=231"></script>
-  <script src="replay.js?v=231"></script>
-  <script src="trends.js?v=231"></script>
-  <script src="season.js?v=231"></script>
-  <script src="sensor.js?v=231"></script>
+  <script src="app.js?v=232"></script>
+  <script src="coach.js?v=232"></script>
+  <script src="eyes.js?v=232"></script>
+  <script src="pinpal.js?v=232"></script>
+  <script src="history.js?v=232"></script>
+  <script src="profile.js?v=232"></script>
+  <script src="stats.js?v=232"></script>
+  <script src="replay.js?v=232"></script>
+  <script src="trends.js?v=232"></script>
+  <script src="season.js?v=232"></script>
+  <script src="sensor.js?v=232"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -977,12 +977,13 @@
         const mine = ch.filter(x => x.ball === ball); if (!mine.length) return '';
         const i0 = ch.indexOf(mine[0]), whyTxt = (x) => (x && x.why ? (BTCoach.whyLabel ? BTCoach.whyLabel(x.why) : String(x.why)) : '');
         const inWhy = i0 === 0 ? 'Opening ball' : (whyTxt(mine[0]) ? `In for "${whyTxt(mine[0])}"` : 'Changed to');
-        const x = mine.filter(isX).length, pk = mine.filter(isP).length;
+        // A strike counts as a pocket hit unless it was a Brooklyn (so carry can't top 100%).
+        const bk = (z) => (z.leaves || []).includes('Brooklyn'), pkS = mine.filter(z => isP(z) || (isX(z) && !bk(z))), x = mine.filter(isX).length, pk = pkS.length, px = pkS.filter(isX).length;
         const sk = mine.map(z => z.sensor && Number(z.sensor.skid)).filter(v => v > 0).sort((a, z) => a - z);
         const last = mine[mine.length - 1], nx = ch[ch.indexOf(last) + 1];
         const out = nx && nx.ball !== ball ? `put away at G${Number(nx.gameNo) || 1} F${nx.frame || '?'}${whyTxt(nx) ? `: "${whyTxt(nx)}"` : ''}` : 'finished the night with it';
         if (short) return `${inWhy}${sk.length >= 3 ? ` · Witsee skid ${Math.round(sk[sk.length >> 1])} ft` : ''}`;
-        return `${inWhy} · ${x} of ${mine.length} strikes, pocket ${Math.round(pk / mine.length * 100)}%${pk ? `, carry ${Math.round(x / pk * 100)}%` : ''}${sk.length >= 3 ? ` · skid ${Math.round(sk[sk.length >> 1])} ft` : ''} · ${out}`;
+        return `${inWhy} · ${x} of ${mine.length} strikes, pocket ${Math.round(pk / mine.length * 100)}%${pk ? `, carry ${Math.round(px / pk * 100)}%` : ''}${sk.length >= 3 ? ` · skid ${Math.round(sk[sk.length >> 1])} ft` : ''} · ${out}`;
       } catch (_e) { return ''; } };
       const wrapOn = (() => { try { const w = new URLSearchParams(location.search).get('wrap'); if (w === s.id) return true; const newest = sessions.slice().sort((a, z) => (z.savedAt || 0) - (a.savedAt || 0))[0]; if (!newest || newest.id !== s.id || Date.now() - (s.savedAt || 0) > 36 * 3600e3) return false; const bl = [...new Set((s.shots || []).map(x => x && x.ball).filter(Boolean))]; return !String(s.learned || '').trim() || bl.some(b => { const o = (s.ballNotes || {})[b] || {}; return !(o.back || o.grade); }); } catch (_e) { return false; } })();
       el.detailHint.textContent = '';
