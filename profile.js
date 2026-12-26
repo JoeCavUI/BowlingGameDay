@@ -31,9 +31,9 @@
       let sp = /\bSP\d*\b|pin ?down/i.test(String(name || '')); try { if (!sp && row) sp = BT().layoutTypeFromRow(row) === 'short'; } catch (_e) {}
       let sym = null; try { const core = String((row && BT().ballCore ? BT().ballCore(row) : '') || ''); if (core) sym = /^sym/i.test(core); } catch (_e) {}
       // 🎯 For "what this house wants": surface and flare from your arsenal specs.
-      let surf = '', diff = null; try { const sf = String(BT().ballSurface(row) || ''), gn = parseInt(sf.replace(/,/g, '').match(/\d{3,5}/)?.[0] || '', 10);
-        surf = /polish|shine|factory p/i.test(sf) ? 'pol' : gn >= 4000 ? 'fine' : gn >= 500 ? 'sand' : ''; const d0 = BT().ballDiff(row); diff = Number.isFinite(d0) && d0 > 0 ? d0 : null; } catch (_e) {}
-      return { cover, sp, sym, surf, diff, known: !!row };
+      let surf = '', diff = null, grit = null; try { const sf = String(BT().ballSurface(row) || ''), gn = parseInt(sf.replace(/,/g, '').match(/\d{3,5}/)?.[0] || '', 10);
+        surf = /polish|shine|factory p/i.test(sf) ? 'pol' : gn >= 4000 ? 'fine' : gn >= 500 ? 'sand' : ''; grit = /polish|shine|factory p/i.test(sf) ? null : gn || null; const d0 = BT().ballDiff(row); diff = Number.isFinite(d0) && d0 > 0 ? d0 : null; } catch (_e) {}
+      return { cover, sp, sym, surf, diff, grit, known: !!row };
     };
     return { info, names: [...m.keys()] };
   }
@@ -183,6 +183,17 @@
     if (P.best && P.best.length) L.push(`Best balls vs your average here: ${P.best.map(b => `${esc(b.ball)} ${sgn2(b.d)} (${b.n})`).join(' · ')}`);
     return L;
   }
+  // 🎳 Your balls that fit: every trait on the 🎯 line (your record here), and, on an over / under house, the theory fit
+  // (symmetric, 2000–4000 grit, differential .050 or less). Active balls only; no spare / plastic balls.
+  function fitList(P, ou) {
+    if (!P || !P.wants) return ''; let Bi; try { Bi = ballInfo(); } catch (_e) { return ''; }
+    const act = Bi.names.filter(n => { try { return !(BT().isRetired && BT().isRetired(n)); } catch (_e) { return true; } }).map(n => ({ n, i: Bi.info(n) })).filter(o => o.i.known && o.i.cover);
+    const val = (i, lab) => lab === 'core' ? (i.sym == null ? '' : i.sym ? 'symmetric' : 'asymmetric') : lab === 'surface' ? (({ pol: 'polished', fine: '4000–5000 grit', sand: '3000 grit or rougher' })[i.surf] || '') : (i.diff == null ? '' : i.diff < 0.040 ? 'low flare (diff under .040)' : i.diff <= 0.052 ? 'medium flare (diff .040–.052)' : 'high flare (diff over .052)');
+    const rec = act.filter(o => P.wants.every(w => val(o.i, w.lab) === w.best.v)).map(o => o.n);
+    const th = ou ? act.filter(o => o.i.sym === true && o.i.grit >= 2000 && o.i.grit <= 4000 && o.i.diff != null && o.i.diff <= 0.050).sort((a, z) => a.i.diff - z.i.diff).map(o => o.n) : [];
+    const ln = (t, a) => a.length ? `<div class="small" style="margin-top:2px"><b>${t}:</b> ${a.map(esc).join(', ')}</div>` : '';
+    return (rec.length || th.length) ? `<div style="margin-top:4px">🎳 <b>Your balls that fit</b></div>${ln('Your record here', rec.map(n => P.wants.some(w => w.carried && w.carried.ball === n) && rec.length === 1 ? `${n} (the ball behind the trend)` : n))}${ln('Theory for over / under (symmetric, 2000–4000, diff .050 or less)', th)}` : '';
+  }
   function html(P, opts) {
     const house = (P && P.house) || (opts && opts.house) || ''; if (!house) return '';
     const F = factsFor(house);
@@ -192,7 +203,7 @@
     // ⚖️ Theory check: over / under (reads split) punishes polished covers and high flare (both misses get bigger).
     const ou = P.early != null && P.early + (P.long || 0) >= 8 && Math.abs(P.early - (P.long || 0)) <= Math.max(2, (P.early + (P.long || 0)) * 0.25);
     const clash = ou && P.wants ? P.wants.filter(w => /polished|high flare/.test(w.best.v)) : [];
-    const wants = P.wants ? `<div style="margin-top:4px">🎯 <b>${esc(house.replace(/\s+lanes?$/i, ''))} wants:</b> ${P.wants.map(w => esc(w.best.v) + (w.carried ? ` <span class="dim">(mostly ${esc(w.carried.ball)})</span>` : '')).join(' · ')}</div><div class="small dim">${P.wants.map(w => `${esc(w.best.v)} ${sg(w.best.d)} pins a game (${w.best.n} g) vs ${esc(w.worst.v)} ${sg(w.worst.d)} (${w.worst.n} g)${w.carried ? `; ${esc(w.carried.ball)} ${sg(w.carried.d)} in ${w.carried.n} g, the rest ${w.carried.rest == null ? 'too few' : sg(w.carried.rest)}: that's the ball's record, not a rule` : ''}`).join(' · ')}. Your PinPal games here, last 3 years, vs your average here.</div>${clash.length ? `<div class="small" style="margin-top:2px">⚖️ <b>Theory check:</b> your reads here split (${P.early} early vs ${P.long || 0} long): over / under. ${clash.map(w => w.best.v.replace(/ \(.*\)/, '')).join(' and ')} make both misses bigger there. Theory favors symmetric, a medium surface (2000–4000) and lower flare, played with less angle.</div>` : ''}` : '';
+    const wants = P.wants ? `<div style="margin-top:4px">🎯 <b>${esc(house.replace(/\s+lanes?$/i, ''))} wants:</b> ${P.wants.map(w => esc(w.best.v) + (w.carried ? ` <span class="dim">(mostly ${esc(w.carried.ball)})</span>` : '')).join(' · ')}</div><div class="small dim">${P.wants.map(w => `${esc(w.best.v)} ${sg(w.best.d)} pins a game (${w.best.n} g) vs ${esc(w.worst.v)} ${sg(w.worst.d)} (${w.worst.n} g)${w.carried ? `; ${esc(w.carried.ball)} ${sg(w.carried.d)} in ${w.carried.n} g, the rest ${w.carried.rest == null ? 'too few' : sg(w.carried.rest)}: that's the ball's record, not a rule` : ''}`).join(' · ')}. Your PinPal games here, last 3 years, vs your average here.</div>${clash.length ? `<div class="small" style="margin-top:2px">⚖️ <b>Theory check:</b> your reads here split (${P.early} early vs ${P.long || 0} long): over / under. ${clash.map(w => w.best.v.replace(/ \(.*\)/, '')).join(' and ')} make both misses bigger there. Theory favors symmetric, a medium surface (2000–4000) and lower flare, played with less angle.</div>` : ''}${fitList(P, clash.length > 0)}` : '';
     return `<div class="hp"><div><b>🏠 House profile${opts && opts.title === false ? '' : `: ${esc(house)}`}</b></div>
       ${wants}
       ${S.have.length ? `<div style="margin-top:4px"><b>Your best games here (210+):</b> ${S.have.join(', ').replace(/^led by/, 'Led by')}.</div>` : ''}
