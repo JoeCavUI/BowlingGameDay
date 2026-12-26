@@ -30,7 +30,10 @@
       const cover = /urethane|plastic|polyester/i.test(cov) ? '' : /pearl/i.test(cov) ? 'pearl' : /solid|hybrid|reactive|sanded/i.test(cov) || row ? 'solid' : '';
       let sp = /\bSP\d*\b|pin ?down/i.test(String(name || '')); try { if (!sp && row) sp = BT().layoutTypeFromRow(row) === 'short'; } catch (_e) {}
       let sym = null; try { const core = String((row && BT().ballCore ? BT().ballCore(row) : '') || ''); if (core) sym = /^sym/i.test(core); } catch (_e) {}
-      return { cover, sp, sym, known: !!row };
+      // 🎯 For "what this house wants": surface and flare from your arsenal specs.
+      let surf = '', diff = null; try { const sf = String(BT().ballSurface(row) || ''), gn = parseInt(sf.replace(/,/g, '').match(/\d{3,5}/)?.[0] || '', 10);
+        surf = /polish|shine|factory p/i.test(sf) ? 'pol' : gn >= 4000 ? 'fine' : gn >= 500 ? 'sand' : ''; const d0 = BT().ballDiff(row); diff = Number.isFinite(d0) && d0 > 0 ? d0 : null; } catch (_e) {}
+      return { cover, sp, sym, surf, diff, known: !!row };
     };
     return { info, names: [...m.keys()] };
   }
@@ -88,7 +91,16 @@
     else if (deep && early) P.verdict = { k: 'friction', t: 'More friction: you play deeper and still miss high. Cleaner / later ball, or move left.' };
     else if (pa != null || P.lineVs != null) P.verdict = { k: 'balanced', t: 'Balanced: cover type makes little difference here.' };
     P.late = P.g31 == null ? '' : P.g31 >= 3 ? 'holds up late' : P.g31 <= -3 ? 'breaks down late' : 'steady through the night';
-    P.ok = !!(P.verdict || P.late || (P.lean && Object.keys(P.lean).length));
+    // 🎯 What this house wants: your games here by core, surface and flare, vs your average here (8+ games a group, 5+ pins apart).
+    if (G.length >= 20) { const avg = mean(G.map(g => g.s)), W = [];
+      const dim = (lab, f) => { const gr = {}; G.forEach(g => { const v = f(B.info(g.ball)); if (v) (gr[v] = gr[v] || []).push(g.s); });
+        const A = Object.entries(gr).filter(([, a]) => a.length >= 8).map(([v, a]) => ({ v, d: r1(mean(a) - avg), n: a.length })).sort((a, z) => z.d - a.d);
+        if (A.length >= 2 && A[0].d - A[A.length - 1].d >= 5 && A[0].d >= 1) W.push({ lab, best: A[0], worst: A[A.length - 1] }); };
+      dim('core', i => i.sym == null ? '' : i.sym ? 'symmetric' : 'asymmetric');
+      dim('surface', i => ({ pol: 'polished', fine: '4000–5000 grit', sand: '3000 grit or rougher' })[i.surf] || '');
+      dim('flare', i => i.diff == null ? '' : i.diff < 0.040 ? 'low flare (diff under .040)' : i.diff <= 0.052 ? 'medium flare (diff .040–.052)' : 'high flare (diff over .052)');
+      if (W.length) P.wants = W; }
+    P.ok = !!(P.verdict || P.late || (P.lean && Object.keys(P.lean).length) || P.wants);
     return P;
   }
 
@@ -170,7 +182,10 @@
     const F = factsFor(house);
     if (!P) return `<div class="hp"><b>🏠 House profile</b><div class="small dim" style="margin-top:4px">Not enough games here yet. House facts give the app a starting read.</div>${factsForm(house)}</div>`;
     const S = story(P, F), N = numbers(P);
+    const sg = (d) => (d > 0 ? '+' : '') + d;
+    const wants = P.wants ? `<div style="margin-top:4px">🎯 <b>${esc(house.replace(/\s+lanes?$/i, ''))} wants:</b> ${P.wants.map(w => esc(w.best.v)).join(' · ')}</div><div class="small dim">${P.wants.map(w => `${esc(w.best.v)} ${sg(w.best.d)} pins a game (${w.best.n} g) vs ${esc(w.worst.v)} ${sg(w.worst.d)} (${w.worst.n} g)`).join(' · ')}. Your PinPal games here, last 3 years, vs your average here.</div>` : '';
     return `<div class="hp"><div><b>🏠 House profile${opts && opts.title === false ? '' : `: ${esc(house)}`}</b></div>
+      ${wants}
       ${S.have.length ? `<div style="margin-top:4px"><b>Your best games here (210+):</b> ${S.have.join(', ').replace(/^led by/, 'Led by')}.</div>` : ''}
       ${S.says.length ? `<div style="margin-top:4px"><b>What it says about the house:</b> ${S.says.join(' ')}</div>` : ''}
       ${S.bring.length ? `<div style="margin-top:4px"><b>Bring:</b> ${S.bring.join('; ')}${P.bestBalls && P.bestBalls.length ? `. Your best here: ${P.bestBalls.slice(0, 2).map(esc).join(', ')}` : ''}.</div>` : ''}
