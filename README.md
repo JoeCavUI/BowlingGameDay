@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v233 (held)
+## Changes in v233
 - House profile: 🎯 "<House> wants" line: core, surface and flare from your PinPal games there (last 3 years, 8+ games a group, 5+ pins apart), with the numbers under it. Marks "(mostly <ball>)" when one ball carries a group, and a ⚖️ theory check when your reads say over / under but the line says polished or high flare.
 
 ## Changes in v232
