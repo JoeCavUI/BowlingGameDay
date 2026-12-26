@@ -59,7 +59,7 @@ Then open http://localhost:3000
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
 ## Changes in v233 (held)
-- House profile: 🎯 "<House> wants" line: core, surface and flare from your PinPal games there (last 3 years, 8+ games a group, 5+ pins apart), with the numbers under it.
+- House profile: 🎯 "<House> wants" line: core, surface and flare from your PinPal games there (last 3 years, 8+ games a group, 5+ pins apart), with the numbers under it. Marks "(mostly <ball>)" when one ball carries a group, and a ⚖️ theory check when your reads say over / under but the line says polished or high flare.
 
 ## Changes in v232
 - Plan Start pick: old PinPal game 1s count by age (half every 2 years); a ball with weak Game Day game 1s here is marked down.

@@ -93,9 +93,15 @@
     P.late = P.g31 == null ? '' : P.g31 >= 3 ? 'holds up late' : P.g31 <= -3 ? 'breaks down late' : 'steady through the night';
     // 🎯 What this house wants: your games here by core, surface and flare, vs your average here (8+ games a group, 5+ pins apart).
     if (G.length >= 20) { const avg = mean(G.map(g => g.s)), W = [];
-      const dim = (lab, f) => { const gr = {}; G.forEach(g => { const v = f(B.info(g.ball)); if (v) (gr[v] = gr[v] || []).push(g.s); });
-        const A = Object.entries(gr).filter(([, a]) => a.length >= 8).map(([v, a]) => ({ v, d: r1(mean(a) - avg), n: a.length })).sort((a, z) => z.d - a.d);
-        if (A.length >= 2 && A[0].d - A[A.length - 1].d >= 5 && A[0].d >= 1) W.push({ lab, best: A[0], worst: A[A.length - 1] }); };
+      // One ball can carry a whole group: if it is 40%+ of the games, or the group falls under +1 / the gap under 5 without it, say "mostly <ball>".
+      const dim = (lab, f) => { const gr = {}; G.forEach(g => { const v = f(B.info(g.ball)); if (v) (gr[v] = gr[v] || []).push(g); });
+        const A = Object.entries(gr).filter(([, a]) => a.length >= 8).map(([v, a]) => ({ v, d: r1(mean(a.map(g => g.s)) - avg), n: a.length, gs: a })).sort((a, z) => z.d - a.d);
+        if (!(A.length >= 2 && A[0].d - A[A.length - 1].d >= 5 && A[0].d >= 1)) return;
+        // The carrier is the ball whose games, taken out, drop the group the most (3+ games).
+        const b0 = A[0], w0 = A[A.length - 1], byB = {}; b0.gs.forEach(g => { (byB[g.ball] = byB[g.ball] || []).push(g.s); });
+        let top = null, tn = 0, td = 0, rd = null, low = Infinity; Object.entries(byB).forEach(([b, a]) => { if (a.length < 3) return; const r = b0.gs.filter(g => g.ball !== b); if (r.length < 5) return; const d = mean(r.map(g => g.s)) - avg; if (d < low) { low = d; top = b; tn = a.length; td = r1(mean(a) - avg); rd = r1(d); } });
+        const carried = top && (rd <= 0 || rd - w0.d < 5);
+        W.push({ lab, best: { v: b0.v, d: b0.d, n: b0.n }, worst: { v: w0.v, d: w0.d, n: w0.n }, carried: carried ? { ball: top, n: tn, d: td, rest: rd } : null }); };
       dim('core', i => i.sym == null ? '' : i.sym ? 'symmetric' : 'asymmetric');
       dim('surface', i => ({ pol: 'polished', fine: '4000–5000 grit', sand: '3000 grit or rougher' })[i.surf] || '');
       dim('flare', i => i.diff == null ? '' : i.diff < 0.040 ? 'low flare (diff under .040)' : i.diff <= 0.052 ? 'medium flare (diff .040–.052)' : 'high flare (diff over .052)');
@@ -183,7 +189,10 @@
     if (!P) return `<div class="hp"><b>🏠 House profile</b><div class="small dim" style="margin-top:4px">Not enough games here yet. House facts give the app a starting read.</div>${factsForm(house)}</div>`;
     const S = story(P, F), N = numbers(P);
     const sg = (d) => (d > 0 ? '+' : '') + d;
-    const wants = P.wants ? `<div style="margin-top:4px">🎯 <b>${esc(house.replace(/\s+lanes?$/i, ''))} wants:</b> ${P.wants.map(w => esc(w.best.v)).join(' · ')}</div><div class="small dim">${P.wants.map(w => `${esc(w.best.v)} ${sg(w.best.d)} pins a game (${w.best.n} g) vs ${esc(w.worst.v)} ${sg(w.worst.d)} (${w.worst.n} g)`).join(' · ')}. Your PinPal games here, last 3 years, vs your average here.</div>` : '';
+    // ⚖️ Theory check: over / under (reads split) punishes polished covers and high flare (both misses get bigger).
+    const ou = P.early != null && P.early + (P.long || 0) >= 8 && Math.abs(P.early - (P.long || 0)) <= Math.max(2, (P.early + (P.long || 0)) * 0.25);
+    const clash = ou && P.wants ? P.wants.filter(w => /polished|high flare/.test(w.best.v)) : [];
+    const wants = P.wants ? `<div style="margin-top:4px">🎯 <b>${esc(house.replace(/\s+lanes?$/i, ''))} wants:</b> ${P.wants.map(w => esc(w.best.v) + (w.carried ? ` <span class="dim">(mostly ${esc(w.carried.ball)})</span>` : '')).join(' · ')}</div><div class="small dim">${P.wants.map(w => `${esc(w.best.v)} ${sg(w.best.d)} pins a game (${w.best.n} g) vs ${esc(w.worst.v)} ${sg(w.worst.d)} (${w.worst.n} g)${w.carried ? `; ${esc(w.carried.ball)} ${sg(w.carried.d)} in ${w.carried.n} g, the rest ${w.carried.rest == null ? 'too few' : sg(w.carried.rest)}: that's the ball's record, not a rule` : ''}`).join(' · ')}. Your PinPal games here, last 3 years, vs your average here.</div>${clash.length ? `<div class="small" style="margin-top:2px">⚖️ <b>Theory check:</b> your reads here split (${P.early} early vs ${P.long || 0} long): over / under. ${clash.map(w => w.best.v.replace(/ \(.*\)/, '')).join(' and ')} make both misses bigger there. Theory favors symmetric, a medium surface (2000–4000) and lower flare, played with less angle.</div>` : ''}` : '';
     return `<div class="hp"><div><b>🏠 House profile${opts && opts.title === false ? '' : `: ${esc(house)}`}</b></div>
       ${wants}
       ${S.have.length ? `<div style="margin-top:4px"><b>Your best games here (210+):</b> ${S.have.join(', ').replace(/^led by/, 'Led by')}.</div>` : ''}
