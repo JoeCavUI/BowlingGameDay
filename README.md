@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v232 (held)
+## Changes in v232
 - Plan Start pick: old PinPal game 1s count by age (half every 2 years); a ball with weak Game Day game 1s here is marked down.
 - Night report ball notes: carry counts only pocket strikes (no more carry over 100%).
 - One lane read per plan: the house profile uses the same Game Day early / long counts; split reads say over / under; early reads + light hits say "burns up".
