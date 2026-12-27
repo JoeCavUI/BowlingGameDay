@@ -58,6 +58,14 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
+## Changes in v235 (held)
+- Night report: 10th-frame spares count (they sit on fill balls).
+- 📌 Where pins went, biggest first, in rough pins (carry priced past a normal 30%, pocket past 20%, spares and splits ~10 each, 10-pins priced). Spares as the biggest cost become the goal.
+- Lanes that split (one harder to reach, one harder to carry) say so instead of "tougher".
+- "Initial line" no longer listed as a change. Short-pin verdict follows the numbers shown.
+- Sensor lane map: the poor-shot line says release misses when most poor shots were outside your normal release.
+- One assignment a night: when a goal is set, "Try next time" and the matching moves tip step aside; the 5 Elements drill becomes a "Practice idea".
+
 ## Changes in v234 (held)
 - House profile: 🎳 "Your balls that fit" under the 🎯 line: active balls that match every trait (your record here), and on an over / under house the theory fit (symmetric, 2000–4000 grit, diff .050 or less).
 

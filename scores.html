@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=234" />
+  <link rel="stylesheet" href="styles.css?v=235" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=234"></script>
-  <script src="coach.js?v=234"></script>
-  <script src="eyes.js?v=234"></script>
-  <script src="pinpal.js?v=234"></script>
-  <script src="history.js?v=234"></script>
-  <script src="profile.js?v=234"></script>
-  <script src="stats.js?v=234"></script>
-  <script src="replay.js?v=234"></script>
-  <script src="trends.js?v=234"></script>
-  <script src="season.js?v=234"></script>
-  <script src="sensor.js?v=234"></script>
+  <script src="app.js?v=235"></script>
+  <script src="coach.js?v=235"></script>
+  <script src="eyes.js?v=235"></script>
+  <script src="pinpal.js?v=235"></script>
+  <script src="history.js?v=235"></script>
+  <script src="profile.js?v=235"></script>
+  <script src="stats.js?v=235"></script>
+  <script src="replay.js?v=235"></script>
+  <script src="trends.js?v=235"></script>
+  <script src="season.js?v=235"></script>
+  <script src="sensor.js?v=235"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -543,7 +543,8 @@
       // Every ball counts: fill balls are strike shots too (they count in strikes, pocket and carry).
       const real = chron.filter(x => x.type !== 'gameStart');
       const frames1 = real.filter(x => !x.isFill);
-      const balls2 = frames1.filter(x => x.second && Array.isArray(x.second.left));
+      // 10th-frame spares sit on fill balls (X, then 9 /): count them too.
+      const balls2 = real.filter(x => x.second && Array.isArray(x.second.left));
       const tally = { first: frames1.length, fills: real.length - frames1.length, second: balls2.length, spares: balls2.filter(x => !x.second.left.length).length,
         fillX: real.filter(x => x.isFill && isX(x)).length, noSecondData: frames1.some(x => !isX(x) && !(x.second && Array.isArray(x.second.left))) };
       tally.total = tally.first + tally.fills + tally.second;
@@ -554,7 +555,7 @@
       const scoreFor = (g) => { const i = gNos.indexOf(g); return scores.length === gNos.length && i >= 0 ? scores[i] : null; };
       // Tonight in one line
       const p = pc(all.pocket, all.n), c = pc(all.carry, all.pocket);
-      let headline;
+      let headline, topCost = null, mkAll = 0;
       if (!all.n) headline = 'No shots logged.';
       else {
         // Where the frames went, all three ways, biggest first: no single cause unless the counts say so.
@@ -562,10 +563,21 @@
         // Open frames split two ways: splits (off the first ball) vs makeable spares you missed.
         const opens = balls2.filter(x => x.second.left.length), splitOpen = opens.filter(x => { try { return BT.isSplit(BT.standingPins(x)); } catch (_e) { return false; } });
         const splitTxt = splitOpen.length ? `${splitOpen.length} split${splitOpen.length === 1 ? '' : 's'} (${splitOpen.map(x => BT.standingPins(x).join('-')).join(', ')}${splitOpen.filter(x => { try { return BT.isPocketHit(x); } catch (_e) { return false; } }).length ? `; ${splitOpen.filter(x => { try { return BT.isPocketHit(x); } catch (_e) { return false; } }).length} off pocket hits` : ''})` : '';
-        const mk = sMiss - splitOpen.length;
-        const W = [[cMiss, `${cMiss} pocket hit${cMiss === 1 ? '' : 's'} that didn't strike`], [pMiss, `${pMiss} shot${pMiss === 1 ? '' : 's'} that missed the pocket`], [sMiss, splitOpen.length ? `${sMiss} open frame${sMiss === 1 ? '' : 's'}: ${splitTxt}${mk > 0 ? ` and ${mk} makeable spare${mk === 1 ? '' : 's'} missed` : ''}` : `${sMiss} missed spare${sMiss === 1 ? '' : 's'}`]].filter(w => w[0] > 0).sort((a, z) => z[0] - a[0]);
-        const lead = W.length >= 2 && W[0][0] >= W[1][0] * 2 ? ` The biggest share: ${W[0][1].replace(/^\d+ /, '')}.` : W.length >= 2 ? ' No single cause: more than one of these mattered.' : '';
-        headline = `Pocket ${p}%, carry ${c}%.${W.length ? ` Where pins went: ${W.map(w => w[1]).join(", ")}.${lead}` : ' You got there and it carried.'}`;
+        const mk = sMiss - splitOpen.length; mkAll = Math.max(0, mk);
+        // 📌 Biggest cost first, in rough pins: a non-strike instead of a strike ≈ 9 pins; a missed spare ≈ 10 (the pins left + the lost spare bonus);
+        // a pocket miss costs the strike chance it gave up (tonight's carry − strike rate off the pocket) × 9.
+        let cs10 = null; try { cs10 = BTEyes.cornerSpares(real, lefty); } catch (_e) {}
+        const offX = all.n - all.pocket ? (all.strikes - all.carry) / (all.n - all.pocket) : 0, carryR = all.pocket ? all.carry / all.pocket : 0;
+        // Priced against a realistic night, not perfection: carry 70% of pocket hits, pocket 80% of shots.
+        const cEx = Math.max(0, cMiss - Math.round(all.pocket * 0.3)), pEx = Math.max(0, pMiss - Math.round(all.n * 0.2));
+        const pinsP = Math.round(pEx * Math.max(0, carryR - offX) * 9), tenM = cs10 && cs10.missed ? cs10.missed : 0;
+        const W = [[cEx * 9, `${cMiss} pocket hit${cMiss === 1 ? '' : 's'} that didn't strike (~${cEx * 9} pins past a normal 30%)`], [pinsP, `${pMiss} shot${pMiss === 1 ? '' : 's'} that missed the pocket (~${pinsP} pins past a normal 20%)`],
+          [mk > 0 ? mk * 10 : 0, `${mk} makeable spare${mk === 1 ? '' : 's'} missed (~${mk * 10} pins${tenM ? `; ${tenM} of them ${lefty ? '7' : '10'}-pin${tenM === 1 ? '' : 's'}, ~${tenM * 10}` : ''})`],
+          [splitOpen.length * 10, splitOpen.length ? `${splitTxt} left open (~${splitOpen.length * 10} pins)` : '']].filter(w => w[0] > 0).sort((a, z) => z[0] - a[0]);
+        const lead = W.length >= 2 && W[0][0] >= W[1][0] * 1.5 ? ` 📌 Biggest cost: ${W[0][1].replace(/^\d+ /, '')}.` : W.length >= 2 ? ' No single cause: the top ones cost about the same.' : '';
+        topCost = W.length && W[0][1].includes('makeable spare') ? { k: 'spares', mk, tenM, pins: W[0][0] } : null;
+        const perG = Math.round(W.reduce((a, w) => a + w[0], 0) / Math.max(1, gNos.length));
+        headline = `Pocket ${p}%, carry ${c}%.${W.length ? ` Where pins went, biggest first (rough): ${W.map(w => w[1]).join(', ')}.${lead}${perG >= 10 ? ` About ${perG} pins a game left on the lanes.` : ''}` : ' You got there and it carried.'}`;
       }
       // What tonight says (up to 3)
       const T = [];
@@ -615,9 +627,14 @@
       let laneNote = '';
       if (lanes.length === 2 && lanes.every(l => l.m.n >= 6)) {
         const [a, b] = lanes, pa = pc(a.m.pocket, a.m.n), pb = pc(b.m.pocket, b.m.n), sa = pc(a.m.strikes, a.m.n), sb = pc(b.m.strikes, b.m.n);
-        if (Math.abs(pa - pb) >= 10 || Math.abs(sa - sb) >= 15) { const tough = pa + sa < pb + sb ? a : b, easy = tough === a ? b : a; const dP = Math.abs(pa - pb) >= 5, dS = Math.abs(sa - sb) >= 5; const tp = pc(tough.m.pocket, tough.m.n), ep = pc(easy.m.pocket, easy.m.n); laneNote = `Lane ${tough.lane} was tougher: ${[dP && tp < ep && `pocket ${tp}% vs ${ep}%`, dS && `strikes ${pc(tough.m.strikes, tough.m.n)}% vs ${pc(easy.m.strikes, easy.m.n)}%`].filter(Boolean).join(', ')} on ${easy.lane}${tp >= ep ? ' (pocket similar: it was carry)' : ''}. Next time here, watch your first shots on ${tough.lane} closely.`;
+        if (Math.abs(pa - pb) >= 10 || Math.abs(sa - sb) >= 15) { const tough = pa + sa < pb + sb ? a : b, easy = tough === a ? b : a; const dP = Math.abs(pa - pb) >= 5, dS = Math.abs(sa - sb) >= 5; const tp = pc(tough.m.pocket, tough.m.n), ep = pc(easy.m.pocket, easy.m.n);
+          // Pocket and strikes point opposite ways: neither lane was "tougher"; one was harder to reach, the other harder to carry.
+          if (dP && dS && (pa - pb) * (sa - sb) < 0) { const lp = pa < pb ? a : b, hp = lp === a ? b : a, cL = pc(lp.m.carry, lp.m.pocket), cH = pc(hp.m.carry, hp.m.pocket);
+            laneNote = `The lanes split: lane ${lp.lane} was harder to reach the pocket (${pc(lp.m.pocket, lp.m.n)}% vs ${pc(hp.m.pocket, hp.m.n)}%) but struck more (${pc(lp.m.strikes, lp.m.n)}% vs ${pc(hp.m.strikes, hp.m.n)}%, carry ${cL}% vs ${cH}%). On ${lp.lane} the job is hitting the pocket; on ${hp.lane} it's carrying (watch high or light and the corner pin).`;
+            if (lp.miss && lp.poorMiss * 2 >= lp.miss) laneNote += ` ${lp.poorMiss} of ${lp.lane}'s ${lp.miss} misses were poor shots (good shots ${lp.goodP} of ${lp.good} to the pocket): mostly execution, not the lane.`; }
+          else { laneNote = `Lane ${tough.lane} was tougher: ${[dP && tp < ep && `pocket ${tp}% vs ${ep}%`, dS && `strikes ${pc(tough.m.strikes, tough.m.n)}% vs ${pc(easy.m.strikes, easy.m.n)}%`].filter(Boolean).join(', ')} on ${easy.lane}${tp >= ep ? ' (pocket similar: it was carry)' : ''}. Next time here, watch your first shots on ${tough.lane} closely.`;
           if (tough.miss && tough.poorMiss * 2 >= tough.miss) laneNote += ` But ${tough.poorMiss} of its ${tough.miss} misses were poor shots: on good shots it was ${tough.goodP} of ${tough.good} to the pocket, so part of that is execution, not the lane.`;
-          { const eC = pc(easy.m.carry, easy.m.pocket); if (pc(easy.m.pocket, easy.m.n) >= 80 && eC <= 50) laneNote += ` Lane ${easy.lane} got you to the pocket but carried only ${eC}%${easy.ten >= 3 ? ` (${easy.ten} single ${lefty ? '7' : '10'}s on pocket hits)` : ''}: that's pocket access is good, carry isn't: watch high or light and the corner pin first.`; } }
+          { const eC = pc(easy.m.carry, easy.m.pocket); if (pc(easy.m.pocket, easy.m.n) >= 80 && eC <= 50) laneNote += ` Lane ${easy.lane} got you to the pocket but carried only ${eC}%${easy.ten >= 3 ? ` (${easy.ten} single ${lefty ? '7' : '10'}s on pocket hits)` : ''}: that's pocket access is good, carry isn't: watch high or light and the corner pin first.`; } } }
         else { const md = (xs) => { const v = xs.map(x => Number(x.feet)).filter(Number.isFinite).sort((p, q) => p - q); return v.length ? v[Math.floor(v.length / 2)] : null; };
           const fa = md(lanesM[a.lane]), fb = md(lanesM[b.lane]);
           laneNote = fa != null && fb != null && Math.abs(fa - fb) >= 1 ? `You played lane ${a.lane} from about ${fa} and lane ${b.lane} from about ${fb}: with separate lines, both lanes played about the same, so the split worked.` : 'Both lanes played about the same.';
@@ -671,7 +688,7 @@
         const sp = BTCoach.shortPinNight({ shots: real }, bowler);
         if (sp.motion || sp.sp.n) { const pct = (a) => a.n ? Math.round(a.x / a.n * 100) + '%' : '–';
           const ssn = sp.motion === 'early' && BTCoach.skidSnap ? BTCoach.skidSnap(s.shots || []) : null; const mt = ssn ? `backend too sharp (skid, then snap: Witsee skid ${ssn.skid} ft, so not the fronts reading early) (opening ball ${esc(sp.lm.ball)})` : sp.motion ? `${BTCoach.MOTION_TXT[sp.motion]} (opening ball ${esc(sp.lm.ball)}: ${sp.motion === 'down' ? sp.lm.down : sp.motion === 'early' ? sp.lm.early : sp.lm.long} of ${sp.lm.n} good shots)` : 'not clear from the opening shots';
-          T.push({ k: '🎯 Lane motion & short pin', t: `Lane motion: ${mt}.${sp.sp.n ? ` Short pin (${sp.spBalls.map(esc).join(', ')}): ${sp.sp.x} strikes on ${sp.sp.n} (${pct(sp.sp)})${!sp.other.n ? ': every ball you threw tonight was a short pin, so there\'s nothing to compare it with' : ` vs ${pct(sp.other)} with the rest`}${sp.worked == null || !sp.other.n ? '' : sp.worked ? ': it beat your other balls' : sp.dropped ? ': dropped after a few shots, counts as didn\'t' : ': it didn\'t beat your other balls'}.` : ' No short pin thrown.'}${sp.motion === 'down' && !sp.sp.n ? ' A short-pin look you didn\'t use.' : ''}${sp.motion === 'early' && sp.worked === false ? ' Fits your rule: no short pin when the fronts read early.' : ''}` }); } } catch (_e) {}
+          T.push({ k: '🎯 Lane motion & short pin', t: `Lane motion: ${mt}.${sp.sp.n ? ` Short pin (${sp.spBalls.map(esc).join(', ')}): ${sp.sp.x} strikes on ${sp.sp.n} (${pct(sp.sp)})${!sp.other.n ? ': every ball you threw tonight was a short pin, so there\'s nothing to compare it with' : ` vs ${pct(sp.other)} with the rest`}${!sp.other.n ? '' : (() => { const d = sp.sp.x / sp.sp.n - sp.other.x / sp.other.n; return sp.dropped ? ': dropped after a few shots' : d >= 0.05 ? ': it beat your other balls' : d <= -0.05 ? ': it didn\'t beat your other balls' : ': about the same as your other balls'; })()}.` : ' No short pin thrown.'}${sp.motion === 'down' && !sp.sp.n ? ' A short-pin look you didn\'t use.' : ''}${sp.motion === 'early' && sp.worked === false ? ' Fits your rule: no short pin when the fronts read early.' : ''}` }); } } catch (_e) {}
       // 🖐️ Late-night signs: hand / fit / fatigue from your taps (game 1 vs your last game), plus how much you'd bowled that week.
       try { const L = BTCoach.lateSigns(real); if (L.length) { let wk = '';
           try { const day = String(new Date(s.savedAt || Date.now()).toISOString()).slice(0, 10), D = [...new Set((BTStats.allGames() || []).map(g => String(g.d || '').slice(0, 10)))].filter(Boolean).map(x => new Date(x + 'T12:00:00')), t0 = new Date(day + 'T12:00:00'), n7 = D.filter(y => (t0 - y) / 864e5 >= 0 && (t0 - y) / 864e5 < 7).length; if (n7 >= 3) wk = ` This was night ${n7} in 7 days: your scores run lower on 3+ night weeks (see 🛌 Rest and load).`; } catch (_e) {}
@@ -690,7 +707,8 @@
           else if (unusedCU.length && used.length <= 1) bits.push(`You stayed with one ball; the plan's change-ups (${unusedCU.map(esc).join(', ')}) weren't needed or weren't tried.`);
           if (bits.filter(Boolean).length) T.push({ k: '📋 Plan vs tonight', t: bits.filter(Boolean).join(' ') + ' Was the plan wrong, or not followed? That decides what changes next time.' }); } } catch (_e) {}
       // 🗣️ Why you changed: what you saw, whether your logs agreed, and whether the change fixed it.
-      try { const R = BTCoach.whyReview(real, bowler);
+      try { // "Initial line" is where you started, not a change: leave it out.
+        const R = BTCoach.whyReview(real, bowler).filter(r => !/^initial line$/i.test(String(r.label || '').trim()));
         if (R.length) { const KL = { loft: 'loft', feet: 'aim (feet / eyes)', speed: 'speed', ball: 'equipment (ball)', hand: 'release (hand)' }, KO = Object.keys(KL);
           const li = R.map(r => { const k = r.kinds.length ? r.kinds.slice().sort((a, b) => KO.indexOf(a) - KO.indexOf(b)).map(x => KL[x]).join(' + ') : 'a change';
             const eye = r.afterPoor ? 'seen on a missed shot (lane read)' : r.custom ? 'your own reason (judged on pocket and carry)' : r.against >= 2 && !r.agree ? `your logs said the opposite (${r.against} of ${r.nb})` : r.agree >= 2 || (r.agree && r.agree > r.against && r.nb <= 2) ? `logs agreed (${r.agree} of ${r.nb})` : r.agree ? `logs partly agreed (${r.agree} of ${r.nb})` : r.nb ? 'shots before were strikes or had no read, so nothing to check' : 'no shots before to check';
@@ -732,7 +750,7 @@
           const mv = [dF && `feet ${Math.abs(dF)} ${dirWord(dF)}`, dA && `eyes ${Math.abs(dA)} ${dirWord(dA)}`].filter(Boolean).join(', ');
           said.push(`${at}: Coach said ${adv}. ${did} (${mv}, ${a.feet}/${a.arrows} → ${b.feet}/${b.arrows}) at G${b.gameNo || 1} F${b.frame}: next ${nx.length} shots ${np} in the pocket, ${nX} strike${nX === 1 ? '' : 's'}.`); }); }
       if (moves && moves.afterPoorBad >= 2) T.push({ k: 'Try next time', t: `${moves.afterPoorBad} of your ${moves.made} moves came right after a poor shot and didn't help. Repeat the shot first; move when two good shots say the same thing.` });
-      else if (laneNote && /tougher/.test(laneNote)) T.push({ k: 'Try next time', t: laneNote });
+      else if (laneNote && /tougher|lanes split/.test(laneNote)) T.push({ k: 'Try next time', t: laneNote });
       else if (five && five.drill) T.push({ k: 'Try next time', t: `${five.weakest}: ${five.drill}` });
       // Game by game
       const games = gNos.map(g => {
@@ -804,6 +822,7 @@
         if (g.kind === 'startFast') { if (!slow) return { ok: true, why: scores.length ? `game 1 ${scores[0]} kept up with the rest` : 'no slow start' }; return { ok: false, why: `game 1 cost about ${slow.gap} pins` }; }
         if (g.kind === 'offDeck') { const v = eyeR && eyeR.parts.exit; if (v == null) return null; return { ok: v >= 80, why: `off the deck ${v}% (goal 80%)` }; }
         if (g.kind === 'repeatFirst') { if (!moves || !moves.made) return { ok: true, why: 'no rushed moves' }; return { ok: !moves.afterPoorBad, why: moves.afterPoorBad ? `${moves.afterPoorBad} move${moves.afterPoorBad === 1 ? '' : 's'} right after a poor shot` : 'no moves right after a poor shot' }; }
+        if (g.kind === 'spares') { const mk = mkAll, ch = tally.second; if (!ch) return null; return { ok: mk <= 2, why: mk ? `${mk} makeable spare${mk === 1 ? '' : 's'} missed (goal: 2 or fewer)` : 'no makeable spares missed' }; }
         if (g.kind === 'tenPin') { let cs = null; try { cs = BTEyes.cornerSpares(real, lefty); } catch (_e) {} if (!cs || cs.att < 2) return null; const r = Math.round(cs.made / cs.att * 100); return { ok: r >= 75, why: `${cs.made} of ${cs.att} single ${cs.pin}s (goal 75%)` }; }
         return null; };
       let goalPrev = null;
@@ -813,11 +832,14 @@
       let goalNext = null;
       { let cs = null; try { cs = BTEyes.cornerSpares(real, lefty); } catch (_e) {}
         const ex = eyeR && eyeR.parts.exit;
-        goalNext = slow && !/spares/.test(slow.spare || '') ? { kind: 'startFast', text: `Start faster: settle your ball in practice${slow.fix && slow.fix.from.ball !== slow.fix.at.ball ? ` (${slow.fix.at.ball} carried here)` : ''}; in game 1, change balls after 3 pocket hits that don't carry.` }
+        goalNext = topCost && topCost.mk >= 3 ? { kind: 'spares', text: topCost.tenM >= 2 && cs ? `Spares first: you left ~${topCost.pins} pins on makeable spares (${topCost.tenM} ${cs.pin}-pins). Shoot 5 ${cs.pin}-pins and 5 single pins in practice; line up, spare ball, and finish to the target.` : `Spares first: you left ~${topCost.pins} pins on makeable spares. Shoot 5 single pins in practice; line up, spare ball, and finish to the target.` }
+          : slow && !/spares/.test(slow.spare || '') ? { kind: 'startFast', text: `Start faster: settle your ball in practice${slow.fix && slow.fix.from.ball !== slow.fix.at.ball ? ` (${slow.fix.at.ball} carried here)` : ''}; in game 1, change balls after 3 pocket hits that don't carry.` }
           : ex != null && ex < 70 ? { kind: 'offDeck', text: `Watch every pocket hit off the deck (you saw ${ex}% tonight; goal 80%). Mark → breakpoint → pocket → off the deck.` }
           : moves && moves.afterPoorBad ? { kind: 'repeatFirst', text: 'Repeat the shot after a missed mark; move only when two good shots say the same thing.' }
           : cs && cs.att >= 3 && cs.made / cs.att < 0.75 ? { kind: 'tenPin', text: `Make 3 of 4 ${cs.pin}-pins (you made ${cs.made} of ${cs.att}). Line up and use your spare ball.` } : null;
         if (goalNext && BT.setGoal && !(BT.goalsAll() || []).some(g => g.from === s.id)) BT.setGoal(Object.assign({ id: 'goal_' + s.id, from: s.id, house: s.house || '', at: s.savedAt || Date.now() }, goalNext)); }
+      // One assignment a night: the 🎯 goal. Other "next time" lines step aside when a goal is set.
+      if (goalNext) { for (let k = T.length - 1; k >= 0; k--) if (T[k].k === 'Try next time') T.splice(k, 1); if (moves && moves.tip && goalNext.kind === 'repeatFirst') moves.tip = ''; }
       return { scores, headline, okPct, all, tally, said, energy, slow, goalPrev, goalNext, takeaways: T, games, lanes, laneNote, balls, moves, faults, five, rep, repG, eye: eyeballFor(s), log, speech: sp.join(' ').replace(/(\d)%/g, '$1 percent') };
     }
     // 🎳 Frame-by-frame scorecard (marks on top, running total under each frame; splits circled)
@@ -1095,7 +1117,7 @@
         ${R.moves || R.said.length ? `<div class="panel nr-sec" style="padding:12px;margin-top:10px">${R.moves ? `<b>${R.moves.text}</b>${R.moves.tip ? `<div class="small" style="margin-top:6px;opacity:1">${R.moves.tip}</div>` : ''}` : ''}${R.said.length ? `<div style="margin-top:8px"><b>🗣️ Coach said / you did</b>${R.said.map(t => `<div class="small" style="margin-top:4px;opacity:1">${esc(t)}</div>`).join('')}</div>` : ''}</div>` : ''}
         ${R.faults.length ? `<div class="panel nr-sec" style="padding:12px;margin-top:10px"><b>🤔 Poor shots: what you felt</b><ul class="nr-list">${R.faults.map(l => `<li>${l}</li>`).join('')}</ul></div>` : ''}
         ${R.rep ? `<div class="panel nr-sec" style="padding:12px;margin-top:10px"><b>🔁 Repeatability tonight: ${R.rep.score}%</b><div class="small" style="margin-top:2px">How well you repeated your shot, from what you logged. Moves you made on purpose don't count against you.</div><ul class="nr-subs">${R.rep.parts.map(p => `<li><b>${p.label} ${p.score}%:</b> ${p.text}.</li>`).join('')}</ul>${Object.keys(R.repG || {}).length > 1 ? `<div class="small" style="margin-top:6px;opacity:1">By game: ${Object.entries(R.repG).map(([g, v]) => `G${g} ${v}%`).join(' · ')}</div>` : ''}${R.rep.tip ? `<div class="small" style="margin-top:8px;color:var(--accent);opacity:1">${R.rep.tip}</div>` : ''}</div>` : ''}
-        ${R.five ? `<div class="panel nr-sec" style="padding:12px;margin-top:10px"><b>🎳 The 5 Scoring Elements tonight</b><div class="small dim">Scores = % of your logged shots the app graded good for each element: from your reads and line, not a measured angle or rev rate.</div>${R.five.elements.map(e => `<div class="small" style="margin-top:6px;opacity:1">${e.icon} <b>${e.key}${e.score != null ? ': ' + e.score + '%' : ''}</b>. ${e.text}</div>${(e.subs || []).length ? `<ul class="nr-subs">${e.subs.map(x => `<li><b>${x.label}${x.score != null ? ' ' + x.score + '%' : ''}:</b> ${x.text}</li>`).join('')}</ul>` : ''}`).join('')}<div class="small" style="margin-top:8px">From Del Warren's 5 Scoring Elements (Kegel). Grades only what you logged.</div>${R.five.drill ? `<div class="small" style="margin-top:8px;color:var(--accent);opacity:1"><b>Work on ${R.five.weakest}:</b> ${R.five.drill}</div>` : ''}</div>` : ''}
+        ${R.five ? `<div class="panel nr-sec" style="padding:12px;margin-top:10px"><b>🎳 The 5 Scoring Elements tonight</b><div class="small dim">Scores = % of your logged shots the app graded good for each element: from your reads and line, not a measured angle or rev rate.</div>${R.five.elements.map(e => `<div class="small" style="margin-top:6px;opacity:1">${e.icon} <b>${e.key}${e.score != null ? ': ' + e.score + '%' : ''}</b>. ${e.text}</div>${(e.subs || []).length ? `<ul class="nr-subs">${e.subs.map(x => `<li><b>${x.label}${x.score != null ? ' ' + x.score + '%' : ''}:</b> ${x.text}</li>`).join('')}</ul>` : ''}`).join('')}<div class="small" style="margin-top:8px">From Del Warren's 5 Scoring Elements (Kegel). Grades only what you logged.</div>${R.five.drill ? `<div class="small" style="margin-top:8px;color:var(--accent);opacity:1"><b>${R.goalNext ? 'Practice idea' : 'Work on'} ${R.five.weakest}:</b> ${R.five.drill}</div>` : ''}</div>` : ''}
         <details class="panel gd-subfold no-print" style="padding:12px;margin-top:10px">
           <summary><b>More details</b> <span class="small">(eyeball score, arsenal audit)</span></summary>
 
