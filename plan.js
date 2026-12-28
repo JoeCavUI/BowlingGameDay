@@ -745,7 +745,7 @@
         const lm = root.BTEyes.laneMap(houseLabel, lanes, sessAll);
         if (lm && lm.rows.length) {
           const pat0 = opts.patternName ? `&pattern=${encodeURIComponent(opts.patternName)}` : '';
-          const items = [`<span class="dim">${lm.nights} night${lm.nights === 1 ? '' : 's'} logged ${lm.pair ? 'on ' + esc(lanes) : 'here'}, lines with 5+ shots</span>`];
+          const items = [`<span class="dim">${lm.nights} night${lm.nights === 1 ? '' : 's'} logged ${lm.pair && lanes ? 'on ' + esc(lanes) : 'here'}, lines with 5+ shots</span>`];
           lm.rows.slice(0, 4).forEach((o, i) => { const g = Object.entries(o.games).filter(([, v]) => v.n >= 3).map(([k, v]) => `G${k} ${v.x}/${v.n}`).join(' · ');
             items.push(`${i === 0 ? '⭐ ' : ''}<b>${esc(o.ball)} ${o.feet}/${o.arrows}${o.bp != null ? '/' + o.bp : ''}</b>: ${o.x} strikes in ${o.n}, pocket ${Math.round(o.p / o.n * 100)}%${g ? ` <span class="dim">(${g})</span>` : ''} · <a href="angle.html?slide=${o.feet}&target=${o.arrows}${o.bp != null ? '&bp=' + o.bp : ''}${pat0}">📐 Angles</a>`); });
           const bgs = [1, 2, 3].filter(g => lm.byGame[g]).map(g => { const o = lm.byGame[g]; return `G${g} <b>${o.feet}/${o.arrows}</b> (${o.x}/${o.n})`; });

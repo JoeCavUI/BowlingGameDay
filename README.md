@@ -61,7 +61,7 @@ Then open http://localhost:3000
 ## Changes in v236 (held)
 - Plan bag: Switch counts a ball with 8+ Game Day shots here (was 10), so a short, strong record (Physix Blackout SP at Strikers, 6 X in 9) can be picked.
 - House book: "Opened X (nX in N)" counts only the opener's own shots; switched in game 1 → "before the switch".
-- A night needs 5+ first balls (a shot or two logged by mistake no longer counts as a night).
+- A night needs 5+ first balls (a shot or two logged by mistake no longer counts as a night), in the forecast, house book and lane map; "logged here" when no lanes are picked.
 - First move: when your nights went both ways, or the main read points the other way, the plan says "let the read decide" instead of picking a side.
 
 ## Changes in v235

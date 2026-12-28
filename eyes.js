@@ -121,7 +121,7 @@
   // ---------- 🗺️ Lane map: the lines that have worked here (Game Day nights), overall and by game
   function laneMap(house, lanes, sessions) {
     const hk = String(house || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const nights = (sessions || []).filter(s => s && String(s.house || '').toLowerCase().replace(/[^a-z0-9]/g, '') === hk);
+    const nights = (sessions || []).filter(s => s && String(s.house || '').toLowerCase().replace(/[^a-z0-9]/g, '') === hk && (s.shots || []).filter(x => x && x.type !== 'gameStart' && !x.isFill && Number(x.shotNo || 1) < 2).length >= 5);
     const onPair = nights.filter(s => !lanes || s.lanes === lanes), use = onPair.length ? onPair : nights;
     const m = {};
     use.forEach(s => (s.shots || []).forEach(x => { if (!x || x.type === 'gameStart' || x.feet == null || x.arrows == null) return;
