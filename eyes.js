@@ -175,13 +175,13 @@
     const isX = (x) => !BT().standingPins(x).length, isP = (x) => BT().isPocketHit(x);
     const rows = use.map(s => {
       const ch = (s.shots || []).filter(x => x && x.type !== 'gameStart').sort((a, b) => (a.at || 0) - (b.at || 0)), fr = ch.filter(x => !x.isFill);
-      if (!fr.length) return null;
+      if (fr.length < 5) return null; // a stray night (a shot or two logged by mistake) isn't a night
       const g1 = fr.filter(x => (Number(x.gameNo) || 1) === 1), first = fr[0];
       let mv = null, sw = null;
       for (let i = 1; i < fr.length; i++) { const a = fr[i - 1], b = fr[i];
         if (!mv && a.feet != null && b.feet != null && (a.feet !== b.feet || a.arrows !== b.arrows)) { const nx = fr.slice(i, i + 3); mv = { g: Number(b.gameNo) || 1, f: b.frame, d: (b.feet - a.feet) || (b.arrows - a.arrows), boards: Math.abs(b.feet - a.feet), eyes: Math.abs(b.arrows - a.arrows), to: `${b.feet}/${b.arrows}`, ok: nx.filter(isP).length >= 2 && nx.filter(isX).length >= 1 }; }
         if (!sw && a.ball && b.ball && a.ball !== b.ball) { const nx = fr.slice(i, i + 4); sw = { g: Number(b.gameNo) || 1, f: b.frame, from: a.ball, to: b.ball, x: nx.filter(isX).length, n: nx.length }; } }
-      return { s, date: new Date(s.savedAt), scores: s.scores || [], open: { ball: first.ball, line: first.feet != null && first.arrows != null ? `${first.feet}/${first.arrows}${first.bp != null ? '/' + first.bp : ''}` : '(line not logged)', x: g1.filter(isX).length, n: g1.length }, mv, sw };
+      return { s, date: new Date(s.savedAt), scores: s.scores || [], open: { ball: first.ball, line: first.feet != null && first.arrows != null ? `${first.feet}/${first.arrows}${first.bp != null ? '/' + first.bp : ''}` : '(line not logged)', x: g1.filter(x => x.ball === first.ball).filter(isX).length, n: g1.filter(x => x.ball === first.ball).length, sw1: g1.some(x => x.ball && x.ball !== first.ball) }, mv, sw };
     }).filter(Boolean);
     let lm = null; try { lm = laneMap(house, lanes, sessions); } catch (_e) {}
     let cs = null; try { cs = cornerSpares(use.flatMap(s => s.shots || []), lefty); } catch (_e) {}
@@ -232,7 +232,7 @@
         : m.lean === 'flat' ? ` Mostly flat: start a little deeper (${deepD}) so it keeps its energy.` : m.lean === 'ring' ? ` Mostly ringing: start a little straighter (${outD}).` : '';
       L.push(`<li><b>⚠️ Possible carry over/under:</b> ringing and flat ${m.pin}s on good shots from the same line (about ${m.feet} at the feet) on ${m.nights} of ${m.of} nights: ${m.ring} ringing, ${m.flat} flat. The line is close; the reaction isn't repeating.${where} On Game Day: don't chase a single ${m.pin}; open with your smoothest, most predictable ball.${opt.surface !== false ? ` Before you go: a smoother shape helps here (a symmetric ball, shine knocked down a step).` : ''}</li>`); }
     if (hb.cs && (hb.cs.att || hb.cs.missed)) L.push(`<li><b>${hb.cs.pin}-pin spares:</b> ${hb.cs.made} of ${hb.cs.att}${hb.cs.missed ? `; missed ${hb.cs.missed}${['channel', 'inside', 'thin'].filter(k => hb.cs[k]).map(k => `, ${hb.cs[k]} ${k}`).join('')}` : ''}.</li>`);
-    const nightLi = hb.nights.slice(0, 4).map(r => `<li><b>${dt(r.date)}</b>${r.scores.length ? ` · ${r.scores.join(' · ')}` : ''}${r.s.lanes && !hb.pair ? ` · ${esc(r.s.lanes)}` : ''}<br><span class="small">Opened ${esc(r.open.ball || '?')} ${esc(r.open.line)} (${r.open.x}X in ${r.open.n} in game 1).${r.mv ? ` First move G${r.mv.g} F${r.mv.f}: ${r.mv.boards}&${r.mv.eyes} ${hb.deep(r.mv.d)} → ${esc(r.mv.to)}${r.mv.ok ? ' ✅ worked' : ' ✗ didn\'t settle it'}.` : ' No line move.'}${r.sw ? ` Ball switch G${r.sw.g} F${r.sw.f}: ${esc(r.sw.from)} → ${esc(r.sw.to)} (${r.sw.x}X in next ${r.sw.n}).` : ''}</span></li>`).join('');
+    const nightLi = hb.nights.slice(0, 4).map(r => `<li><b>${dt(r.date)}</b>${r.scores.length ? ` · ${r.scores.join(' · ')}` : ''}${r.s.lanes && !hb.pair ? ` · ${esc(r.s.lanes)}` : ''}<br><span class="small">Opened ${esc(r.open.ball || '?')} ${esc(r.open.line)} (${r.open.x}X in ${r.open.n}${r.open.sw1 ? ' before the switch' : ' in game 1'}).${r.mv ? ` First move G${r.mv.g} F${r.mv.f}: ${r.mv.boards}&${r.mv.eyes} ${hb.deep(r.mv.d)} → ${esc(r.mv.to)}${r.mv.ok ? ' ✅ worked' : ' ✗ didn\'t settle it'}.` : ' No line move.'}${r.sw ? ` Ball switch G${r.sw.g} F${r.sw.f}: ${esc(r.sw.from)} → ${esc(r.sw.to)} (${r.sw.x}X in next ${r.sw.n}).` : ''}</span></li>`).join('');
     return `<div class="hb"><div class="hb-h">📒 House book: ${esc(hb.house)}${hb.lanes ? ` · ${esc(hb.lanes)}` : ''}</div><div class="small dim">${hb.nights.length} night${hb.nights.length === 1 ? '' : 's'} logged ${hb.pair ? 'on this pair' : 'here'}.</div>${L.length ? `<ul class="hb-l">${L.join('')}</ul>` : ''}<div class="hb-sub">Last nights here</div><ul class="hb-l">${nightLi}</ul></div>`;
   }
 

@@ -285,7 +285,9 @@
   function sessionsAt(house) {
     const k = String(house || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     let all = []; try { all = BT().lsGet(BT().KEYS.GAME_SESSIONS, []) || []; } catch (_e) {}
-    return all.filter(s => { const h = String(s.house || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return h && k && (h === k || h.startsWith(k) || k.startsWith(h)); });
+    // A night needs 5+ first balls: a shot or two logged by mistake isn't a night.
+    const fb = (s) => (s.shots || []).filter(x => x && x.type !== 'gameStart' && !x.isFill && Number(x.shotNo || 1) < 2).length;
+    return all.filter(s => { const h = String(s.house || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return h && k && (h === k || h.startsWith(k) || k.startsWith(h)) && fb(s) >= 5; });
   }
 
   // Houses the bowler can pick: PinPal houses (by games) + houses saved in the app.
@@ -341,8 +343,8 @@
       (c0) => [c0.o && c0.o.pair.n >= 6 ? `${c0.o.pair.x} X in ${c0.o.pair.n} on ${lanes} (Game Day)` : '', c0.o && c0.o.g1n >= 6 ? `game 1s here ${c0.o.g1x} X in ${c0.o.g1n}` : '', c0.g1.length >= 3 ? `PinPal game 1s ${r1(avgS(c0.g1))} (${c0.g1.length} g)` : ''].filter(Boolean).join(' · '));
     // 2) Switch: best Game Day strike rate here (10+ shots), else game 2s.
     pick('Switch (if the start ball reads early, or game 2)', pool.map(n => { const o = gd[n], g2 = (own[n] || []).filter(g => g.gn === 2);
-      const sc = o && o.n >= 10 ? (o.x + 6 * xr) / (o.n + 6) * 300 : g2.length >= 3 ? shrink(g2, gAvg(2)) - gAvg(2) : -999; return sc > -999 ? { n, sc, o, g2 } : null; }).filter(Boolean),
-      (c0) => c0.o && c0.o.n >= 10 ? `your best Game Day ball here: ${c0.o.x} X in ${c0.o.n} (${pct(c0.o.x, c0.o.n)}%)` : `game 2s here ${r1(avgS(c0.g2))} (${c0.g2.length} g)`);
+      const sc = o && o.n >= 8 ? (o.x + 6 * xr) / (o.n + 6) * 300 : g2.length >= 3 ? shrink(g2, gAvg(2)) - gAvg(2) : -999; return sc > -999 ? { n, sc, o, g2 } : null; }).filter(Boolean),
+      (c0) => c0.o && c0.o.n >= 8 ? `your best Game Day ball here: ${c0.o.x} X in ${c0.o.n} (${pct(c0.o.x, c0.o.n)}%)` : `game 2s here ${r1(avgS(c0.g2))} (${c0.g2.length} g)`);
     // 3) Game 3: best game 3 average here.
     pick('Game 3', pool.map(n => { const g3 = (own[n] || []).filter(g => g.gn === 3); return g3.length >= 4 ? { n, sc: shrink(g3, gAvg(3)) - gAvg(3), g3 } : null; }).filter(Boolean),
       (c0) => `${r1(avgS(c0.g3))} over ${c0.g3.length} game 3s here (your game 3 average here ${r1(gAvg(3))})`);

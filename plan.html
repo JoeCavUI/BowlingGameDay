@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Game Plan</title>
-  <link rel="stylesheet" href="styles.css?v=235" />
+  <link rel="stylesheet" href="styles.css?v=236" />
 </head>
 <body data-page="plan">
   <div class="navlinks"></div>
@@ -60,16 +60,16 @@
     </div>
   </div>
 
-  <script src="app.js?v=235"></script>
-  <script src="coach.js?v=235"></script>
-  <script src="pinpal.js?v=235"></script>
-  <script src="history.js?v=235"></script>
-  <script src="profile.js?v=235"></script>
-  <script src="chart.js?v=235"></script>
-  <script src="eyes.js?v=235"></script>
-  <script src="housecard.js?v=235"></script>
-  <script src="plan.js?v=235"></script>
-  <script src="insight.js?v=235"></script>
+  <script src="app.js?v=236"></script>
+  <script src="coach.js?v=236"></script>
+  <script src="pinpal.js?v=236"></script>
+  <script src="history.js?v=236"></script>
+  <script src="profile.js?v=236"></script>
+  <script src="chart.js?v=236"></script>
+  <script src="eyes.js?v=236"></script>
+  <script src="housecard.js?v=236"></script>
+  <script src="plan.js?v=236"></script>
+  <script src="insight.js?v=236"></script>
   <script>
   (function () {
     BT.renderNav('plan');
@@ -185,10 +185,12 @@
         backup && !leaveSet.has(backup) ? `<b>Backup:</b> ${esc(backup)}` : '', spare ? `<b>Spares:</b> ${esc(spare)}` : '']);
       // When "Repeating here" (misses high / light) points the other way from your usual first move, say so: practice decides.
       const rep0 = grab(/Repeating here:\s*([^\n]+)/), inW = lf ? 'right' : 'left', outW = lf ? 'left' : 'right';
-      const want = /were high/.test(rep0) ? inW : /were light/.test(rep0) ? outW : '';
-      const mixed = fc && fc.mG && fc.dir && want && fc.dir !== want;
+      // The main read counts too: long / light here points out (right), early / high points in.
+      const rd0 = p.jobBag && p.jobBag.reads, rdW = rd0 && rd0.early + rd0.long >= 8 ? (rd0.long >= rd0.early * 1.5 ? outW : rd0.early >= rd0.long * 1.5 ? inW : '') : '';
+      const want = /were high/.test(rep0) ? inW : /were light/.test(rep0) ? outW : rdW;
+      const mixed = fc && fc.mG && fc.dir && ((want && fc.dir !== want) || fc.dir === 'mixed');
       const lowC = fc && fc.n != null && fc.n < 4 ? ` <span class="dim">(${fc.n} night${fc.n === 1 ? '' : 's'}: a tendency, not a rule)</span>` : '';
-      const fm = fc && fc.mG ? (mixed ? `First move: practice decides. Most nights here you moved about ${fc.boards} ${fc.dir} ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `in game ${fc.mG}`}, but your misses here were ${want === inW ? 'high' : 'light'}, which points ${want}. Go with what your first good shots show.` : `First move: ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `game ${fc.mG}`}, about ${fc.boards} ${fc.dir}.${lowC || (fc.n ? ` <span class="dim">(house-wide, ${fc.n} nights; this pair may differ)</span>` : '')}`) : '';
+      const fm = fc && fc.mG ? (mixed ? `First move: practice decides. ${fc.dir === 'mixed' ? 'You moved about ' + fc.boards : `Most nights here you moved about ${fc.boards} ${fc.dir}`} ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `in game ${fc.mG}`}, ${fc.dir === 'mixed' ? 'your nights went both ways' : `but your misses here were ${want === inW ? 'high' : 'light'}, which points ${want}`}. Go with what your first good shots show.` : `First move: ${fc.mF ? `around game ${fc.mG} frame ${fc.mF}` : `game ${fc.mG}`}, about ${fc.boards} ${fc.dir}.${lowC || (fc.n ? ` <span class="dim">(house-wide, ${fc.n} nights; this pair may differ)</span>` : '')}`) : '';
       const sl = sec('Starting line'), lineItems = li([fm, sl && sl.items[0] ? strip(sl.items[0]) : '']);
       const pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
       const room = SH && SH.M && SH.M.on.n >= 3 ? `<li>On your mark: <b>${pc(SH.M.on.pk, SH.M.on.n)}</b> to the pocket · missed ${SH.outS} (outside): <b>${pc(SH.M[SH.outS].pk, SH.M[SH.outS].n)}</b> · missed ${SH.outS === 'right' ? 'left' : 'right'} (inside): <b>${pc(SH.M[SH.outS === 'right' ? 'left' : 'right'].pk, SH.M[SH.outS === 'right' ? 'left' : 'right'].n)}</b></li>` : '';

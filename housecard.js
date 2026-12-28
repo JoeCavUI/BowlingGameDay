@@ -14,7 +14,7 @@
   // prefer: the plan's start ball (the bag card's Start). When given, the Forecast opens with it so the page gives one answer.
   function build(house, lanes, sessions, lefty, prefer) {
     const all = (sessions || []).filter(s => s && Array.isArray(s.shots) && s.shots.some(z => z && z.type !== 'gameStart'));
-    const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
+    const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)) && (s.shots || []).filter(x => x && x.type !== 'gameStart' && !x.isFill && Number(x.shotNo || 1) < 2).length >= 5; }); // 5+ first balls make a night
     if (!at.length) return null;
     const pairN = lanes ? at.filter(s => s.lanes === lanes) : [];
     const use = pairN.length >= 3 ? pairN : at, scope = pairN.length >= 3 ? 'pair' : 'house';
@@ -67,7 +67,7 @@
       const line = st.length ? `${md(st.map(z => Number(z.feet)))}/${md(st.map(z => Number(z.arrows)))}` : null;
       const mv = hb && hb.moves && hb.moves.length ? hb.moves : [];
       const mG = mv.length ? r0(avg(mv.map(r => r.mv.g))) : null, mF = mv.length ? r0(avg(mv.map(r => Number(r.mv.f) || 0))) : null;
-      const deeper = mv.filter(r => hb.deep(r.mv.d) === 'deeper').length, dir = mv.length ? (deeper * 2 >= mv.length ? (lefty ? 'right' : 'left') : (lefty ? 'left' : 'right')) : null;
+      const deeper = mv.filter(r => hb.deep(r.mv.d) === 'deeper').length, dir = mv.length ? (deeper * 2 === mv.length ? 'mixed' : deeper * 2 > mv.length ? (lefty ? 'right' : 'left') : (lefty ? 'left' : 'right')) : null; // a split goes to the read, not a coin flip
       const boards = mv.length ? Math.max(1, r0(avg(mv.map(r => r.mv.boards || 1)))) : null;
       const m = avg(G[1]), s = sd(G[1]), n = G[1].length, base = overall;
       const est = m != null && base != null ? (n * m + 3 * base) / (n + 3) : null, w = Math.min(20, Math.max(10, s || 0));
@@ -93,7 +93,7 @@
       drift = `<div class="hc-lbl">Where your feet went <span class="dim">(board; up = ${lefty ? 'right' : 'left'})</span></div><svg viewBox="0 0 ${W} 58" class="hc-svg" role="img" aria-label="Feet by game"><polyline points="${pts.map((p, i) => `${x(i).toFixed(1)},${y(p.f).toFixed(1)}`).join(' ')}" fill="none" stroke="#5fd3b5" stroke-width="2"/>${pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.f).toFixed(1)}" r="3" fill="#5fd3b5"/><text x="${x(i).toFixed(1)}" y="56" text-anchor="middle" class="tr-ax">${p.g} · ${p.f}</text>`).join('')}</svg>`;
     }
     const chips = C.chips.length ? `<div class="hc-chips">${C.chips.map(c => `<span class="hc-chip ${c.k === 'warn' ? 'hc-warn' : ''}">${esc(c.t)}</span>`).join('')}</div>` : '';
-    const f = C.fc; const fcH = f && f.ball ? `<div class="hc-fc"><div class="hc-fcl">🔮 Forecast · theory, not history <span class="dim">(${f.n} night${f.n === 1 ? '' : 's'}${f.n < 4 ? ', low confidence' : ''})</span></div>Open ${esc(f.ball)}${f.line ? ` at ${esc(f.line)}` : ''}.${f.mG ? ` Expect your first move ${f.mF ? `around game ${f.mG} frame ${f.mF}` : `in game ${f.mG}`}, about ${f.boards} ${f.dir}.` : ''}${f.lo != null ? ` Likely game 1: ${f.lo}–${f.hi} <span class="dim">(your game 1s here, pulled toward your overall average, ± one spread, 10–20 pins)</span>.` : ''}</div>` : '';
+    const f = C.fc; const fcH = f && f.ball ? `<div class="hc-fc"><div class="hc-fcl">🔮 Forecast · theory, not history <span class="dim">(${f.n} night${f.n === 1 ? '' : 's'}${f.n < 4 ? ', low confidence' : ''})</span></div>Open ${esc(f.ball)}${f.line ? ` at ${esc(f.line)}` : ''}.${f.mG ? ` Expect your first move ${f.mF ? `around game ${f.mG} frame ${f.mF}` : `in game ${f.mG}`}, ${f.dir === 'mixed' ? `about ${f.boards}: your nights went both ways, so let the read decide (light / long → right, early / high → left)` : `about ${f.boards} ${f.dir}`}.` : ''}${f.lo != null ? ` Likely game 1: ${f.lo}–${f.hi} <span class="dim">(your game 1s here, pulled toward your overall average, ± one spread, 10–20 pins)</span>.` : ''}</div>` : '';
     return `<div class="panel hc"><div class="hc-top"><b>🏠 ${esc(C.house)}${C.scope === 'pair' && C.lanes ? ` · ${esc(C.lanes)}` : ''}</b><span class="small dim">${C.nights} night${C.nights === 1 ? '' : 's'}${C.scope === 'house' && C.lanes ? ` · whole house (under 3 on ${esc(C.lanes)})` : ''}</span></div>${games}${grid}${drift}${chips}${fcH}${(() => { try { return startHereHtml(startHere(C.house, C.lanes, BT().lsGet(BT().KEYS.GAME_SESSIONS, []) || [], lefty), lefty); } catch (_e) { return ''; } })()}</div>`;
   }
 
@@ -102,7 +102,7 @@
   // and your PinPal strike rate by ball here. Evidence for practice to confirm, not an order.
   function startHere(house, lanes, sessions, lefty) {
     const all = (sessions || []).filter(s => s && Array.isArray(s.shots));
-    const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)); });
+    const at = all.filter(s => { const a = k(s.house), b = k(house); return a && b && (a === b || a.startsWith(b) || b.startsWith(a)) && (s.shots || []).filter(x => x && x.type !== 'gameStart' && !x.isFill && Number(x.shotNo || 1) < 2).length >= 5; }); // 5+ first balls make a night
     const pairN = lanes ? at.filter(s => s.lanes === lanes) : [];
     const use = pairN.length >= 3 ? pairN : at, scope = pairN.length >= 3 ? 'pair' : 'house';
     const C = root.BTCoach; let R = null; try { R = C && C.releaseRange ? C.releaseRange(all) : null; } catch (_e) {}
