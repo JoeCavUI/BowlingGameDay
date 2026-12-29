@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v237 (held)
+## Changes in v237
 - Bag roles and reasons: a Game Day record here (3+ shots) shows before a thin PinPal record ("Game Day here 6 X in 9", not "only 1 game here · picked from specs").
 - Arsenal "Use this bag on Game Day?": shows the 🎯 spare ball that's saved with the bag.
 
