@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Arsenal</title>
-  <link rel="stylesheet" href="styles.css?v=236" />
+  <link rel="stylesheet" href="styles.css?v=237" />
 </head>
 <body data-page="arsenal">
   <div class="navlinks"></div>
@@ -398,14 +398,14 @@
     </div>
   </div>
 
-  <script src="app.js?v=236"></script>
-  <script src="coach.js?v=236"></script>
-  <script src="chart.js?v=236"></script>
-  <script src="gaplab.js?v=236"></script>
-  <script src="pinpal.js?v=236"></script>
-  <script src="history.js?v=236"></script>
-  <script src="whatif.js?v=236"></script>
-  <script src="plan.js?v=236"></script>
+  <script src="app.js?v=237"></script>
+  <script src="coach.js?v=237"></script>
+  <script src="chart.js?v=237"></script>
+  <script src="gaplab.js?v=237"></script>
+  <script src="pinpal.js?v=237"></script>
+  <script src="history.js?v=237"></script>
+  <script src="whatif.js?v=237"></script>
+  <script src="plan.js?v=237"></script>
   <script>
     BT.renderNav('arsenal');
 
@@ -1488,6 +1488,7 @@
         <div style="font-weight:900;font-size:16px">Use this bag on Game Day?</div>
         <div class="small" style="margin-top:4px;opacity:1">Uncheck any ball you aren't bringing, name the bag, and save. Game Day will have it selected and ready.</div>
         <div class="list" style="margin-top:8px;max-height:none">${items}</div>
+        ${(() => { const sp = (BT.dualSpareNames ? BT.dualSpareNames() : []).find(n => (lastSuggestion.chosen || []).some(c => c.name === n)) || (BT.spareBallNames ? BT.spareBallNames()[0] : ''); return `<div class="small" style="margin-top:6px;opacity:1">🎯 Spare ball: ${sp ? `<b>${String(sp).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]))}</b> (saved with the bag)` : 'none marked (Arsenal → ball → 🎯 Spare ball)'}</div>`; })()}
         <label class="small" for="bagName" style="display:block;margin-top:10px"><b>Bag name</b></label>
         <input class="input" id="bagName" value="Coach ${count}-ball bag" />
         <div class="btn-row">

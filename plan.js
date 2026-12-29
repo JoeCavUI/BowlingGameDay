@@ -167,7 +167,7 @@
       { const jj = String(job.get(p) || '').replace('?', ''), cc = p.cond && p.cond[jj]; if ((jj === 'transition' || jj === 'burn') && cc && cc.n >= 4 && cBase[jj] != null && cc.avg >= cBase[jj] + 10) return jj === 'transition' ? 'Game 2 ball here (when it changes)' : 'Game 3 ball here (when it changes)'; }
       if (k > 0) { const last = k === side.length - 1 && k >= 2; return early ? (last ? 'Strongest' : k === 1 ? 'Stronger still' : 'Even stronger') : (last ? 'Cleanest' : k === 1 ? 'Cleaner still' : 'Even cleaner'); }
       return early ? 'If it goes long / light' : 'If it reads early / carry drops'; };
-    const roleTag = (p) => role(p) + (p.os ? '' : p.ownN ? ` · only ${gm(p.ownN)} here` : ctx.gdHere && ctx.gdHere[p.n] && ctx.gdHere[p.n].n >= 3 ? ` · Game Day here ${ctx.gdHere[p.n].x}/${ctx.gdHere[p.n].n}` : ' · untested here');
+    const roleTag = (p) => role(p) + (p.os ? '' : ctx.gdHere && ctx.gdHere[p.n] && ctx.gdHere[p.n].n >= 3 ? ` · Game Day here ${ctx.gdHere[p.n].x} X in ${ctx.gdHere[p.n].n}` : p.ownN ? ` · only ${gm(p.ownN)} here` : ' · untested here'); // Game Day shots count before a thin PinPal record
     const gm = (n) => `${n} game${n === 1 ? '' : 's'}`;
     const condWhy = (p) => { const j = String(job.get(p) || '').replace('?', ''); const c = p.cond && p.cond[j]; return c ? `${CL[j]} here: ${c.avg} over ${gm(c.n)} (your ${CL[j]} here average ${cBase[j]})` : (job.get(p) || '').endsWith('?') ? `no ball that fits the bag has beaten your ${CL[j]} average here (4+ games), so this one is picked for its motion` : ''; };
     const why = (p) => [condWhy(p), p.os ? `${p.os.avg} over ${gm(p.os.n)} here${p.rs ? ` (${p.rs.avg} in the last 12 months)` : ''}` : `${p.predK ? `no games on it here; other balls with its cover / core / layout averaged about ${Math.round(p.pred)} (not this ball's own result)` : 'no record here yet'}`, p.po ? `${p.po.avg} over ${gm(p.po.n)} on this pair` : ''].filter(Boolean).join('; ');
@@ -189,7 +189,7 @@
     const roles = {}; ordered.forEach(q => { roles[q.n] = roleTag(q); });
     // One short reason per ball for the bag screen.
     const short = {}; ordered.forEach(q => { const j = String(job.get(q) || '').replace('?', ''), c = q.cond && q.cond[j];
-      const onP = q.po && q.po.n >= 6; short[q.n] = [onP ? `Lanes ${lanes}: ${q.po.avg} over ${gm(q.po.n)}` : '', onP ? '' : c ? `${CL[j][0].toUpperCase() + CL[j].slice(1)} here: ${c.avg} over ${gm(c.n)}` : q.os ? `${q.os.avg} over ${gm(q.os.n)} here` : q.ownN ? 'Picked mostly from its cover / core / layout' : 'Picked from its cover / core / layout',
+      const onP = q.po && q.po.n >= 6; short[q.n] = [onP ? `Lanes ${lanes}: ${q.po.avg} over ${gm(q.po.n)}` : '', onP ? '' : c ? `${CL[j][0].toUpperCase() + CL[j].slice(1)} here: ${c.avg} over ${gm(c.n)}` : q.os ? `${q.os.avg} over ${gm(q.os.n)} here` : ctx.gdHere && ctx.gdHere[q.n] && ctx.gdHere[q.n].n >= 3 ? `Game Day here: ${ctx.gdHere[q.n].x} strikes in ${ctx.gdHere[q.n].n} (${Math.round(ctx.gdHere[q.n].x / ctx.gdHere[q.n].n * 100)}%)` : q.ownN ? 'Picked mostly from its cover / core / layout' : 'Picked from its cover / core / layout',
         q.lastD && q.lastD < yrCut ? `last thrown here ${monYr(q.lastD)}` : ''].filter(Boolean).join(' · '); });
     // 🏅 Best averages here: your top balls by average at this house, and why any of them isn't in the bag.
     const noteOf = (s) => {
