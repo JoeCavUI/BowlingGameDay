@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v238 (held)
+## Changes in v238
 - Night report goal banner: last time's numbers say "that night you made…", tonight's say "tonight:".
 - Repeatability speed: planned speed changes (and the shots that keep them) don't count as misses, same rule as the 5 Scoring Elements.
 - Lanes: when one lane was harder to reach the pocket but struck as often, it says so instead of "tougher".
