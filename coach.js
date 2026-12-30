@@ -931,7 +931,10 @@
     if (wz.length >= 5) { const v = wz.map(c => Number(c.shot.sensor.speed)).sort((a, b) => a - b), mid = v[v.length >> 1], inn = v.filter(x => Math.abs(x - mid) <= 0.3).length;
       parts.push({ k: 'speed', label: 'Speed', w: 0.25, score: pct(inn, v.length), text: `Witsee: within ±0.3 mph of your ${mid.toFixed(1)} on ${inn} of ${v.length}` }); }
     else {
-    const sp = C.filter(c => c.speed && c.speed !== 'unknown' && !(Array.isArray(c.shot.changed) && c.shot.changed.includes('speed') && c.speed !== 'same'));
+    // A planned speed change (and the shots that keep it) isn't a repeat miss: the same carry-on rule as the 5 Scoring Elements.
+    const pc0 = (c) => Array.isArray(c.shot.changed) && c.shot.changed.includes('speed') && c.speed && c.speed !== 'same';
+    const carry = new Set(); { let on = ''; C.slice().sort((a, b) => (a.shot.at || 0) - (b.shot.at || 0)).forEach(c => { if (pc0(c)) on = c.speed; else if (on && c.speed === on) carry.add(c); else if (c.speed && c.speed !== 'unknown') on = ''; }); }
+    const sp = C.filter(c => c.speed && c.speed !== 'unknown' && !pc0(c) && !carry.has(c));
     const ss = sp.filter(c => c.speed === 'same').length;
     if (sp.length >= 3) parts.push({ k: 'speed', label: 'Speed', w: 0.25, score: pct(ss, sp.length), text: `Your normal speed ${ss} of ${sp.length}` }); }
     const ex = C.filter(c => c.shot.execTapped === true || num(c.shot.executionQuality) === 1 || num(c.shot.executionQuality) === 5);

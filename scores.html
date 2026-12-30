@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icons/icon-192.png" />
   <title>Scores</title>
-  <link rel="stylesheet" href="styles.css?v=237" />
+  <link rel="stylesheet" href="styles.css?v=238" />
 </head>
 <body data-page="scores">
   <div class="navlinks"></div>
@@ -140,17 +140,17 @@
     </div>
   </div>
 
-  <script src="app.js?v=237"></script>
-  <script src="coach.js?v=237"></script>
-  <script src="eyes.js?v=237"></script>
-  <script src="pinpal.js?v=237"></script>
-  <script src="history.js?v=237"></script>
-  <script src="profile.js?v=237"></script>
-  <script src="stats.js?v=237"></script>
-  <script src="replay.js?v=237"></script>
-  <script src="trends.js?v=237"></script>
-  <script src="season.js?v=237"></script>
-  <script src="sensor.js?v=237"></script>
+  <script src="app.js?v=238"></script>
+  <script src="coach.js?v=238"></script>
+  <script src="eyes.js?v=238"></script>
+  <script src="pinpal.js?v=238"></script>
+  <script src="history.js?v=238"></script>
+  <script src="profile.js?v=238"></script>
+  <script src="stats.js?v=238"></script>
+  <script src="replay.js?v=238"></script>
+  <script src="trends.js?v=238"></script>
+  <script src="season.js?v=238"></script>
+  <script src="sensor.js?v=238"></script>
   <script>
     BT.renderNav('scores');
     // 🗂️ Scores: menu first, then History (search your PinPal games) or Game Day nights (review each night).
@@ -632,6 +632,10 @@
           if (dP && dS && (pa - pb) * (sa - sb) < 0) { const lp = pa < pb ? a : b, hp = lp === a ? b : a, cL = pc(lp.m.carry, lp.m.pocket), cH = pc(hp.m.carry, hp.m.pocket);
             laneNote = `The lanes split: lane ${lp.lane} was harder to reach the pocket (${pc(lp.m.pocket, lp.m.n)}% vs ${pc(hp.m.pocket, hp.m.n)}%) but struck more (${pc(lp.m.strikes, lp.m.n)}% vs ${pc(hp.m.strikes, hp.m.n)}%, carry ${cL}% vs ${cH}%). On ${lp.lane} the job is hitting the pocket; on ${hp.lane} it's carrying (watch high or light and the corner pin).`;
             if (lp.miss && lp.poorMiss * 2 >= lp.miss) laneNote += ` ${lp.poorMiss} of ${lp.lane}'s ${lp.miss} misses were poor shots (good shots ${lp.goodP} of ${lp.good} to the pocket): mostly execution, not the lane.`; }
+          // Pocket differs but strikes don't (or the harder lane struck as often): it was pocket access, not a tougher lane.
+          else if (dP && !dS && (pa < pb ? sa >= sb - 2 : sb >= sa - 2)) { const lp = pa < pb ? a : b, hp = lp === a ? b : a;
+            laneNote = `Lane ${lp.lane} was harder to reach the pocket (${pc(lp.m.pocket, lp.m.n)}% vs ${pc(hp.m.pocket, hp.m.n)}%) but struck as often (${pc(lp.m.strikes, lp.m.n)}% vs ${pc(hp.m.strikes, hp.m.n)}%, carry ${pc(lp.m.carry, lp.m.pocket)}% vs ${pc(hp.m.carry, hp.m.pocket)}%). Watch your first shots on ${lp.lane} for the line, not the ball.`;
+            if (lp.miss && lp.poorMiss * 2 >= lp.miss) laneNote += ` ${lp.poorMiss} of its ${lp.miss} misses were poor shots (good shots ${lp.goodP} of ${lp.good} to the pocket): mostly execution, not the lane.`; }
           else { laneNote = `Lane ${tough.lane} was tougher: ${[dP && tp < ep && `pocket ${tp}% vs ${ep}%`, dS && `strikes ${pc(tough.m.strikes, tough.m.n)}% vs ${pc(easy.m.strikes, easy.m.n)}%`].filter(Boolean).join(', ')} on ${easy.lane}${tp >= ep ? ' (pocket similar: it was carry)' : ''}. Next time here, watch your first shots on ${tough.lane} closely.`;
           if (tough.miss && tough.poorMiss * 2 >= tough.miss) laneNote += ` But ${tough.poorMiss} of its ${tough.miss} misses were poor shots: on good shots it was ${tough.goodP} of ${tough.good} to the pocket, so part of that is execution, not the lane.`;
           { const eC = pc(easy.m.carry, easy.m.pocket); if (pc(easy.m.pocket, easy.m.n) >= 80 && eC <= 50) laneNote += ` Lane ${easy.lane} got you to the pocket but carried only ${eC}%${easy.ten >= 3 ? ` (${easy.ten} single ${lefty ? '7' : '10'}s on pocket hits)` : ''}: that's pocket access is good, carry isn't: watch high or light and the corner pin first.`; } } }
@@ -750,7 +754,7 @@
           const mv = [dF && `feet ${Math.abs(dF)} ${dirWord(dF)}`, dA && `eyes ${Math.abs(dA)} ${dirWord(dA)}`].filter(Boolean).join(', ');
           said.push(`${at}: Coach said ${adv}. ${did} (${mv}, ${a.feet}/${a.arrows} → ${b.feet}/${b.arrows}) at G${b.gameNo || 1} F${b.frame}: next ${nx.length} shots ${np} in the pocket, ${nX} strike${nX === 1 ? '' : 's'}.`); }); }
       if (moves && moves.afterPoorBad >= 2) T.push({ k: 'Try next time', t: `${moves.afterPoorBad} of your ${moves.made} moves came right after a poor shot and didn't help. Repeat the shot first; move when two good shots say the same thing.` });
-      else if (laneNote && /tougher|lanes split/.test(laneNote)) T.push({ k: 'Try next time', t: laneNote });
+      else if (laneNote && /tougher|lanes split|harder to reach/.test(laneNote)) T.push({ k: 'Try next time', t: laneNote });
       else if (five && five.drill) T.push({ k: 'Try next time', t: `${five.weakest}: ${five.drill}` });
       // Game by game
       const games = gNos.map(g => {
@@ -1076,7 +1080,7 @@
           ${R.scores.length ? `<div class="nr-scores">🎳 ${R.scores.map(x => x == null ? '—' : x).join(' · ')} <span class="small">= ${R.scores.reduce((a, b) => a + Number(b || 0), 0)}${s.pinpal ? ' (PinPal)' : ''}</span></div>` : ''}
           <div class="nr-line">${R.headline}</div>
           <div class="nr-tally"><b>${R.tally.total}</b> balls thrown${R.tally.noSecondData ? ' logged' : ''} · <b>${R.all.strikes}</b> strike${R.all.strikes === 1 ? '' : 's'} on ${R.all.n} strike shots${R.tally.fills ? ` (incl. ${R.tally.fills} fill ball${R.tally.fills === 1 ? '' : 's'})` : ''}${R.tally.second ? ` · spares ${R.tally.spares} of ${R.tally.second}` : ''}</div>
-          ${R.goalPrev ? `<div class="goal-banner ${R.goalPrev.r.ok ? 'ok' : 'miss'}">${R.goalPrev.r.ok ? '✅' : '❌'} <b>Last time's goal:</b> ${esc(String(R.goalPrev.g.text || '').replace(/\s*\(you saw [^)]*\)/, ''))} <span class="small">(${esc(R.goalPrev.r.why)})</span></div>` : ''}
+          ${R.goalPrev ? `<div class="goal-banner ${R.goalPrev.r.ok ? 'ok' : 'miss'}">${R.goalPrev.r.ok ? '✅' : '❌'} <b>Last time's goal:</b> ${esc(String(R.goalPrev.g.text || '').replace(/\s*\(you saw [^)]*\)/, '').replace(/\(you made /, '(that night you made '))} <span class="small">(<b>tonight:</b> ${esc(R.goalPrev.r.why)})</span></div>` : ''}
           ${R.goalNext ? `<div class="goal-banner">🎯 <b>Goal for next time:</b> ${esc(R.goalNext.text)}</div>` : ''}
           ${R.eye ? `<div class="nr-eye"><b>👁️ Eyeball ${R.eye.score}</b> (${esc(R.eye.label)})${(() => { try { const A = window.BTSensor && BTSensor.eyeAccuracy(s); return A ? ` · <b>🎯 Eye accuracy ${A.ok} of ${A.n}</b> <span class="dim">(${A.parts.join(', ')}; vs Witsee)</span>` : ''; } catch (_e) { return ''; } })()} · <span class="dim">how often you logged it:</span> mark ${R.eye.parts.mark ?? '—'}% · pocket ${R.eye.parts.pocket ?? '—'}% · <b>off the deck ${R.eye.parts.exit ?? '—'}%</b>${R.eye.exitNotSeen ? ` <span class="dim">(${R.eye.exitNotSeen} honest "didn't see": partial credit, not used in reads)</span>` : ''}${R.eye.parts.routine != null ? ` · full routine ${R.eye.parts.routine}%` : ''}${R.eye.tip ? `<div class="small" style="opacity:1">${esc(R.eye.tip)}</div>` : ''}</div>` : ''}
           ${(() => { let t = null; try { t = window.BTEyes && BTEyes.trafficOf ? BTEyes.trafficOf(s) : null; } catch (_e) {} const opt = (v) => [0, 1, 2, 3, 4, 5].map(n => `<option value="${n}"${n === (v || 0) ? ' selected' : ''}>${n}</option>`).join('');
