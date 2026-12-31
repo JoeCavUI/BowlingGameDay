@@ -238,6 +238,7 @@
     const s = stats(T), b = base ? base : null;
     const head = ['', 'Average', 'Throw to throw'].concat(b ? ['Warm-up'] : []);
     const rows = SHOW.filter(f => s[f]).map(f => row([`${M[f].label}`, `<b>${fmt(f, s[f].avg)}</b>${U(f)}`, s[f].sd != null ? '±' + fmt(f, s[f].sd) : '—'].concat(b ? [b[f] ? fmt(f, b[f].avg) : '—'] : [])));
+    const sp0 = stats(papOnly(T)); if (sp0.papO) { s.papO = sp0.papO; s.papU = sp0.papU; } else { delete s.papO; delete s.papU; }
     if (s.papO) rows.push(row(['PAP', `<b>${frac(s.papO.avg)} over, ${frac(s.papU ? s.papU.avg : null)} ${s.papU && s.papU.avg < 0 ? 'down' : 'up'}</b>`, '±' + frac(s.papO.sd)].concat(b ? [b.papO ? `${frac(b.papO.avg)} over` : '—'] : [])));
     return table(head, rows);
   }
@@ -337,7 +338,8 @@
   function driftList(T, noPap) {
     if (T.length < 9) return [];
     const third = Math.floor(T.length / 3);
-    return changes(T.slice(0, third), T.slice(-third)).filter(c => !(noPap && (c.f === 'papO' || c.f === 'papU'))).map(c => changeText(c) + (noPap && (c.f === 'swing' || c.f === 'relH') ? ' (may be the sensor: it moved to another ball tonight)' : ''));
+    const a0 = T.slice(0, third), z0 = T.slice(-third), papFar = papOnly(a0).length < a0.length / 2 || papOnly(z0).length < z0.length / 2;
+    return changes(a0, z0).filter(c => !((noPap || papFar) && (c.f === 'papO' || c.f === 'papU'))).map(c => changeText(c) + (noPap && (c.f === 'swing' || c.f === 'relH') ? ' (may be the sensor: it moved to another ball tonight)' : ''));
   }
 
   // 🪟 Per ball (9+ throws with a hook distance): did the hook window shorten and stay short, and which kind?
@@ -408,6 +410,13 @@
     return `<div class="small" style="margin-top:4px">${head} Shots you rated good and free count 3×, good 2×, free 1.5×.</div><div class="sn-tw"><table class="sn-t"><tr><th style="text-align:left"></th><th>Your strike range</th><th>The rest</th><th></th></tr>${tr}</table></div><div class="small dim" style="margin-top:4px">✔ matters = your strikes really differ from the rest on it: aim there. "Doesn't" = no difference, don't chase it. Hook / skid / roll also depend on the ball and lane.</div>`;
   }
 
+  // 📍 PAP readings count only near your normal PAP (your saved one on the Bowler page): the sensor can't be calibrated in every ball,
+  // so a far-off reading is the sensor's seat, not your hand. The raw readings still detect ball switches.
+  function papNorm() { const t = profilePap(); if (!t) return null; const nums = (str) => { const m = String(str || '').match(/(\d+)(?:\s+(\d+)\/(\d+))?|(\d+)\/(\d+)/); if (!m) return null; return m[4] ? Number(m[4]) / Number(m[5]) : Number(m[1]) + (m[2] ? Number(m[2]) / Number(m[3]) : 0); };
+    const o = t.match(/([\d\s\/.]+)"?\s*over/i), u = t.match(/([\d\s\/.]+)"?\s*(up|down)/i); const ov = o ? nums(o[1]) : null, uv = u ? nums(u[1]) * (/down/i.test(u[2]) ? -1 : 1) : null;
+    return ov == null ? null : { o: ov, u: uv }; }
+  function papOK(x) { const N = papNorm(); if (!N || !x || !Number.isFinite(x.papO)) return Number.isFinite(x && x.papO); return Math.abs(x.papO - N.o) <= 0.75 && (N.u == null || !Number.isFinite(x.papU) || Math.abs(x.papU - N.u) <= 0.75); } // within 3/4" each way
+  const papOnly = (T) => (T || []).filter(papOK);
   function profilePap() { try { const b = lsGet('bt_bowler_v1', {}) || {}; return String(b.pap || '').trim(); } catch (_e) { return ''; } }
 
   // The whole sensor panel for a night (or a sensor-only session when session is null).
@@ -525,10 +534,12 @@
     // PAP only from one ball: the Witsee app's ball if you threw it (else the ball with the most throws); a sensor-only file uses its first stretch.
     const papBall = gBalls.length > 1 ? (gBalls.includes(D && D.sensorBall) ? D.sensorBall : gBalls.map(b => [b, pairs.filter(p => p.sh && p.sh.ball === b).length]).sort((a, z) => z[1] - a[1])[0][0]) : '';
     const papT = D && D.segs && D.segs.length > 1 && !pairs.length ? T.slice(D.segs[0].a, D.segs[0].b + 1) : papBall ? pairs.filter(p => p.sh && p.sh.ball === papBall).map(p => p.x) : used;
-    if (papBall) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from your ${esc(papBall)} throws only: the sensor moved between balls tonight, and its PAP is measured from where it sits in each ball.</div>`);
-    const s = stats(papT), pp = profilePap();
-    if (D && D.segs && D.segs.length > 1 && !pairs.length) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from throws ${(T[D.segs[0].a] || {}).n || 1}–${(T[D.segs[0].b] || {}).n || D.segs[0].b + 1} only: the sensor's PAP jumped when it moved to another ball, so the other throws' PAP isn't yours.</div>`);
-    if (s.papO) parts.push(`<div class="small" style="margin-top:10px">📍 <b>PAP from the sensor:</b> ${frac(s.papO.avg)} over, ${frac(s.papU ? Math.abs(s.papU.avg) : null)} ${s.papU && s.papU.avg < 0 ? 'down' : 'up'} (throw to throw ±${frac(s.papO.sd)})${pp ? ` · your saved PAP: ${esc(pp)}` : ''}. One session isn't enough to change your PAP: watch it over a few nights.</div>`);
+    const papIn0 = papOnly(papT);
+    if (papBall && papIn0.length) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from your ${esc(papBall)} throws only: the sensor moved between balls tonight, and its PAP is measured from where it sits in each ball.</div>`);
+    const papIn = papOnly(papT), s = stats(papIn), pp = profilePap(), papOff = papT.length - papIn.length;
+    if (papT.length && !papIn.length && pp) parts.push(`<div class="small dim" style="margin-top:10px">📍 No PAP tonight: every reading was far from your normal (${esc(pp)}), so it's the sensor's seat in that ball, not your hand. The readings still mark ball switches.</div>`);
+    if (D && D.segs && D.segs.length > 1 && !pairs.length && papIn.length) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from throws ${(T[D.segs[0].a] || {}).n || 1}–${(T[D.segs[0].b] || {}).n || D.segs[0].b + 1} only: the sensor's PAP jumped when it moved to another ball, so the other throws' PAP isn't yours.</div>`);
+    if (s.papO) parts.push(`<div class="small" style="margin-top:10px">📍 <b>PAP from the sensor:</b> ${frac(s.papO.avg)} over, ${frac(s.papU ? Math.abs(s.papU.avg) : null)} ${s.papU && s.papU.avg < 0 ? 'down' : 'up'} (throw to throw ±${frac(s.papO.sd)}${papOff ? `; ${papOff} reading${papOff === 1 ? '' : 's'} far from your normal left out` : ''})${pp ? ` · your saved PAP: ${esc(pp)}` : ''}. One session isn't enough to change your PAP: watch it over a few nights.</div>`);
     return parts.join('');
   }
 
