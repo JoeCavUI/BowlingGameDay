@@ -58,7 +58,7 @@ Then open http://localhost:3000
 - Spare shots + full game score for Game Day (history already covers past games).
 - Open question from live test 1: "missed left with good execution" (A: good execution overrides the miss, or B: merge Execution into step 1).
 
-## Changes in v239 (held)
+## Changes in v239
 - Witsee PAP: readings count only within 3/4" (over and up) of your saved PAP on the Bowler page; far-off readings are the sensor's seat in that ball. They still mark ball switches. If none are close: "No PAP tonight".
 
 ## Changes in v238
