@@ -412,7 +412,7 @@
 
   // 📍 PAP readings count only near your normal PAP (your saved one on the Bowler page): the sensor can't be calibrated in every ball,
   // so a far-off reading is the sensor's seat, not your hand. The raw readings still detect ball switches.
-  function papNorm() { const t = profilePap(); if (!t) return null; const nums = (str) => { const m = String(str || '').match(/(\d+)(?:\s+(\d+)\/(\d+))?|(\d+)\/(\d+)/); if (!m) return null; return m[4] ? Number(m[4]) / Number(m[5]) : Number(m[1]) + (m[2] ? Number(m[2]) / Number(m[3]) : 0); };
+  function papNorm() { const t = profilePap(); if (!t) return null; const nums = (str) => { const m = String(str || '').match(/(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:\.\d+)?)/); if (!m) return null; return m[1] ? Number(m[1]) + Number(m[2]) / Number(m[3]) : m[4] ? Number(m[4]) / Number(m[5]) : Number(m[6]); };
     const o = t.match(/([\d\s\/.]+)"?\s*over/i), u = t.match(/([\d\s\/.]+)"?\s*(up|down)/i); const ov = o ? nums(o[1]) : null, uv = u ? nums(u[1]) * (/down/i.test(u[2]) ? -1 : 1) : null;
     return ov == null ? null : { o: ov, u: uv }; }
   function papOK(x) { const N = papNorm(); if (!N || !x || !Number.isFinite(x.papO)) return Number.isFinite(x && x.papO); return Math.abs(x.papO - N.o) <= 0.75 && (N.u == null || !Number.isFinite(x.papU) || Math.abs(x.papU - N.u) <= 0.75); } // within 3/4" each way
