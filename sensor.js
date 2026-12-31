@@ -536,8 +536,8 @@
     const papT = D && D.segs && D.segs.length > 1 && !pairs.length ? T.slice(D.segs[0].a, D.segs[0].b + 1) : papBall ? pairs.filter(p => p.sh && p.sh.ball === papBall).map(p => p.x) : used;
     const papIn0 = papOnly(papT);
     if (papBall && papIn0.length) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from your ${esc(papBall)} throws only: the sensor moved between balls tonight, and its PAP is measured from where it sits in each ball.</div>`);
-    const papIn = papOnly(papT), s = stats(papIn), pp = profilePap(), papOff = papT.length - papIn.length;
-    if (papT.length && !papIn.length && pp) parts.push(`<div class="small dim" style="margin-top:10px">📍 No PAP tonight: every reading was far from your normal (${esc(pp)}), so it's the sensor's seat in that ball, not your hand. The readings still mark ball switches.</div>`);
+    const papIn = papOnly(papT), s = stats(papIn), pp = profilePap(), papHas = papT.filter(x => Number.isFinite(x.papO)).length, papOff = papHas - papIn.length;
+    if (papHas && !papIn.length && pp) parts.push(`<div class="small dim" style="margin-top:10px">📍 No PAP tonight: every reading was far from your normal (${esc(pp)}), so it's the sensor's seat in that ball, not your hand. The readings still mark ball switches.</div>`);
     if (D && D.segs && D.segs.length > 1 && !pairs.length && papIn.length) parts.push(`<div class="small dim" style="margin-top:10px">📍 PAP below is from throws ${(T[D.segs[0].a] || {}).n || 1}–${(T[D.segs[0].b] || {}).n || D.segs[0].b + 1} only: the sensor's PAP jumped when it moved to another ball, so the other throws' PAP isn't yours.</div>`);
     if (s.papO) parts.push(`<div class="small" style="margin-top:10px">📍 <b>PAP from the sensor:</b> ${frac(s.papO.avg)} over, ${frac(s.papU ? Math.abs(s.papU.avg) : null)} ${s.papU && s.papU.avg < 0 ? 'down' : 'up'} (throw to throw ±${frac(s.papO.sd)}${papOff ? `; ${papOff} reading${papOff === 1 ? '' : 's'} far from your normal left out` : ''})${pp ? ` · your saved PAP: ${esc(pp)}` : ''}. One session isn't enough to change your PAP: watch it over a few nights.</div>`);
     return parts.join('');
